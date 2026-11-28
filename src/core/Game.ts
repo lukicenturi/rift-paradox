@@ -516,7 +516,7 @@ export class Game {
       this.world.set('pastUnlocked', true, 'present');
       this.trackerRaised = true;
       this.audio.powerUp();
-      this.toast('SIGNAL LOCKED. The tracker gets hot in your hand. Very hot...', 'Tracker', 3);
+      this.toast('The needle stops. It does not shake any more. The tracker gets hot in your hand. Very hot...', 'Tracker', 3);
       this.firstJump = true;
       setTimeout(() => this.requestTimeline('past'), 1300);
     }
@@ -1247,6 +1247,9 @@ export class Game {
           ),
         1800,
       );
+      // The payoff of the standing rule on the assignment paper.
+      if (this.world.get('readBrief'))
+        setTimeout(() => this.ui.bark('You', 'My assignment said: change nothing. This machine was waiting for me anyway.', 6), 14500);
     }
   }
 

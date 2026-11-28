@@ -63,7 +63,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'h3', text: "It runs on the beacon's cell now. When I hold it up (F), a needle points to the signal from the station.", when: (f) => f.chronoPowered },
       { id: 'h4', text: 'It is not only a tracker. At the entrance it locked on to the signal and threw me 300 years back, to 2614. Key 1: 2614. Key 2: my time, 2914.', when: (f) => f.pastUnlocked },
       { id: 'h6', text: 'When I hold it up (F), it shows echoes: diamond marks on things that I can use in another year. The colour shows the year.', when: (f) => f.pastUnlocked },
-      { id: 'h8', text: 'The label on the back: "Listens for signals that cross the Seam. WARNING: Do not hold a full lock."', when: (f) => f.hasChronometer },
+      { id: 'h8', text: 'The label on the back: "Listens for signals that cross the Seam. WARNING: If the needle stops on one signal and stays there, let go."', when: (f) => f.hasChronometer },
       { id: 'h9', text: 'The 2614 survey: some signals come out of the Seam at another time. Test pulses came back 3 days before they were sent.', when: (f) => f.readSeamBrief || f.rideTalk },
       { id: 'h10', text: 'Mara thinks I ride the signal through the Seam, like a message. The Seam joins years, not places, so I always arrive here.', when: (f) => f.rideTalk },
       { id: 'h7', text: 'It locks on to a strong signal from another year. The beacon in the control room sends one from 2614.', when: (f) => f.pastUnlocked },
@@ -276,6 +276,7 @@ export const LOG_CARDS: LogCard[] = [
     facts: [
       { id: 'n0', text: 'A tall, clean machine next to the shield console, in my time. Its plate says: CONTINUITY OFFICE · 3207. It is from the future.', when: (f) => f.futureUnlocked },
       { id: 'n00', text: 'The plate also says: LOCK POINT FOR ASSIGNMENT 7. That is my assignment. Somebody in the future knew that I would come here.', when: (f) => f.futureUnlocked },
+      { id: 'n000', text: 'My assignment said: change nothing. But the office left a lock point here, for me. They knew that I would change things.', when: (f) => f.futureUnlocked && f.readBrief },
       { id: 'n1', text: 'It can lock one history forever.', when: (f) => f.readAnalysis },
       { id: 'n2', text: 'I can keep the first history (Mara stays), or keep what I changed.', when: (f) => f.maraKnows },
     ],

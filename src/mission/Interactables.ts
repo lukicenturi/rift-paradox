@@ -617,6 +617,7 @@ export function registerInteractables(g: Game): void {
         body: [
           'A tall, clean machine. It is not from this station. A plate: "CONTINUITY OFFICE · 3207 · LOCK POINT FOR ASSIGNMENT 7."',
           'Your office uses Anchors to lock one history of a place, forever. Nobody told you that one waits here.',
+          ...(c.facts.readBrief ? ['Your assignment said: change nothing. This machine was waiting for you anyway.'] : []),
           !c.facts.heardRecording || !c.facts.readAnalysis
             ? 'It is quiet. You do not know enough about this history yet. Look at its future first.'
             : "It is ready. But this is about Mara's life. She should hear it from you first.",

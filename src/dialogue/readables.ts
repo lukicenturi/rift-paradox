@@ -448,7 +448,8 @@ export function missionBrief(): Readable {
       'Place: Halden Relay Station, on the planet Ostra. The station closed in 2614. Nobody has lived there for 300 years.',
       'Problem: a signal still comes from its control room. It is 7 seconds long, and it plays again and again. Every year it is a little stronger.',
       'Your job: land near the station. Find the source of the signal. Tell us what it is.',
-      'Rules: Look. Listen. Change nothing.',
+      'Look. Listen. Report.',
+      'STANDING RULE OF THE OFFICE: Change nothing. At a Seam, small changes do not stay small.',
       'At the bottom, in pen: "Short job, 7. Be home for dinner."',
     ],
     style: 'paper',
@@ -483,9 +484,9 @@ export function trackerLabel(): Readable {
     blocks: [
       { kind: 'meter', label: 'Power', value: 0, text: 'NO CELL', tone: 'bad' },
       rows({ label: 'Glass', value: 'CRACKED', tone: 'warn' }, { label: 'Model', value: 'FIELD TRACKER MK II', note: 'Continuity Office. Listens for signals that cross the Seam.' }),
-      { kind: 'alert', text: 'WARNING: Do not hold a full lock.', tone: 'bad' },
+      { kind: 'alert', text: 'WARNING: If the needle stops on one signal and stays there, let go of the tracker.', tone: 'bad' },
     ],
-    body: ['In 6 years of work, you never got a full lock. Nobody ever told you what it does.'],
+    body: ['In 6 years of work, the needle never stopped on a signal. It always shakes a little. Nobody ever told you what happens if it stops.'],
     style: 'terminal',
   };
 }
