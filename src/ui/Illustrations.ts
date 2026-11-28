@@ -6,7 +6,7 @@
 const cache = new Map<string, HTMLCanvasElement>();
 
 /**
- * An old instant photo: Bella (about 10, a black dress), little Elias on their father's shoulders,
+ * An old instant photo: Bella (about 10, a black dress, pigtails), little Elias on their father's shoulders,
  * and their father in his survey jacket, on a hill on Tessaly. A handwritten caption on the border.
  */
 export function familyPhoto(): HTMLCanvasElement {
@@ -128,7 +128,7 @@ export function familyPhoto(): HTMLCanvasElement {
   g.fill();
   face(g, eX, 95, 0.85, true);
 
-  // Bella: about ten, a black dress, long black hair, holding Dad's hand. She does not smile for the camera.
+  // Bella: about ten, a black dress, black hair in twin pigtails, holding Dad's hand. She does not smile for the camera.
   const mX = 172;
   g.fillStyle = '#2c3a5a';
   g.fillRect(mX - 15, 355, 12, 70);
@@ -144,14 +144,25 @@ export function familyPhoto(): HTMLCanvasElement {
   g.fillStyle = skin;
   circle(g, mX + 66, 266, 8);
   circle(g, mX, 258, 21);
+  // Her twin pigtails, high on the head, with red ties.
   g.fillStyle = '#121014';
-  roundRect(g, mX - 23, 246, 46, 52, 12); // Her long hair, down her back.
+  for (const s of [-1, 1]) {
+    g.save();
+    g.translate(mX + s * 24, 246);
+    g.rotate(s * 0.35);
+    g.beginPath();
+    g.ellipse(s * 6, 22, 8, 26, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
   g.fillStyle = skin;
   circle(g, mX, 258, 21);
   g.fillStyle = '#121014';
   g.beginPath();
   g.arc(mX, 252, 22, Math.PI * 1.0, Math.PI * 2.0);
   g.fill();
+  g.fillStyle = '#d0402c';
+  for (const s of [-1, 1]) circle(g, mX + s * 20, 240, 4);
   face(g, mX, 261, 0.9, false, true);
 
   // Age: a warm tint, faded edges, a few scratches and a light leak.

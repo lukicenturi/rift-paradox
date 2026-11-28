@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mat, PALETTE } from '../world/Materials';
 import { rbox, wobble, mesh, group } from '../world/Geo';
+import { buildBellaToon } from './BellaToon';
 
 export interface BellaRig {
   root: THREE.Group;
@@ -75,6 +76,8 @@ export interface CharacterStyle {
   bangs?: 'curtain';
   /** A thin necklace in this color. */
   necklace?: number;
+  /** Bella's cartoon look (see BellaToon.ts): it replaces the whole build below. */
+  toon?: boolean;
   /** Color of the bag on the hip (default: brown leather). */
   bag?: number;
   /** Width of the torso (1 = Bella). */
@@ -83,26 +86,17 @@ export interface CharacterStyle {
   height?: number;
 }
 
-/** Bella Venn: always in black. A black dress, black tights, long black hair, thin black glasses. */
+/** Bella Venn: a bright cartoon look, always in black (see BellaToon.ts). */
 export const BELLA_STYLE: CharacterStyle = {
-  skin: 0xf2d3bc,
-  suit: 0x121216,
-  suitDark: 0x202027,
-  trousers: 0xf2d3bc,
-  hairColor: 0x0b0a0e,
+  skin: 0xf3c9a8,
+  suit: 0x17171b,
+  suitDark: 0x26262c,
+  trousers: 0xf3c9a8,
+  hairColor: 0x161418,
   scarf: null,
   hair: 'long',
-  bangs: 'curtain',
-  face: 'slim',
-  glasses: true,
-  dress: 'midi',
-  lips: 0xd06a78,
-  liner: true,
-  freckles: false,
-  shoes: 'strappy',
-  necklace: 0xd8b25a,
-  build: 0.86,
-  height: 1.04,
+  toon: true,
+  height: 1.0,
 };
 
 /** Dosh Okafor: the old mechanic. Grey beard, a cap, a big build, a teal coverall. */
@@ -156,7 +150,7 @@ export const ROURKE_STYLE: CharacterStyle = {
  * A hand with fingers, hanging from the elbow group: a palm, 4 fingers that curl a little toward the body,
  * and a thumb at the front. `size` scales it (slim hands, big hands).
  */
-function buildHand(el: THREE.Group, side: 1 | -1, skin: THREE.Material, size: number): void {
+export function buildHand(el: THREE.Group, side: 1 | -1, skin: THREE.Material, size: number): void {
   const hand = group(el, 0, -0.235, 0.005);
   hand.scale.setScalar(size);
   // The palm: thin across (x), wide front to back (z).
@@ -182,6 +176,7 @@ function buildHand(el: THREE.Group, side: 1 | -1, skin: THREE.Material, size: nu
 }
 
 export function buildBella(style: CharacterStyle = BELLA_STYLE): BellaRig {
+  if (style.toon) return buildBellaToon(style);
   const skin = mat(style.skin, { flat: false, roughness: 0.75 });
   const skinDark = mat(new THREE.Color(style.skin).multiplyScalar(0.85).getHex(), { flat: false });
   const suit = mat(style.suit, { flat: false });

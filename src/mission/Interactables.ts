@@ -195,7 +195,7 @@ export function registerInteractables(g: Game): void {
           title: 'At the console',
           body: [
             'A skeleton in a faded black dress, grey with 300 years of dust.',
-            'Her hand still rests on the shield controls. Her glasses are still on her face.',
+            'Her hand still rests on the shield controls. Two red hair ties are still in place. A pink earring lies in the dust.',
             'On the desk: a badge, B. VENN · ENGINEER, and a mug with a chipped handle.',
             'Next to her chair, the beacon still plays its 7 seconds. Again. And again.',
           ],
