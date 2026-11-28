@@ -11,6 +11,7 @@ import { materials, mat, glow } from './Materials';
 import { rbox, mesh, group, labelPlane } from './Geo';
 import type { Emitter } from './Station';
 import { buildTrackerModel } from './TrackerModel';
+import { Screen, drawReadout } from './Screen';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -75,14 +76,11 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
   mesh(rbox(0.7, 0.9, 0.12, 0.04), hullDark, 0, 1.0, 0.28, seat);
   mesh(new THREE.BoxGeometry(0.05, 0.8, 0.05), warn, -0.22, 1.0, 0.2, seat).rotation.z = 0.3; // A harness strap, cut.
   mesh(rbox(0.5, 1.1, 1.6, 0.05), hullDark, -HALF_X + 0.32, 0.75, 0.2, body);
-  // The status screen: one version while the beacon is on, one after its cell is gone.
-  const screenOn = labelPlane(['HULL: BROKEN', 'NAV: NO SIGNAL', 'BEACON: ON'], 0.9, 0.6, { bg: '#2a0c0c', color: '#ff8a6a', font: 40 });
-  const screenOff = labelPlane(['HULL: BROKEN', 'NAV: NO SIGNAL', 'BEACON: OFF'], 0.9, 0.6, { bg: '#1a0808', color: '#a04a3a', font: 40 });
-  for (const sc of [screenOn, screenOff]) {
-    sc.position.set(-HALF_X + 0.585, 1.5, 0.2);
-    sc.rotation.set(0, Math.PI / 2, 0);
-    body.add(sc);
-  }
+  // The status screen: seven-segment readouts for the hull, the navigation and the beacon.
+  const status = new Screen(0.9, 0.6, 512);
+  status.mesh.position.set(-HALF_X + 0.585, 1.5, 0.2);
+  status.mesh.rotation.set(0, Math.PI / 2, 0);
+  body.add(status.mesh);
   for (let i = 0; i < 3; i++) {
     const cable = mesh(new THREE.TorusGeometry(0.18 + i * 0.06, 0.022, 6, 18, Math.PI), m.trim, -0.6 + i * 0.5, 2.42, -0.4 + i * 0.3, body);
     cable.rotation.x = Math.PI;
@@ -172,8 +170,19 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
     alarm.intensity = live ? 3 + Math.max(0, Math.sin(time * 4)) * 9 : 0;
     lamp.material = live && Math.sin(time * 5) > 0 ? lampOn : lampOff;
     cell.visible = c.timeline !== 'past' && !c.facts.chronoPowered;
-    screenOn.visible = !c.facts.chronoPowered;
-    screenOff.visible = c.facts.chronoPowered;
+    const beaconOn = !c.facts.chronoPowered;
+    const blinkOn = Math.sin(time * 4) > 0;
+    drawReadout(status, {
+      title: 'LANDER STATUS',
+      rows: [
+        { label: 'HULL', value: ' 12', unit: '%', tone: 'bad' },
+        { label: 'NAV', value: '---', tone: 'warn' },
+        { label: 'BEACON', value: beaconOn ? ' On' : 'OFF', tone: beaconOn ? 'good' : 'bad' },
+      ],
+      foot: beaconOn ? 'KEEP THE BEACON ON' : 'BEACON CELL REMOVED',
+      footTone: beaconOn ? 'warn' : 'bad',
+      blinkOn,
+    });
     cell.material = c.timeline === 'present' ? cellOn : cellOff;
   });
   emitters.push({ pos: V(LX + HALF_X + 1.2, 1.2, LZ), kind: 'steam', rate: 3, active: (c: WorldContext) => c.timeline === 'present' });

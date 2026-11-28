@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { Timeline } from '../state/types';
 import { buildTrackerModel } from '../world/TrackerModel';
+import { drawSeg } from '../ui/SevenSeg';
 
 export type TrackerScreen =
   | { kind: 'dead' }
@@ -34,6 +35,8 @@ export interface TrackerState {
 
 const YEAR: Record<Timeline, string> = { past: '2614', present: '2914', future: '3207' };
 const COLOR: Record<Timeline, string> = { past: '#f0a848', present: '#8fb8e0', future: '#b99cff' };
+/** The unlit segments: the same color, very faint. */
+const faint = (hex: string) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},0.1)`;
 
 /** Items that the player receives: they are shown for a moment in 3D, in front of the camera. */
 export type ItemKind = 'relay' | 'key' | 'wrench' | 'keeper' | 'lantern-core' | 'wren-cell';
@@ -287,16 +290,15 @@ export class TrackerView {
         const flash = Math.max(0, 1 - Math.abs(s.shift - 0.5) * 4);
         g.fillStyle = `rgba(255, 255, 255, ${flash * 0.85})`;
         g.fillRect(0, 0, W, W);
-        g.fillStyle = s.target ? COLOR[s.target] : '#ffffff';
-        g.font = '64px "Chakra Petch", sans-serif';
+        const col = s.target ? COLOR[s.target] : '#ffffff';
         const digits = Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)).join('');
-        g.fillText(s.shift > 0.75 && s.target ? YEAR[s.target] : digits, W / 2, 104);
+        drawSeg(g, s.shift > 0.75 && s.target ? YEAR[s.target] : digits, 44, 70, 60, col, faint(col));
       } else {
         g.fillStyle = COLOR[s.current];
         g.font = '20px "Share Tech Mono", monospace';
         g.fillText('NOW', W / 2, 30);
-        g.font = '700 68px "Chakra Petch", sans-serif';
-        g.fillText(YEAR[s.current], W / 2, 86);
+        // The year, in seven-segment digits.
+        drawSeg(g, YEAR[s.current], 44, 50, 60, COLOR[s.current], faint(COLOR[s.current]));
       }
       // The years that the tracker can reach, with their keys.
       const rowY = 152;

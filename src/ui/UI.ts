@@ -147,7 +147,7 @@ export class UI implements DialogueView {
     el.classList.toggle('hidden', left === null);
     if (left === null) return;
     const s = Math.max(0, Math.ceil(left));
-    el.querySelector<HTMLElement>('.v')!.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    el.querySelector<HTMLElement>('.v')!.innerHTML = segSvg(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
     el.querySelector<HTMLElement>('.fill')!.style.width = `${Math.max(0, (left / total) * 100)}%`;
     el.classList.toggle('urgent', left < 15);
     el.querySelector<HTMLElement>('.state')!.textContent = stopped

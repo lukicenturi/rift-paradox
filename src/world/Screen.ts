@@ -122,8 +122,13 @@ export function drawReadout(screen: Screen, r: Readout): void {
       g.fillRect(lx, y + 5 * k, lw, rowH - 10 * k);
       g.strokeStyle = 'rgba(255,255,255,0.08)';
       g.strokeRect(lx + 0.5, y + 5.5 * k, lw - 1, rowH - 11 * k);
-      const dh = rowH - 30 * k;
-      drawSeg(g, row.value, lx + 24 * k, y + 15 * k, dh, dark ? off : on, off);
+      // The digits fill the window: as tall as the row allows, but never wider than the window.
+      const chars = [...row.value];
+      const digits = chars.filter((ch) => ch !== ':' && ch !== '.').length;
+      const colons = chars.filter((ch) => ch === ':').length;
+      const room = lw - 48 * k - (row.unit ? 80 * k : 0);
+      const dh = Math.min(rowH - 30 * k, (room * 70) / (digits * 50 + colons * 22));
+      drawSeg(g, row.value, lx + 24 * k, y + (rowH - dh) / 2, dh, dark ? off : on, off);
       if (row.unit) {
         g.fillStyle = dark ? off : on;
         g.font = `400 ${34 * k}px "Share Tech Mono", monospace`;

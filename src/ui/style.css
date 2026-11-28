@@ -1784,10 +1784,22 @@ body {
   box-shadow: 0 0 10px #ffb040;
 }
 #countdown .v {
-  font-family: var(--mono);
-  font-size: 22px;
-  color: #ffd890;
-  min-width: 56px;
+  --on: #ffd890;
+  display: flex;
+  align-items: center;
+  min-width: 64px;
+}
+#countdown .v svg.seg {
+  height: 26px;
+  width: auto;
+  overflow: visible;
+}
+#countdown .v svg.seg .on {
+  fill: var(--on);
+  filter: drop-shadow(0 0 3px var(--on));
+}
+#countdown .v svg.seg .off {
+  fill: rgba(255, 216, 144, 0.08);
 }
 #countdown .state {
   font-family: var(--read);
@@ -1798,7 +1810,7 @@ body {
 }
 #countdown.urgent .lbl,
 #countdown.urgent .v {
-  color: #ff7a60;
+  --on: #ff7a60;
   animation: blink 0.5s steps(2) infinite;
 }
 #countdown.urgent .fill {

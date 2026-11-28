@@ -8,7 +8,7 @@ import { wall, floorAndCeiling, ROOMS } from './Layout';
 import type { WorldContext } from '../state/Causality';
 import { materials, mat, glow, PALETTE } from './Materials';
 import { rbox, mesh, group, labelPlane } from './Geo';
-import { Screen } from './Screen';
+import { Screen, drawReadout } from './Screen';
 import type { Emitter } from './Station';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -160,7 +160,7 @@ export function buildHangar(bc: BuildContext, emitters: Emitter[]): void {
   desk.rotation.y = -Math.PI / 2;
   mesh(rbox(2.2, 1.0, 0.7, 0.06), m.hullDark, 0, 0.5, 0, desk);
   mesh(rbox(2.3, 0.1, 0.8, 0.04), m.trim, 0, 1.03, 0, desk);
-  const commsScreen = new Screen(1.4, 0.75);
+  const commsScreen = new Screen(1.4, 0.75, 512);
   commsScreen.mesh.position.set(0, 1.65, -0.15);
   commsScreen.mesh.rotation.x = -0.2;
   desk.add(commsScreen.mesh);
@@ -169,17 +169,18 @@ export function buildHangar(bc: BuildContext, emitters: Emitter[]): void {
     const c = ctxOf(t);
     const blink = Math.sin(time * 4) > 0;
     if (c.timeline === 'past') {
-      commsScreen.set(
+      drawReadout(
+        commsScreen,
         c.facts.commsRepaired
-          ? { lines: ['COMM ARRAY: ONLINE', 'BUFFER: DELIVERED', blink ? '> READ' : '  READ'], color: '#9ff0d0', bg: '#10241f' }
-          : { lines: ['COMM ARRAY: DOWN', 'RELAY FAULT · 2608', 'BUFFER: 214 MSG'], color: '#ffc070', bg: '#241a10' },
+          ? { title: 'COMM ARRAY · ONLINE', rows: [{ label: 'SENT', value: '214', unit: 'MSG', tone: 'good' }], foot: blink ? '> READ' : '  READ', footTone: 'good' }
+          : { title: 'COMM ARRAY · DOWN', rows: [{ label: 'WAITING', value: '214', unit: 'MSG', tone: 'warn' }], foot: 'RELAY FAULT SINCE 2608', footTone: 'bad' },
       );
     } else if (c.timeline === 'present') {
-      commsScreen.set(
+      drawReadout(
+        commsScreen,
         c.d.letterDelivered
-          ? { lines: ['ARCHIVE', 'ALL DELIVERED 2614', blink ? '> READ' : '  READ'], color: '#7fb0ff', bg: '#0d1424' }
-          : { lines: ['UNDELIVERED: 214', '1 PERSONAL · 2608', blink ? '> READ' : '  READ'], color: '#ffc070', bg: '#1a120a' },
-        0.8,
+          ? { title: 'ARCHIVE', rows: [{ label: 'DELIVERED', value: '214', unit: 'MSG', tone: 'info' }], foot: blink ? 'ALL SENT IN 2614 · READ' : 'ALL SENT IN 2614', footTone: 'info' }
+          : { title: 'ARCHIVE', rows: [{ label: 'UNSENT', value: '214', unit: 'MSG', tone: 'warn' }], foot: blink ? '1 PERSONAL · 2608 · READ' : '1 PERSONAL · 2608', footTone: 'warn' },
       );
     } else commsScreen.set({ lines: [], color: '#000', bg: '#080a0c' });
   });
