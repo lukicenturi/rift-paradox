@@ -12,6 +12,8 @@ export type TrackerScreen =
   | { kind: 'dead' }
   /** Listening for a signal: how well the tracker hears it now (aim and distance, 0..1), and the distance in meters. */
   | { kind: 'search'; reception: number; distance: number; label?: string }
+  /** Near the Rift: loud noise, and no signal to follow (the Rift carries signals, it does not make one). */
+  | { kind: 'noise'; level: number }
   | {
       kind: 'time';
       current: Timeline;
@@ -241,6 +243,27 @@ export class TrackerView {
         g.font = '24px "Share Tech Mono", monospace';
         g.fillText('NO POWER', W / 2, W / 2);
       }
+    } else if (s.kind === 'noise') {
+      // Static: grey snow, a shaking line, and the message.
+      for (let i = 0; i < 260 * s.level + 40; i++) {
+        const v = 120 + Math.floor(Math.random() * 135);
+        g.fillStyle = `rgba(${v},${v},${v + 20},${0.25 + Math.random() * 0.4})`;
+        g.fillRect(Math.random() * W, Math.random() * W, 2 + Math.random() * 3, 1 + Math.random() * 2);
+      }
+      g.strokeStyle = '#c8a8ff';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let x = 20; x <= W - 20; x += 4) {
+        const y = 140 + (Math.random() - 0.5) * 70 * s.level;
+        x === 20 ? g.moveTo(x, y) : g.lineTo(x, y);
+      }
+      g.stroke();
+      g.fillStyle = '#ff5a48';
+      g.font = '700 26px "Chakra Petch", sans-serif';
+      g.fillText('RIFT NOISE', W / 2, 44);
+      g.fillStyle = '#cfd3d8';
+      g.font = '18px "Share Tech Mono", monospace';
+      g.fillText('NOTHING TO FOLLOW', W / 2, 224);
     } else if (s.kind === 'search') {
       // Like a radio: aim at the source and the signal gets loud, and the screen shows how far away it is.
       const teal = '#7fe0d0';

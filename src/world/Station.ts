@@ -14,6 +14,7 @@ import { materials, mat, glow, tinted, PALETTE } from './Materials';
 import { rbox, mesh, group, labelPlane, pipeBetween, rockGeo, wobble } from './Geo';
 import { dressRoom, DressingKind, particleField, trackField, fieldMaterials, rng, Rect } from './Dressing';
 import { Screen, drawReadout } from './Screen';
+import { drawSeg } from '../ui/SevenSeg';
 import { makeMaraTree } from './MaraTree';
 import { buildRiftPoster } from './RiftPoster';
 import { coolingReadings, PRESSURE_LIMIT, TEMP_LIMIT } from '../dialogue/readables';
@@ -1048,12 +1049,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     }
     orb.rotation.y = time * 0.5;
     if (c.timeline === 'past') {
-      drawReadout(consoleScreen, {
-        title: 'RIFT SHIELD',
-        rows: [{ label: 'SHIELD', value: c.d.coolingRerouted ? ' 55' : ' 31', unit: '%', tone: 'violet' }],
-        foot: 'PERSON ON DUTY',
-        footTone: 'good',
-      });
+      drawSurges(consoleScreen, time, c.d.coolingRerouted ? 55 : 31, c.d.governorActive);
     } else if (c.timeline === 'present') {
       if (c.d.seamOpen)
         consoleScreen.set({ lines: ['RIFT-7: UNSEALED', 'ANCHOR LINK READY', Math.sin(time * 3) > 0 ? '> CONNECT' : '  CONNECT'], color: '#d0b8ff', bg: '#1a0f2e' });
@@ -1303,3 +1299,72 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
 }
 
 export type { Timeline };
+
+/**
+ * The Rift surges: its energy jumps many times an hour, with no pattern that a person can see.
+ * The shield must push back at each surge. By hand it is always a moment late; the Keeper (which knows
+ * the Rift's symbol) follows exactly. The console shows both lines, and the shield load in digits.
+ */
+function riftSurge(t: number): number {
+  const base = 0.22 * Math.sin(t * 1.7) + 0.16 * Math.sin(t * 3.3 + 1.2) + 0.1 * Math.sin(t * 7.1 + 0.4);
+  const spikes = 0.75 * Math.pow(Math.max(0, Math.sin(t * 0.83 + Math.sin(t * 0.31) * 2)), 10) + 0.55 * Math.pow(Math.max(0, Math.sin(t * 1.27 + 2.1)), 14);
+  return base + spikes;
+}
+
+function drawSurges(screen: Screen, time: number, load: number, keeper: boolean): void {
+  // About 15 pictures a second is enough for a moving graph.
+  screen.draw(`surge:${Math.floor(time * 15)}:${load}:${keeper}`, (g, W, H) => {
+    const k = W / 640;
+    g.fillStyle = '#1c1f25';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#e3c565';
+    g.font = `700 ${24 * k}px "Chakra Petch", sans-serif`;
+    g.textBaseline = 'middle';
+    g.fillText('RIFT SHIELD', 20 * k, 24 * k);
+    // The graph window.
+    const gx = 20 * k;
+    const gy = 46 * k;
+    const gw = 410 * k;
+    const gh = H - 100 * k;
+    g.fillStyle = '#070a09';
+    g.fillRect(gx, gy, gw, gh);
+    const lag = keeper ? 0 : 0.35; // A person reacts a moment late.
+    const line = (color: string, delay: number, width: number) => {
+      g.strokeStyle = color;
+      g.lineWidth = width * k;
+      g.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const t = time - 6 + (i / 80) * 6 - delay;
+        const v = riftSurge(t);
+        const x = gx + (i / 80) * gw;
+        const y = gy + gh * 0.78 - v * gh * 0.62;
+        i === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+      }
+      g.stroke();
+    };
+    line('#c8a8ff', 0, 3);
+    line('#7fe0d0', lag, 2);
+    // The legend.
+    g.font = `600 ${15 * k}px "Chakra Petch", sans-serif`;
+    g.fillStyle = '#c8a8ff';
+    g.fillText('RIFT SURGE', gx + 10 * k, gy + 16 * k);
+    g.fillStyle = '#7fe0d0';
+    g.fillText(keeper ? 'SHIELD · KEEPER' : 'SHIELD · BY HAND', gx + 130 * k, gy + 16 * k);
+    // The shield load, in digits, on the right.
+    g.fillStyle = '#9aa1ab';
+    g.font = `600 ${18 * k}px "Chakra Petch", sans-serif`;
+    g.fillText('LOAD', 450 * k, 64 * k);
+    g.fillStyle = '#070a09';
+    g.fillRect(445 * k, 80 * k, 175 * k, 110 * k);
+    drawSeg(g, String(load).padStart(3, ' '), 458 * k, 98 * k, 74 * k, '#c8a8ff', 'rgba(200,168,255,0.09)');
+    // The foot line, with a lamp.
+    const footY = H - 26 * k;
+    g.fillStyle = keeper ? '#7dffb0' : '#ffc24a';
+    g.beginPath();
+    g.arc(30 * k, footY, 10 * k, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#cfd3d8';
+    g.font = `400 ${22 * k}px "Share Tech Mono", monospace`;
+    g.fillText(keeper ? 'THE KEEPER FOLLOWS THE SURGES' : 'PERSON ON DUTY · PUSH BACK EVERY SURGE', 52 * k, footY);
+  });
+}

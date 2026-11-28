@@ -14,6 +14,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     steps: [
       { who: 'dosh', text: 'The Keeper? You know about my Keeper? Rourke buried that idea four years ago.', emo: 'surprise', pose: 'hips' },
       { who: 'dosh', text: 'It holds the Rift shield all night, every night. With no person. Nobody has to sit alone in the dark.', emo: 'neutral', pose: 'gesture' },
+      { who: 'dosh', text: "A person only guesses when the next surge comes. A machine that knows the Rift's own symbol knows the rhythm. It does not guess.", emo: 'smirk', pose: 'gesture' },
       { who: 'dosh', text: "Rourke said no. It needs two things: the Rift's symbol, and a power cell that lasts forever.", emo: 'frown', pose: 'arms' },
       { who: 'dosh', text: "Only two cells on Halden can do it. The Wren's main cell. And the glowing thing in Mara's workshop.", emo: 'neutral', pose: 'point' },
       { who: 'dosh', text: 'Take the Keeper. Set its dial on my bench. And when you take a cell, look its owner in the eye.', emo: 'sad', pose: 'idle' },
@@ -174,7 +175,8 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
             text: 'What is this room?',
             then: [
               { who: 'rourke', text: 'The control room. That console holds a shield over the Rift, the tear in space under this station.', emo: 'neutral', pose: 'gesture' },
-              { who: 'rourke', text: 'The shield needs a person at night. If it drops and nobody is at the console, the Rift grows.', emo: 'neutral', pose: 'gesture' },
+              { who: 'rourke', text: 'The Rift surges, many times an hour, never in a pattern we can see. The shield must push back at every surge.', emo: 'neutral', pose: 'gesture' },
+              { who: 'rourke', text: 'A machine reacts too late. A person watches the screen and pushes back by hand. All night. If nobody does, the Rift grows.', emo: 'neutral', pose: 'gesture' },
               { who: 'rourke', text: 'Mara takes every night. I stopped asking why.', emo: 'sad', pose: 'idle' },
               { who: 'rourke', text: 'That box next to the console is the station beacon. When we leave, it plays our "station closed" message. Seven seconds. That is all it holds.', emo: 'neutral', pose: 'point' },
               { set: { knowBeacon: true } },

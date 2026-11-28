@@ -344,6 +344,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
               { who: 'mara', text: 'A signal goes in here and comes out very far away. Very fast. That is why the station is here.', emo: 'smile', pose: 'gesture' },
               { who: 'you', text: 'Is it dangerous?' },
               { who: 'mara', text: 'Yes, if you give it energy. Then it grows. A shield in the control room keeps it small.', emo: 'neutral', pose: 'point' },
+              { who: 'mara', text: 'But the Rift surges all the time, with no pattern. Somebody must push the shield back at every surge, by hand.', emo: 'neutral', pose: 'gesture' },
               { who: 'mara', text: 'Somebody must sit at the shield every night. Tonight it is me. Most nights it is me.', emo: 'smirk', pose: 'arms' },
             ],
           },

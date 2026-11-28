@@ -936,6 +936,31 @@ export class AudioSystem {
     this.scopeGain.gain.setTargetAtTime(target, ac.currentTime, 0.06);
   }
 
+  /** The Rift's noise in the tracker: crackling static that flutters. level 0..1; call every frame. */
+  private noiseGain: GainNode | null = null;
+  riftNoise(level: number): void {
+    const ac = this.ac;
+    if (!ac) return;
+    if (!this.noiseGain) {
+      const src = ac.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      const f = ac.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 1500;
+      f.Q.value = 0.6;
+      const g = ac.createGain();
+      g.gain.value = 0;
+      src.connect(f).connect(g);
+      g.connect(this.master);
+      src.start();
+      this.noiseGain = g;
+    }
+    // Crackle: the volume jumps a little every frame.
+    const target = this.muted ? 0 : level * 0.1 * (0.45 + Math.random() * 0.55);
+    this.noiseGain.gain.setTargetAtTime(target, ac.currentTime, 0.02);
+  }
+
   tick(strength: number): void {
     if (!this.ac || this.muted) return;
     this.note(300 + strength * 700, 'sine', 0.02 + strength * 0.05, 0.08);

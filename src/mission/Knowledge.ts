@@ -114,7 +114,7 @@ export const LOG_CARDS: LogCard[] = [
     facts: [
       { id: 'm0', text: 'I saw it: under the control room, behind the beacon, a tear of light in the rock. In 2614, three rings of the shield hold it.', when: (f) => f.sawSeam },
       { id: 'm1', text: 'The Rift: a tear in space, under the station. A signal goes in here and comes out very far away.', when: (f) => f.askedWork || f.metRourke || f.readAnalysis || f.readRiftPoster },
-      { id: 'm2', text: 'Energy makes the Rift grow. A shield in the control room keeps it small. Somebody must sit at the shield every night.', when: (f) => f.askedWork || f.metRourke || f.readRiftPoster },
+      { id: 'm2', text: 'Energy makes the Rift grow. A shield keeps it small. But the Rift surges at random, and a machine reacts too late: a person must push the shield back at every surge, all night.', when: (f) => f.askedWork || f.metRourke || f.readRiftPoster },
       { id: 'm2b', text: 'The poster in the control room: if the Rift opens, it does not stop. It grows until it reaches other worlds.', when: (f) => f.readRiftPoster },
       { id: 'm3', text: "Mara's message gives the Rift a lot of energy. The Rift opens and grows. It reaches 3 worlds.", when: (f) => f.readAnalysis },
       { id: 'm4', text: 'In the first history, Mara stayed at the shield until the station fell. The fall closed the Rift forever.', when: (f) => f.readAnalysis },
@@ -294,7 +294,7 @@ export const LOG_CARDS: LogCard[] = [
     y: 495,
     facts: [
       { id: 'k1', text: 'Dosh built a machine that holds the Rift, with no person. Rourke said no. It is in the hangar.', when: (f) => f.knowGovernor },
-      { id: 'k2', text: "It needs two things: the Rift's symbol on its dial, and a power cell that lasts forever.", when: (f) => f.hasGovernor },
+      { id: 'k2', text: "It needs two things: the Rift's symbol on its dial (then it knows the rhythm of the surges and does not have to guess), and a power cell that lasts forever.", when: (f) => f.hasGovernor },
       { id: 'k3', text: "Only two cells can do it: the Lantern's core (Mara's) and the Wren's main cell (Dosh's).", when: (f) => f.hasGovernor },
       { id: 'k4', text: "I set the dial to the Rift's symbol.", when: (f) => f.governorCalibrated },
       { id: 'k5', text: 'The Keeper is on the console in the control room (2614). It holds the Rift.', when: (_f, d) => d.governorActive },

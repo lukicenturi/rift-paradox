@@ -48,6 +48,7 @@ import { CHAIR, remainsOf } from '../world/Remains';
 import { seamView } from '../state/SeamView';
 import { anchorFx } from '../state/AnchorFx';
 import { ANCHOR_POS } from '../world/Anchor';
+import { SEAM_PIT_POS, seamLook } from '../world/SeamPit';
 import { genProc, resetGenProc, BACKUP_SECONDS, RECHARGE_SECONDS } from '../state/GeneratorProcedure';
 import { recyclerCall, resetRecyclerCall, CALL_READY, CALL_NOW, CALL_END } from '../state/RecyclerCall';
 
@@ -1453,6 +1454,12 @@ export class Game {
         target: tm.active ? tm.to : null,
       };
     }
+    // Near the Rift (pit) the tracker only hears noise: the Rift carries signals, it does not send one.
+    const pit = SEAM_PIT_POS;
+    const pitD = Math.hypot(this.player.position.x - pit.x, this.player.position.z - pit.z);
+    const riftShows = seamLook(this.causal.context(tm.current)).show;
+    if (screen.kind === 'time' && !tm.active && riftShows && pitD < 7) screen = { kind: 'noise', level: THREE.MathUtils.clamp(1 - (pitD - 1.5) / 5.5, 0, 1) };
+    this.audio.riftNoise(screen.kind === 'noise' && this.trackerRaised && this.mode === 'play' ? screen.level : 0);
     // The signal tone: only while the tracker is up and listening, loud when aimed at the source.
     const listening = screen.kind === 'search' && this.trackerRaised && this.mode === 'play' && this.surgeT < 0;
     this.audio.scope(listening && screen.kind === 'search' ? screen.reception : 0);

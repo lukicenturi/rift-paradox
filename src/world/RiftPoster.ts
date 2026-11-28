@@ -75,7 +75,7 @@ function draw(aged: boolean): THREE.CanvasTexture {
     ['1', 'A TEAR IN SPACE', 'Signals go in here and come out far away. Some come out in another time.'],
     ['2', 'ENERGY MAKES IT GROW', 'No big transmitters here. No power spikes.'],
     ['3', 'IF IT OPENS, IT DOES NOT STOP', 'It will grow until it reaches other worlds.'],
-    ['4', 'THE SHIELD NEEDS A PERSON', 'Somebody sits at the console every night.'],
+    ['4', 'THE SHIELD NEEDS A PERSON', 'The Rift surges at random. Somebody must push back, every time, all night.'],
   ];
   let y = 480;
   for (const [n, head, text] of rules) {

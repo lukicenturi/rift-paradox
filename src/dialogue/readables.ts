@@ -335,7 +335,7 @@ export function seamBrief(c: WorldContext): Readable {
       { kind: 'text', text: 'WHY WE ARE HERE: A signal that goes into the Rift comes out very far away.' },
       { kind: 'alert', text: 'NOTE: Some signals also come out at another time. Our test pulses came back 3 days before we sent them.', tone: 'warn' },
       { kind: 'alert', text: 'DANGER: Energy makes the Rift grow. If it opens, it does not stop.', tone: 'bad' },
-      { kind: 'text', text: 'THE SHIELD: The shield in the control room keeps the Rift small. It does not work alone. A person must sit at the console.' },
+      { kind: 'text', text: 'THE SHIELD: The shield in the control room keeps the Rift small. The Rift surges at random, and the shield must push back at every surge. A machine reacts too late, so a person must sit at the console.' },
       ...(c.timeline === 'past'
         ? [rows({ label: "The Rift's symbol", value: 'SEARCHING', tone: 'warn', note: 'The data of each year is added to the rest. 5 years so far: only noise.' })]
         : []),
@@ -359,6 +359,7 @@ export function containmentConsolePast(c: WorldContext): Readable {
         { label: 'Person on duty', value: 'M. VENN', tone: 'warn', note: 'Circled two times.' },
         { label: 'Backup cells', value: 'READY · 60 s', tone: 'good', note: 'The switch is on the desk. For emergencies only.' },
       ),
+      { kind: 'text', text: c.d.governorActive ? 'The Keeper follows the surges by itself. It knows the rhythm of the Rift.' : 'Watch the surge line. When it jumps, push the shield back. You are always a moment late. Stay awake.' },
       { kind: 'alert', text: 'If the shield drops, do NOT leave the console.', tone: 'bad' },
     ],
     body: [],
@@ -468,7 +469,7 @@ export function riftPoster(c: WorldContext): Readable {
       'WHAT IT IS: Under this room there is a rift: a tear in space. A signal that goes in here comes out very far away. Some signals come out in another time.',
       'WHY THE STATION IS HERE: Through the Rift, a message reaches another world in minutes, not in years.',
       'WHY IT IS DANGEROUS: Energy makes the Rift grow. A big transmitter or a power spike can open it wide. If it opens, it does not stop. It grows until it reaches other worlds, and everything in its way.',
-      'THE SHIELD: The shield in this room keeps the Rift small. It cannot run alone. Somebody must sit at the console every night.',
+      'THE SHIELD: The shield in this room keeps the Rift small. But the Rift surges, many times an hour, at random. The shield must push back at every surge, and a machine reacts too late. So a person watches the console and pushes back by hand, all night.',
       'At the bottom, in big letters: "READ IT. THEN READ IT AGAIN."',
     ],
     style: 'paper',
