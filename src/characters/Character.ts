@@ -70,11 +70,12 @@ export class RigAnimator {
 
     // Legs.
     if (walking) this.walkPhase += dt * 7.5;
-    const sw = walking ? Math.sin(this.walkPhase) * 0.55 : 0;
+    // Short steps in a tight long dress (stride < 1).
+    const sw = walking ? Math.sin(this.walkPhase) * 0.55 * r.stride : 0;
     r.hipL.rotation.x = sw;
     r.hipR.rotation.x = -sw;
-    r.kneeL.rotation.x = walking ? Math.max(0, -Math.sin(this.walkPhase + 0.6)) * 0.9 : 0;
-    r.kneeR.rotation.x = walking ? Math.max(0, Math.sin(this.walkPhase + 0.6)) * 0.9 : 0;
+    r.kneeL.rotation.x = walking ? Math.max(0, -Math.sin(this.walkPhase + 0.6)) * 0.9 * r.stride : 0;
+    r.kneeR.rotation.x = walking ? Math.max(0, Math.sin(this.walkPhase + 0.6)) * 0.9 * r.stride : 0;
 
     // Arms.
     const p = POSES[pose];
