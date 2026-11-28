@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { buildBella, makeHologram, type BellaRig } from './BellaModel';
+import { GlbBody, loadBellaGlb } from './BellaGlb';
 import { RigAnimator, lerpAngle, type Emotion, type Pose, type Speaker } from './Character';
 import { BELLA_SPOTS, bellaState, type BellaSpot } from '../state/CharacterState';
 import type { WorldContext } from '../state/Causality';
@@ -40,6 +41,9 @@ export class Bella implements Speaker {
   visibleLive = false;
   /** The hologram as a speaker (for the recording). */
   readonly holoSpeaker: Speaker;
+  /** Her body from the model file, once it has loaded (the shape-built body hides then). */
+  private glb: GlbBody | null = null;
+  private holoGlb: GlbBody | null = null;
 
   constructor(scene: THREE.Scene) {
     this.rig = buildBella();
@@ -59,6 +63,18 @@ export class Bella implements Speaker {
       set pose(_p: Pose) {},
       headPosition: (out = new THREE.Vector3()) => self.holoPosition(out),
     };
+    loadBellaGlb()
+      .then((gltf) => {
+        this.glb = new GlbBody(gltf, this.rig);
+        this.rig.body.add(this.glb.root);
+        for (const m of this.rig.meshes) m.visible = false;
+        // The hologram: the same body in one glowing color (a plain material works with the skeleton).
+        const glow = new THREE.MeshBasicMaterial({ color: 0x7ff6e6, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
+        this.holoGlb = new GlbBody(gltf, this.holo, glow);
+        this.holo.body.add(this.holoGlb.root);
+        for (const m of this.holo.meshes) m.visible = false;
+      })
+      .catch((e) => console.warn('Bella model did not load; the shape-built body stays.', e));
   }
 
   // Short forms used by the game.
@@ -169,6 +185,7 @@ export class Bella implements Speaker {
     }
     const near = camera.position.distanceTo(this.headPosition()) < 5;
     this.anim.update(dt, time, pose, this.engaged || near, camera, this.walking, this.facing);
+    if (this.visibleLive) this.glb?.update(dt, this.facing);
 
     // The hologram in the future.
     const fs = bellaState(futureCtx);
@@ -180,6 +197,7 @@ export class Bella implements Speaker {
       this.holoMat.uniforms.strength.value = this.holoEngaged ? 1.3 : 0.85 + 0.12 * Math.sin(time * 2);
       this.holoAnim.emotion = 'smile';
       this.holoAnim.update(dt, time, this.holoEngaged ? 'gesture' : 'idle', true, camera, false, Math.PI * 0.85);
+      this.holoGlb?.update(dt, Math.PI * 0.85);
     }
   }
 }

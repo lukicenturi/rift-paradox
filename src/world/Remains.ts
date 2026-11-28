@@ -146,7 +146,7 @@ export function buildRemains(bc: BuildContext): void {
   bc.col.circle(CHAIR.x, CHAIR.z, 0.42);
 
   // The figure in the chair (present only).
-  const bella = figure({ coat: 0x1c1c22, trousers: 0x141418, scarf: null, cap: null, goggles: false, bellaThings: true, build: 1 });
+  const bella = figure({ coat: 0x1c1c22, trousers: 0x141418, scarf: null, cap: null, goggles: false, build: 1 });
   const dosh = figure({ coat: 0x4f8a8b, trousers: 0x4a3a2c, scarf: null, cap: 0xc89a3c, goggles: false, build: 1.25 });
   // The player: the same pale flight suit, brown radio cap and tracker strap as in the lander's window.
   const you = figure({ coat: 0xd9d4c6, trousers: 0xcfc9ba, scarf: 0x4a505a, cap: null, goggles: false, build: 1.05, commCap: 0x5a3e2c, strap: true });
