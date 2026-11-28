@@ -644,12 +644,22 @@ export function registerInteractables(g: Game): void {
     position: ANCHORS.beacon,
     range: 3.4,
     label: (c) => (c.timeline === 'present' && c.d.controlDoorOpenPresent ? 'Listen to the beacon' : null),
-    use: (c) =>
+    // The beacon holds 7 seconds of sound. It plays what was recorded on the last night of 2614, for 300 years.
+    // What that is depends on who stayed at the console.
+    use: (c) => {
+      W.set('heardBeacon', true, 'present');
       g.toast(
         c.d.youStayed
-          ? '7 seconds, again and again for 300 years. Under the noise, a voice. You know it. It is your voice.'
-          : '7 seconds of sound, again and again for 300 years. A voice, maybe. Too old to hear the words.',
-      ),
+          ? 'A recording from the last night of 2614. 7 seconds, again and again for 300 years. Under the noise, a voice. You know it. It is your voice.'
+          : c.d.doshStayed
+            ? 'A recording from the last night of 2614. A man, humming, a little off key. Then, quietly: "Okay. Okay." Then the humming again.'
+            : !c.d.maraSurvived
+              ? 'A recording from the last night of 2614. 7 seconds, again and again for 300 years. A woman\'s voice. Too old to hear the words.'
+              : 'Commander Rourke\'s voice, from 2614: "Halden Station is closed. Do not land here." 7 seconds, again and again.',
+        'Beacon',
+        8,
+      );
+    },
   });
 
   // ---------- Crew ----------

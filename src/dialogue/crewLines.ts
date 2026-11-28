@@ -166,6 +166,8 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
             then: [
               { who: 'rourke', text: 'Nobody passes through Halden. It is very far from everything.', emo: 'raise', pose: 'arms' },
               { who: 'rourke', text: 'Fine. Do not touch my console, and do not get in the way of my crew.', emo: 'frown', pose: 'arms' },
+              { who: 'rourke', text: 'And do not touch the beacon either. When we leave, it plays our "station closed" message. Seven seconds. That is all it holds.', emo: 'neutral', pose: 'gesture' },
+              { set: { knowBeacon: true } },
             ],
           },
           {
@@ -174,6 +176,8 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
               { who: 'rourke', text: 'The control room. That console holds a shield over the Seam, the crack under this station.', emo: 'neutral', pose: 'gesture' },
               { who: 'rourke', text: 'The shield needs a person at night. If it drops and nobody is at the console, the Seam grows.', emo: 'neutral', pose: 'gesture' },
               { who: 'rourke', text: 'Mara takes every night. I stopped asking why.', emo: 'sad', pose: 'idle' },
+              { who: 'rourke', text: 'That box next to the console is the station beacon. When we leave, it plays our "station closed" message. Seven seconds. That is all it holds.', emo: 'neutral', pose: 'point' },
+              { set: { knowBeacon: true } },
             ],
           },
           {
@@ -199,6 +203,16 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
       { who: 'rourke', text: 'We have only 40% power. All of it goes to the Seam shield. The array stays off.', emo: 'neutral', pose: 'gesture' },
       { who: 'rourke', text: 'Give me full power that is safe, and I will think again. But nobody can do that.', emo: 'smirk', pose: 'arms' },
       { set: { askedArray: true } },
+    ],
+  },
+  {
+    // For a player who met her before she talked about the beacon.
+    id: 'rourke-beacon',
+    when: (f) => f.metRourke && !f.knowBeacon,
+    steps: [
+      { who: 'rourke', text: 'If you are still here when we leave: do not touch the station beacon, next to the console.', emo: 'frown', pose: 'point' },
+      { who: 'rourke', text: 'It plays our "station closed" message. Seven seconds. That is all it holds.', emo: 'neutral', pose: 'arms' },
+      { set: { knowBeacon: true } },
     ],
   },
   {

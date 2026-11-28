@@ -145,3 +145,23 @@ describe('rewinding a conversation', () => {
     expect(r.seen.map((l) => l.text)).toEqual(['A', 'B', 'Yes', 'C']);
   });
 });
+
+describe('the station beacon', () => {
+  it('Rourke tells the player that the beacon holds 7 seconds, on either first answer', () => {
+    for (const pick of [0, 1]) {
+      const facts = f({ pastUnlocked: true });
+      let after = facts;
+      const r = new DialogueRunner({ showLine: () => {}, showChoices: () => {}, hide: () => {} });
+      r.state = () => ({ f: after, d: derive(after) });
+      r.onSet = (p) => (after = { ...after, ...p });
+      r.start(pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set()).steps);
+      for (let i = 0; i < 50 && r.active; i++) r.choices ? r.choose(pick) : ((r.lineTime = 999), r.advance());
+      expect(after.knowBeacon).toBe(true);
+    }
+  });
+
+  it('a player who met her earlier hears it in a short talk', () => {
+    const facts = f({ metRourke: true });
+    expect(pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set(['rourke-meet'])).id).toBe('rourke-beacon');
+  });
+});

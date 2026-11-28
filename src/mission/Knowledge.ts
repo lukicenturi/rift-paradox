@@ -98,7 +98,9 @@ export const LOG_CARDS: LogCard[] = [
     facts: [
       { id: 's1', text: 'A signal comes from the control room of Halden. It repeats, again and again, for 300 years.', when: () => true },
       { id: 's2', text: 'The control room door has no power. It needs the generator.', when: (f) => f.seenControlDoor },
-      { id: 's3', text: 'The signal is a beacon. It plays 7 seconds of a voice. The voice is too old to understand.', when: (f, d) => f.heardSignal && d.controlDoorOpenPresent },
+      { id: 's3', text: 'The signal is the station beacon, in the control room. It plays a recording of 7 seconds, again and again.', when: (f, d) => f.heardSignal && d.controlDoorOpenPresent },
+      { id: 's4', text: 'Somebody recorded it on the last night of 2614. The beacon stands over the Seam, and the Seam carries it very far, and through time. That is why it is so strong.', when: (f) => f.heardBeacon },
+      { id: 's5', text: 'Rourke (2614): the beacon holds 7 seconds of sound. When the crew leaves, it plays their "station closed" message.', when: (f) => f.knowBeacon },
     ],
     questions: [
       { id: 'sq1', text: 'Where does the signal come from?', when: () => true, solved: (f) => f.seenControlDoor || f.metMara },

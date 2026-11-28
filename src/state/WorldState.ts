@@ -83,6 +83,10 @@ export interface Facts {
   readBrief: boolean;
   /** Mara asked for help with the air machine (only after the player saw the blocked workshop door in 2914). */
   fanAsked: boolean;
+  /** Rourke told the player about the station beacon (it holds 7 seconds of sound). */
+  knowBeacon: boolean;
+  /** The player listened to the beacon in 2914. */
+  heardBeacon: boolean;
   sawEmptyChair: boolean;
   remainsTalk: boolean;
   // How the tracker works: the pieces the player found.
@@ -167,6 +171,8 @@ export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
   cellReturned: false,
   readBrief: false,
   fanAsked: false,
+  knowBeacon: false,
+  heardBeacon: false,
   sawEmptyChair: false,
   remainsTalk: false,
   readSeamBrief: false,
