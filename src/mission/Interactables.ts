@@ -77,11 +77,33 @@ export function registerInteractables(g: Game): void {
     position: LANDER_ANCHORS.beacon,
     range: 2.4,
     label: (c) => {
-      if (c.timeline !== 'present' || c.facts.chronoPowered) return null;
-      if (!c.facts.hasChronometer || !beaconRead) return 'Look at the emergency beacon';
-      return 'Take the cell. (The beacon goes dark.)';
+      if (c.timeline !== 'present') return null;
+      if (c.facts.chronoPowered) return 'Put the cell back. (The beacon wakes up. The tracker goes dark.)';
+      if (!c.facts.hasChronometer || (!beaconRead && !c.facts.cellReturned)) return 'Look at the emergency beacon';
+      return 'Take the cell. (You can put it back.)';
     },
     use: (c) => {
+      if (c.facts.chronoPowered) {
+        // The cell goes back: the beacon calls again, the tracker dies, and time travel stops.
+        W.set('chronoPowered', false, 'present');
+        W.set('cellReturned', true, 'present');
+        g.audio.pickup();
+        g.audio.powerUp();
+        g.toast('The cell clicks into place. The beacon blinks again, and the alarm comes back. Your tracker goes dark.', 'Beacon', 6);
+        setTimeout(() => {
+          g.audio.radioStatic(1.6);
+          g.ui.bark('You', 'The beacon is on again. Nobody answers. Nobody is coming soon.', 5);
+        }, 6500);
+        return;
+      }
+      if (c.facts.cellReturned) {
+        // Taken again: no need to read the label a second time.
+        W.set('chronoPowered', true, 'present');
+        g.audio.cellOut();
+        g.audio.trackerOn();
+        g.toast('The beacon goes dark again. The tracker wakes up in your hand.', 'Tracker', 5);
+        return;
+      }
       if (!c.facts.hasChronometer || !beaconRead) {
         beaconRead = c.facts.hasChronometer;
         return g.read({
@@ -90,7 +112,7 @@ export function registerInteractables(g: Game): void {
             ? [
                 'The beacon sends your position to your office. It is the only way that they can find you.',
                 'Its power cell is the same size as the cell of your tracker.',
-                'If you take it, the beacon goes dark. Nobody will come for you.',
+                'If you take it, the beacon goes dark, and nobody can find you. You can put it back later.',
               ]
             : ['The beacon sends your position to your office. It is the only way that they can find you.', 'A label: "DO NOT REMOVE THE CELL."'],
           style: 'terminal',
@@ -575,7 +597,11 @@ export function registerInteractables(g: Game): void {
         W.set('knowGovernor', true);
         return g.read(R.analysis());
       }
-      if (c.facts.heardRecording && c.facts.readAnalysis && c.facts.maraKnows) return g.openDecision();
+      if (c.facts.heardRecording && c.facts.readAnalysis && c.facts.maraKnows) {
+        // The Anchor locks a history through the tracker: it must have its cell.
+        if (!c.facts.chronoPowered) return g.toast('The Anchor reaches for your tracker, but the tracker is dark. Its cell is back in the beacon.', 'Anchor', 5);
+        return g.openDecision();
+      }
       g.read({
         title: 'The Anchor',
         body: [

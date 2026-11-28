@@ -47,6 +47,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'w1', text: 'I crashed near Halden. The signal from the station pulled my lander out of the sky.', when: () => true },
       { id: 'w2', text: 'The radio said: keep the emergency beacon on. It is the only way that they can find me.', when: () => true },
       { id: 'w3', text: 'I took the beacon cell for my tracker. The beacon is dark. Nobody will come for me.', when: (f) => f.chronoPowered },
+      { id: 'w4', text: 'I put the cell back once. The beacon called again. Nobody answered. The cell does more good in my tracker.', when: (f) => f.cellReturned },
     ],
     questions: [{ id: 'wq1', text: 'The hatch is jammed. How do I get out?', when: () => true, solved: (f) => f.hatchOpen }],
   },

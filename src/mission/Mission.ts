@@ -35,6 +35,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   // ---------- Prologue: the crash and the chronometer ----------
   if (!f.hatchOpen) return o('Get out of the lander. Pull the yellow hatch release, next to the hatch.');
   if (!f.hasChronometer) return o('Find your signal tracker. The crash threw it out. It lies on the landing pad, near the lander. Look for a small blue light.');
+  if (!f.chronoPowered && f.cellReturned) return o('Your tracker is dark: its cell is back in the beacon. Take it again from the back wall of the lander to travel in time.');
   if (!f.chronoPowered) return o("The tracker is dead. Take the power cell from the lander's emergency beacon (outside, on the back wall of the lander).");
   if (!f.pastUnlocked) return o('Press F to hold up your tracker. Follow the needle to the signal (the station entrance).');
 

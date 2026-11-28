@@ -77,6 +77,8 @@ export interface Facts {
   readRecyclerNote: boolean;
   /** The player asked Rourke for the comm array (she said: safe full power first). */
   askedArray: boolean;
+  /** The player put the beacon cell back once (and nobody answered). */
+  cellReturned: boolean;
   sawEmptyChair: boolean;
   remainsTalk: boolean;
   // How the tracker works: the pieces the player found.
@@ -158,6 +160,7 @@ export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
   seenOwnRemains: false,
   readRecyclerNote: false,
   askedArray: false,
+  cellReturned: false,
   sawEmptyChair: false,
   remainsTalk: false,
   readSeamBrief: false,

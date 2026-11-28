@@ -391,6 +391,8 @@ export class Game {
   private timelineLocked(t: Timeline): boolean {
     const f = this.world.snapshot();
     if (t === 'present') return false;
+    // The tracker needs its cell to ride the signal.
+    if (!f.chronoPowered) return true;
     if (t === 'past') return !f.pastUnlocked;
     return !f.futureUnlocked;
   }
@@ -683,6 +685,12 @@ export class Game {
       return;
     }
     if (t === tm.current) return;
+    const f = this.world.snapshot();
+    if (f.pastUnlocked && !f.chronoPowered) {
+      this.audio.timeShift('deny');
+      this.toast('The tracker is dark. Its cell is back in the beacon of your lander.', 'Time travel', 4);
+      return;
+    }
     if (this.timelineLocked(t)) return;
     // Safety: do not arrive inside solid matter.
     const dest = this.causal.context(t);
