@@ -1,10 +1,10 @@
 /**
  * Names in dialogue: people and places are shown in bold color, so that the player learns them.
- * People: warm gold. Places: teal. The longest name wins ("Mara Venn" before "Mara").
+ * People: warm gold. Places: teal. The Rift: red, because it is dangerous. The longest name wins ("Mara Venn" before "Mara").
  * It works on a half-typed line too: the highlight grows with the typewriter.
  */
 
-type Kind = 'person' | 'place' | 'past' | 'present' | 'future' | 'year' | 'num';
+type Kind = 'person' | 'place' | 'rift' | 'past' | 'present' | 'future' | 'year' | 'num';
 
 const TERMS: [string, Kind][] = [
   ['Commander Ilse Rourke', 'person'],
@@ -26,6 +26,9 @@ const TERMS: [string, Kind][] = [
   ['Halden', 'place'],
   ['Ostra', 'place'],
   ['Kesh', 'place'],
+  ['Rift', 'rift'],
+  ['rift', 'rift'],
+  ['RIFT', 'rift'],
 ];
 
 const KIND = new Map(TERMS.map(([t, k]) => [t, k]));

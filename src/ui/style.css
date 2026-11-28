@@ -2244,3 +2244,9 @@ body {
 #start button.ghost::after {
   display: none;
 }
+
+/* The Rift: red, so that the player feels the danger (see ui/Highlight.ts). */
+.hl-rift {
+  color: #ff5a48;
+  font-weight: 700;
+}

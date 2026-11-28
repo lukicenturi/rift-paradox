@@ -38,3 +38,17 @@ describe('years and numbers in the field log', () => {
     expect(highlight('RIFT-7 and GEN-1', undefined, true)).toBe('RIFT-7 and GEN-1'.replace('7', '<span class="hl-num">7</span>').replace('1', '<span class="hl-num">1</span>'));
   });
 });
+
+describe('the Rift', () => {
+  it('is marked red, also with a possessive', () => {
+    expect(highlight("The Rift grows. Ring 2 needs the Rift's symbol.")).toBe(
+      'The <span class="hl-rift">Rift</span> grows. Ring 2 needs the <span class="hl-rift">Rift</span>\'s symbol.',
+    );
+  });
+});
+
+describe('the Rift in any case', () => {
+  it('marks "a rift" and "RIFT" too, but not a word that only contains it', () => {
+    expect(highlight('There is a rift. RIFT: OPEN. Drifting.')).toBe('There is a <span class="hl-rift">rift</span>. <span class="hl-rift">RIFT</span>: OPEN. Drifting.');
+  });
+});
