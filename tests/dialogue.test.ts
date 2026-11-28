@@ -106,3 +106,42 @@ describe('the air machine comes after the blocked door', () => {
     expect(pickConversation(after, derive(after), new Set(['meet'])).id).toBe('fan-ask');
   });
 });
+
+describe('rewinding a conversation', () => {
+  it('Q goes back through the lines, E comes forward again, and nothing runs twice', () => {
+    const shown: string[] = [];
+    let choicesShown = 0;
+    let sets = 0;
+    const r = new DialogueRunner({
+      showLine: (l, v) => shown.push((v?.review ? 'earlier:' : '') + l.text),
+      showChoices: () => choicesShown++,
+      hide: () => {},
+    });
+    r.onSet = () => sets++;
+    r.start([
+      { who: 'mara', text: 'A' },
+      { set: { metMara: true } },
+      { who: 'mara', text: 'B' },
+      { choice: [{ text: 'Yes', then: [{ who: 'mara', text: 'C' }] }] },
+    ]);
+    r.lineTime = 999;
+    r.advance(); // B
+    r.lineTime = 999;
+    r.advance(); // the choice
+    expect(choicesShown).toBe(1);
+    r.back(); // B again
+    r.back(); // A again
+    expect(shown.slice(-2)).toEqual(['earlier:B', 'earlier:A']);
+    r.choose(0); // Ignored while rewinding.
+    r.advance(); // B
+    r.advance(); // Back to the choice.
+    expect(choicesShown).toBe(2);
+    expect(sets).toBe(1);
+    r.choose(0);
+    expect(shown.at(-1)).toBe('Yes'); // Your spoken answer is a line of its own.
+    r.lineTime = 999;
+    r.advance();
+    expect(shown.at(-1)).toBe('C');
+    expect(r.seen.map((l) => l.text)).toEqual(['A', 'B', 'Yes', 'C']);
+  });
+});

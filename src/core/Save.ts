@@ -9,6 +9,13 @@ export function useTestSave(): void {
   KEY = 'paradox-protocol-save-test';
 }
 
+/** One conversation in the log: who, in which year, and the lines (speaker name and text). */
+export interface TalkEntry {
+  title: string;
+  year: string;
+  lines: { who: string; text: string }[];
+}
+
 export interface SaveData {
   facts: Readonly<Facts>;
   timeline: Timeline;
@@ -20,6 +27,8 @@ export interface SaveData {
   /** The field log (optional: older saves do not have it). */
   known?: string[];
   seenLog?: string[];
+  /** What people said: the recent conversations (optional: older saves do not have it). */
+  talk?: TalkEntry[];
 }
 
 export function writeSave(s: SaveData): void {

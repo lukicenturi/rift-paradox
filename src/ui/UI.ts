@@ -2,7 +2,7 @@
 import { segSvg } from './SevenSeg';
 import { highlight } from './Highlight';
 import type { Timeline } from '../state/types';
-import type { DialogueView, Line } from '../dialogue/Dialogue';
+import type { DialogueView, Line, LineView } from '../dialogue/Dialogue';
 import { SPEAKER_NAME } from '../dialogue/Dialogue';
 import type { Readable, Block } from '../dialogue/readables';
 import { ROOMS, type RoomName } from '../world/Layout';
@@ -17,7 +17,10 @@ export const TIMELINE_COLOR: Record<Timeline, string> = {
   future: '#b99cff',
 };
 const NEEDLE: Record<Timeline, number> = { past: 120, present: 180, future: 240 };
-const SCROLL_PANES = ['#journal .log-detail', '#journal .log-changes', '#reader .body'];
+/** The three pages of the field log. */
+export type LogPage = 'knowledge' | 'changes' | 'talk';
+
+const SCROLL_PANES = ['#journal .log-detail', '#journal .log-changes', '#journal .log-talk', '#reader .body'];
 
 export class UI implements DialogueView {
   private toastTimer = 0;
@@ -29,6 +32,10 @@ export class UI implements DialogueView {
   private dlgWho = $('#dialogue .who');
   private dlgChoices = $('#dialogue .choices');
   private dlgMore = $('#dialogue .more');
+  private dlgBack = $('#dialogue .back');
+  private dlgReview = $('#dialogue .review');
+  /** A line from earlier: show it whole, with no typing. */
+  private forceFull = false;
   private choicesOn = false;
   private fullText = '';
   private shownChars = -1;
@@ -49,7 +56,12 @@ export class UI implements DialogueView {
   /** The pane that the mouse wheel scrolls now: the log's text, the log's change list, or a reader card. */
   private activePane(): HTMLElement | null {
     if (this.isOpen('#reader')) return $('#reader .body');
-    if (this.isOpen('#journal')) return $('#journal').classList.contains('page-changes') ? $('#journal .log-changes') : $('#journal .log-detail');
+    if (this.isOpen('#journal')) {
+      const j = $('#journal');
+      if (j.classList.contains('page-changes')) return $('#journal .log-changes');
+      if (j.classList.contains('page-talk')) return $('#journal .log-talk');
+      return $('#journal .log-detail');
+    }
     return null;
   }
 
@@ -164,10 +176,11 @@ export class UI implements DialogueView {
     this.logNoteTimer = 4.5;
   }
 
-  setLogPage(page: 'knowledge' | 'changes'): void {
+  setLogPage(page: LogPage): void {
     const j = $('#journal');
     j.classList.toggle('page-knowledge', page === 'knowledge');
     j.classList.toggle('page-changes', page === 'changes');
+    j.classList.toggle('page-talk', page === 'talk');
     j.querySelectorAll<HTMLElement>('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === page));
     requestAnimationFrame(() => this.refreshScroll());
   }
@@ -301,7 +314,7 @@ export class UI implements DialogueView {
       if (this.barkTimer <= 0) $('#bark').classList.remove('show');
     }
     // Typewriter for the dialogue.
-    const n = Math.min(this.fullText.length, Math.floor(typedChars));
+    const n = this.forceFull ? this.fullText.length : Math.min(this.fullText.length, Math.floor(typedChars));
     if (n !== this.shownChars) {
       this.shownChars = n;
       this.dlgText.innerHTML = highlight(this.fullText, n);
@@ -310,8 +323,14 @@ export class UI implements DialogueView {
   }
 
   // ---------- DialogueView ----------
-  showLine(line: Line): void {
+  showLine(line: Line, view: LineView = {}): void {
     this.choicesOn = false;
+    this.forceFull = !!view.full;
+    this.dlgBack.classList.toggle('on', !!view.canBack);
+    this.dlgReview.textContent = view.review ? `Earlier · ${view.review.at} of ${view.review.of}` : '';
+    this.dlgReview.classList.toggle('on', !!view.review);
+    $('#dialogue').classList.toggle('reviewing', !!view.review);
+    this.dlgMore.innerHTML = view.review ? '<b>E</b>Forward' : '<b>E</b>Next';
     this.show('#dialogue', true);
     this.dlgChoices.innerHTML = '';
     this.dlgWho.textContent = SPEAKER_NAME[line.who];
@@ -322,8 +341,12 @@ export class UI implements DialogueView {
     this.dlgText.textContent = '';
   }
 
-  showChoices(options: string[]): void {
+  showChoices(options: string[], canBack = false): void {
     this.choicesOn = true;
+    this.forceFull = false;
+    this.dlgBack.classList.toggle('on', canBack);
+    this.dlgReview.classList.remove('on');
+    $('#dialogue').classList.remove('reviewing');
     this.show('#dialogue', true);
     this.dlgWho.textContent = 'You';
     this.dlgWho.className = 'who you';
@@ -376,6 +399,23 @@ export class UI implements DialogueView {
     list.innerHTML = entries.length
       ? entries.map((e) => `<div class="entry ${e.holds ? '' : 'gone'}">${linkHtml(e)}</div>`).join('')
       : '<div class="empty">Nothing yet. Change something in the past, then look at the present.</div>';
+    requestAnimationFrame(() => this.refreshScroll());
+  }
+
+  /** The "What they said" page: the recent conversations, newest first, with the names highlighted. */
+  setTalk(entries: { title: string; year: string; lines: { who: string; text: string }[] }[]): void {
+    const list = $('#journal .talk-list');
+    const shown = entries.filter((e) => e.lines.length);
+    list.innerHTML = shown.length
+      ? shown
+          .map(
+            (e) =>
+              `<div class="talk"><div class="head">${escapeHtml(e.title)} · ${escapeHtml(e.year)}</div>${e.lines
+                .map((l) => `<p class="${l.who === 'You' ? 'you' : ''}"><b>${escapeHtml(l.who)}</b>${highlight(l.text)}</p>`)
+                .join('')}</div>`,
+          )
+          .join('')
+      : '<div class="empty">Nobody has talked to you yet.</div>';
     requestAnimationFrame(() => this.refreshScroll());
   }
 

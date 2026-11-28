@@ -1037,7 +1037,11 @@ body {
   overflow-y: auto;
 }
 #journal.page-knowledge .log-changes,
-#journal.page-changes .log-knowledge {
+#journal.page-changes .log-knowledge,
+#journal.page-knowledge .log-talk,
+#journal.page-changes .log-talk,
+#journal.page-talk .log-knowledge,
+#journal.page-talk .log-changes {
   display: none;
 }
 #journal .sub {
@@ -1314,7 +1318,8 @@ body {
   max-width: 760px;
 }
 /* The log's page that has no cards does not need the card keys. */
-#journal.page-changes .close .k-cards {
+#journal.page-changes .close .k-cards,
+#journal.page-talk .close .k-cards {
   display: none;
 }
 /* While the tracker is up, spoken lines go to the lower left, away from the tracker and the titles. */
@@ -2103,4 +2108,90 @@ body {
 .hl-place {
   color: #7fd4c8;
   font-weight: 700;
+}
+
+/* Rewinding in a conversation: "Q Back", and a tag on earlier lines. */
+#dialogue .back {
+  position: absolute;
+  right: 150px;
+  bottom: -14px;
+  display: none;
+  align-items: center;
+  padding: 3px 10px 3px 4px;
+  font-family: var(--hud);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: #0b0e18;
+  opacity: 0.6;
+}
+#dialogue .back.on {
+  display: flex;
+}
+#dialogue .back b {
+  height: 20px;
+  min-width: 20px;
+}
+#dialogue .review {
+  position: absolute;
+  right: 20px;
+  top: -12px;
+  display: none;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-family: var(--hud);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #0b0e18;
+  background: var(--ochre);
+}
+#dialogue .review.on {
+  display: block;
+}
+#dialogue.reviewing .text {
+  opacity: 0.75;
+}
+
+/* The "What they said" page. */
+#journal .log-talk {
+  flex: 1;
+  overflow-y: auto;
+}
+#journal .talk {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: rgba(243, 234, 216, 0.04);
+  border: 1px solid rgba(243, 234, 216, 0.1);
+}
+#journal .talk .head {
+  margin-bottom: 8px;
+  font-family: var(--hud);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ochre);
+}
+#journal .talk p {
+  margin: 4px 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+#journal .talk p b {
+  display: inline-block;
+  min-width: 92px;
+  margin-right: 8px;
+  font-family: var(--hud);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(243, 234, 216, 0.55);
+}
+#journal .talk p.you {
+  color: rgba(243, 234, 216, 0.7);
+  font-style: italic;
 }

@@ -21,7 +21,7 @@ import { DOSH_CONVERSATIONS, ROURKE_CONVERSATIONS, pickFrom } from '../dialogue/
 import { HANGAR_ANCHORS } from '../world/Hangar';
 import { Player, PLAYER_RADIUS } from '../player/Player';
 import { InteractionSystem } from '../interaction/Interaction';
-import { DialogueRunner, type Step } from '../dialogue/Dialogue';
+import { DialogueRunner, SPEAKER_NAME, type Step } from '../dialogue/Dialogue';
 import { pickConversation, ARRIVAL_BARKS, ARRIVAL_BARKS_FIRST } from '../dialogue/maraLines';
 import type { Readable } from '../dialogue/readables';
 import { currentObjective, currentAct, ACT_TITLES } from '../mission/Mission';
@@ -31,9 +31,9 @@ import { UI, TIMELINE_COLOR } from '../ui/UI';
 import { Particles } from '../fx/Particles';
 import { PostFX } from '../fx/PostFX';
 import { endingLines, preserveDescription, type EndingKind } from '../mission/Ending';
-import { clearSave, loadSave, writeSave, loadPhotos, writePhotos } from './Save';
+import { clearSave, loadSave, writeSave, loadPhotos, writePhotos, type TalkEntry } from './Save';
 import { LogCamera, LOG_SHOTS, LINK_SHOTS, type Shot } from '../mission/LogPhotos';
-import type { LinkView } from '../ui/UI';
+import type { LinkView, LogPage } from '../ui/UI';
 
 const YEAR = { past: '2614', present: '2914', future: '3207' } as const;
 import { PlayerBody } from '../player/PlayerBody';
@@ -87,6 +87,8 @@ export class Game {
   private wave: THREE.Mesh;
   private waveMat: THREE.ShaderMaterial;
   private seenLinks = new Set<string>();
+  /** What people said: the recent conversations, newest first (the log's third page). */
+  private talk: TalkEntry[] = [];
   private doneConversations = new Set<string>();
   private barkCooldown = 0;
   private arrivals = 0;
@@ -107,7 +109,7 @@ export class Game {
   private photoReadyAt = 0;
   private photoTimeline: string | null = null;
   private logSelected: string | null = null;
-  private logPage: 'knowledge' | 'changes' = 'knowledge';
+  private logPage: LogPage = 'knowledge';
   private logVersion = -1;
   private hintTimer = 0;
   // The prologue: the wake-up scene (-1 when it does not run) and the chronometer tuning.
@@ -270,6 +272,10 @@ export class Game {
     };
 
     this.dialogue.state = () => ({ f: this.world.snapshot(), d: this.causal.get() });
+    this.dialogue.onShown = (l) => {
+      const entry = this.talk[0];
+      if (entry && entry.lines.length < 80) entry.lines.push({ who: SPEAKER_NAME[l.who] || 'Note', text: l.text });
+    };
     this.dialogue.onSet = (p) => {
       for (const [k, v] of Object.entries(p)) this.world.set(k as FactKey, v as Facts[FactKey], 'past');
     };
@@ -336,6 +342,7 @@ export class Game {
     this.props.snapAll('present');
     this.particles.clear();
     this.seenLinks.clear();
+    this.talk = [];
     this.doneConversations.clear();
     this.arrivals = 0;
     this.endingStarted = false;
@@ -612,6 +619,7 @@ export class Game {
       links: [...this.seenLinks],
       known: [...this.known],
       seenLog: [...this.seenLog],
+      talk: this.talk,
     });
   }
 
@@ -627,6 +635,7 @@ export class Game {
     for (const l of s.links) this.seenLinks.add(l);
     for (const k of s.known ?? []) this.known.add(k);
     for (const k of s.seenLog ?? []) this.seenLog.add(k);
+    this.talk = s.talk ?? [];
     this.mara.reset(this.causal.context('past'));
     this.props.snapAll(s.timeline);
     this.lastCooling = this.causal.get().coolingStatus;
@@ -700,6 +709,12 @@ export class Game {
   }
 
   /** Start a conversation with a character. */
+  /** A new conversation in the "What they said" log. The runner adds each line that the player sees. */
+  private beginTalk(title: string): void {
+    this.talk.unshift({ title, year: YEAR[this.timeline.current], lines: [] });
+    if (this.talk.length > 40) this.talk.length = 40;
+  }
+
   talkTo(who: 'mara' | 'dosh' | 'rourke'): void {
     const f = this.world.snapshot();
     const d = this.causal.get();
@@ -713,6 +728,7 @@ export class Game {
     this.dialogueSpeakers = { [who]: speaker };
     this.player.lookTarget = speaker.headPosition(new THREE.Vector3()).setY(speaker.headPosition().y - 0.07);
     this.mode = 'dialogue';
+    this.beginTalk(SPEAKER_NAME[who]);
     this.dialogue.start(conv.steps);
   }
 
@@ -721,6 +737,7 @@ export class Game {
     this.dialogueSpeakers = { rec: this.mara.holoSpeaker };
     this.player.lookTarget = this.mara.holoPosition(new THREE.Vector3()).setY(1.9);
     this.mode = 'dialogue';
+    this.beginTalk(SPEAKER_NAME.rec);
     this.dialogue.start(steps);
   }
 
@@ -989,6 +1006,7 @@ export class Game {
         break;
       }
       case 'dialogue': {
+        if (i.wasPressed('KeyQ') || i.wasPressed('ArrowLeft')) this.dialogue.back();
         if (i.wasPressed('KeyE') || i.wasPressed('Space') || i.wasPressed('Enter')) this.dialogue.advance();
         if (this.dialogue.choices) {
           if (i.wasPressed('Digit1')) this.dialogue.choose(0);
@@ -1016,7 +1034,7 @@ export class Game {
         if (i.wasPressed('PageDown')) this.ui.scrollActive(220);
         if (i.wasPressed('PageUp')) this.ui.scrollActive(-220);
         if (i.wasPressed('KeyQ')) {
-          this.logPage = this.logPage === 'knowledge' ? 'changes' : 'knowledge';
+          this.logPage = this.logPage === 'knowledge' ? 'changes' : this.logPage === 'changes' ? 'talk' : 'knowledge';
           this.ui.setLogPage(this.logPage);
         }
         const dir: [number, number] | null =
@@ -1208,6 +1226,7 @@ export class Game {
 
   private openLog(): void {
     this.refreshJournal();
+    this.ui.setTalk(this.talk);
     const views = logView(this.known, this.seenLog, this.world.snapshot(), this.causal.get());
     // Start on a card with news, or on the last card the player looked at.
     const fresh = views.find((x) => x.fresh);
