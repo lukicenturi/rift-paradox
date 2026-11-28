@@ -17,7 +17,7 @@ export interface EndingInput {
 }
 
 const BEACON: EndingLine = { text: 'Your beacon stayed dark. Nobody came for you. You knew that when you took the cell.', wait: 3800 };
-const CREDIT: EndingLine = { text: 'The Paradox Protocol · Halden Relay Station', cls: 'small', wait: 1500 };
+const CREDIT: EndingLine = { text: 'Rift Paradox · Halden Relay Station', cls: 'small', wait: 1500 };
 
 export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
   if (kind === 'restore') {

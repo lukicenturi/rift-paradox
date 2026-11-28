@@ -1,4 +1,4 @@
-# The Paradox Protocol
+# Rift Paradox
 
 A first-person time-travel adventure in Three.js. You investigate Halden Relay Station on the planet Ostra. You move between the past (2614), the present (2914) and the future (3207) of the same place. You meet Mara Venn, the station engineer. The changes that you make in the past change the world that she, and everyone after her, lives in.
 

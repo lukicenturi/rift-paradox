@@ -2,6 +2,7 @@
 import type { Facts } from '../state/WorldState';
 import type { Timeline } from '../state/types';
 
+// The key keeps the old name on purpose: renaming it would lose every player's save.
 let KEY = 'paradox-protocol-save-v2';
 
 /** Development only: use a separate save slot, so that tests never touch the player's save. */
