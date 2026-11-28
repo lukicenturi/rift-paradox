@@ -2194,3 +2194,53 @@ body {
   color: #fff6e2;
   font-weight: 700;
 }
+
+/*
+ * The cut corners of the menu buttons (top left, bottom right): a border cannot follow a clip path,
+ * so two thin lines draw the diagonal edges, in the button's border color (--bd).
+ */
+#pause button,
+#start button,
+#ending button {
+  --bd: rgba(243, 234, 216, 0.3);
+}
+#btn-start,
+#btn-resume,
+#btn-again,
+#btn-continue {
+  --bd: var(--ochre);
+}
+#btn-continue:not(.hidden) + #btn-start {
+  --bd: rgba(243, 234, 216, 0.3);
+}
+#pause button::before,
+#start button::before,
+#ending button::before,
+#pause button::after,
+#start button::after,
+#ending button::after {
+  content: '';
+  position: absolute;
+  width: 17px;
+  height: 1.5px;
+  background: var(--bd);
+  transform-origin: 0 50%;
+  transform: rotate(-45deg);
+  pointer-events: none;
+}
+#pause button::before,
+#start button::before,
+#ending button::before {
+  left: 0.5px;
+  top: 12px;
+}
+#pause button::after,
+#start button::after,
+#ending button::after {
+  left: calc(100% - 12px);
+  top: calc(100% - 1px);
+}
+#start button.ghost::before,
+#start button.ghost::after {
+  display: none;
+}

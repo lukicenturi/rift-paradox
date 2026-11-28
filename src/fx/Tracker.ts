@@ -277,13 +277,16 @@ export class TrackerView {
     } else {
       const shifting = s.shift >= 0;
       if (shifting) {
-        // During a jump: the digits spin, and the screen flashes white at the middle.
+        // During a jump: the year counts from the current year to the target year (slow, fast, slow),
+        // and the screen flashes white at the middle.
         const flash = Math.max(0, 1 - Math.abs(s.shift - 0.5) * 4);
         g.fillStyle = `rgba(255, 255, 255, ${flash * 0.85})`;
         g.fillRect(0, 0, W, W);
-        const col = s.target ? COLOR[s.target] : '#ffffff';
-        const digits = Array.from({ length: 4 }, () => Math.floor(Math.random() * 10)).join('');
-        drawSeg(g, s.shift > 0.75 && s.target ? YEAR[s.target] : digits, 44, 70, 60, col, faint(col));
+        const to = s.target ?? s.current;
+        const k = s.shift * s.shift * (3 - 2 * s.shift);
+        const year = Math.round(+YEAR[s.current] + (+YEAR[to] - +YEAR[s.current]) * k);
+        const col = k < 0.5 ? COLOR[s.current] : COLOR[to];
+        drawSeg(g, String(year), 44, 50, 60, col, faint(col));
       } else {
         g.fillStyle = COLOR[s.current];
         g.font = '20px "Share Tech Mono", monospace';
