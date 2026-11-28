@@ -106,7 +106,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     id: 'meet',
     when: (f) => !f.metMara && !f.recyclerFixed,
     steps: [
-      { who: 'mara', text: 'Dosh, give me the small spanner... oh.', emo: 'surprise', pose: 'work' },
+      { who: 'mara', text: 'Dosh, look at these leaves. Brown at the edges again... oh.', emo: 'surprise', pose: 'work' },
       { who: 'mara', text: "You're not Dosh.", emo: 'raise', pose: 'idle' },
       { who: 'mara', text: 'Who let you in? Never mind. The door has been broken since spring.', emo: 'neutral', pose: 'hips' },
       {
@@ -114,7 +114,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
           { text: 'Who are you?', then: [{ who: 'mara', text: 'Mara Venn. The engineer. I fix everything here.', emo: 'smirk', pose: 'gesture' }] },
           {
             text: 'What are you doing?',
-            then: [{ who: 'mara', text: 'This is the air machine. It keeps my tree alive. The storms filled the rotor with sand.', emo: 'neutral', pose: 'gesture' }],
+            then: [{ who: 'mara', text: 'I check my tree. The air machine behind it keeps it alive. But the storms filled its rotor with sand.', emo: 'neutral', pose: 'gesture' }],
           },
         ],
       },
@@ -132,7 +132,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     id: 'fan-ask',
     when: (f) => f.hasTorqueKey && f.seenFallenDome && !f.fanAsked && !f.recyclerFixed,
     steps: [
-      { who: 'mara', text: 'Can you help me now? My tree looks bad today. The leaves are brown at the edges.', emo: 'sad', pose: 'arms', cue: 'sad' },
+      { who: 'mara', text: 'Can you help me now? My tree looks worse today. More leaves are brown.', emo: 'sad', pose: 'arms', cue: 'sad' },
       { who: 'mara', text: 'The air machine. I tried alone again. I cannot hold the rotor and pull the breaker at the same time.', emo: 'frown', pose: 'gesture' },
       { who: 'mara', text: 'I hold the rotor with the bar. You pull the red handle on the wall, at the left of the machine, when I shout "now". Not before.', emo: 'neutral', pose: 'point' },
       { who: 'mara', text: 'Meet me at the air machine, in the main hall.', emo: 'neutral', pose: 'point' },

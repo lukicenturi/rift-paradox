@@ -5,7 +5,7 @@
 import type { WorldContext } from './Causality';
 
 export type MaraForm = 'alive' | 'hologram' | 'absent';
-export type MaraSpot = 'recycler' | 'bench' | 'lantern';
+export type MaraSpot = 'tree' | 'recycler' | 'bench' | 'lantern';
 export type MaraMood = 'busy' | 'curious' | 'warm' | 'anxious';
 
 export interface MaraState {
@@ -15,6 +15,8 @@ export interface MaraState {
 }
 
 export const MARA_SPOTS: Record<MaraSpot, { x: number; z: number; face: number }> = {
+  /** At the south-west side of the planter, so that she is the first thing you see when you come into the hall. */
+  tree: { x: -2.6, z: 4.6, face: Math.atan2(1.8, -1.2) },
   recycler: { x: -0.8, z: 0.1, face: Math.PI },
   bench: { x: -11.6, z: -8.2, face: -Math.PI / 2 },
   lantern: { x: -6.2, z: -7.0, face: Math.PI },
@@ -27,9 +29,9 @@ export function maraState(c: WorldContext): MaraState {
     return { form: c.d.maraSurvived ? 'hologram' : 'absent', spot: 'lantern', mood: 'warm' };
   }
   const f = c.facts;
-  // At the air machine when you first meet her, and again when she asks for help with it.
-  const atFan = !f.metMara || (f.fanAsked && !f.recyclerFixed);
-  const spot: MaraSpot = atFan ? 'recycler' : c.d.coolingRerouted ? 'lantern' : 'bench';
+  // At her tree when you first meet her (she looks at its leaves), and at the air machine when she asks for help with it.
+  const atFan = f.fanAsked && !f.recyclerFixed;
+  const spot: MaraSpot = !f.metMara ? 'tree' : atFan ? 'recycler' : c.d.coolingRerouted ? 'lantern' : 'bench';
   let mood: MaraMood = 'busy';
   if (f.hasTorqueKey) mood = 'curious';
   if (f.lantern1) mood = 'warm';

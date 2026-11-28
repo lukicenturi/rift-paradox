@@ -164,7 +164,7 @@ export class Mara implements Speaker {
     let pose: Pose = this.pose;
     if (!this.engaged) {
       if (this.walking) pose = 'idle';
-      else if (st.spot === 'recycler' || st.spot === 'bench') pose = 'work';
+      else if (st.spot === 'tree' || st.spot === 'recycler' || st.spot === 'bench') pose = 'work';
       else pose = st.mood === 'anxious' ? 'arms' : 'idle';
     }
     const near = camera.position.distanceTo(this.headPosition()) < 5;
