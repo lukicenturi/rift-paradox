@@ -729,15 +729,14 @@ export function registerInteractables(g: Game): void {
         return g.toast(c.d.letterDelivered ? 'A relay core inside, from 2614. It worked, for a while.' : 'A cracked relay core inside, from 2608.');
       if (c.facts.commsRepaired) return g.toast('The relay hums. The dish on the tower turns.');
       if (!c.facts.hasRelayCore) return g.toast('The relay core is cracked. You need a new one. Dosh, the mechanic, may have one.');
-      if (!c.facts.rourkeApproved) {
-        g.audio.timeShift('deny');
-        return g.toast('It needs a code. Only Commander Rourke has it.');
-      }
-      W.set('hasRelayCore', false, 'past');
-      W.set('commsRepaired', true, 'past');
-      g.audio.keypad();
-      g.audio.powerUp();
-      g.toast('4-1-1-2. The cabinet opens. The new core seats with a click, and the array wakes up. Six years of mail go out and come in.', 'Comm array', 6);
+      // A keypad: the player types the code. Rourke gives it (4-1-1-2); the field log keeps it.
+      g.openKeypad('4112', () => {
+        W.set('hasRelayCore', false, 'past');
+        W.set('commsRepaired', true, 'past');
+        g.audio.powerUp();
+        g.toast('The cabinet opens. The new core seats with a click, and the array wakes up. Six years of mail go out and come in.', 'Comm array', 6);
+      });
+      if (!c.facts.rourkeApproved) g.toast('The cabinet is locked with a code. Commander Rourke has it.', '', 4);
     },
   });
   add({

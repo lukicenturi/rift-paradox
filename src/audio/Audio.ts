@@ -728,6 +728,19 @@ export class AudioSystem {
     this.thud(0.35, 0.55);
   }
 
+  /** One key on a keypad: a short beep, a little higher for each digit. */
+  keyBeep(digit: number): void {
+    if (!this.ac || this.muted) return;
+    this.note(700 + digit * 120, 'square', 0.02, 0.07);
+  }
+
+  /** A keypad accepts the code: a short rising chirp, then the lock opens with a clack. */
+  keypadOpen(): void {
+    if (!this.ac || this.muted) return;
+    [0, 1].forEach((i) => this.note(1100 + i * 300, 'square', 0.02, 0.06, i * 0.08));
+    this.metal(1300, 0.08, 0.2, 0.2);
+  }
+
   /** A keypad: four beeps, then an unlock clack. */
   keypad(): void {
     if (!this.ac || this.muted) return;

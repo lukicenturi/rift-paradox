@@ -2337,3 +2337,112 @@ body {
   box-shadow: 0 2px 0 #8d8270, 0 3px 6px rgba(0, 0, 0, 0.45);
   vertical-align: 1px;
 }
+
+/* ---------- The keypad on the relay cabinet ---------- */
+#keypad {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(6, 8, 14, 0.35), rgba(6, 8, 14, 0.78));
+  backdrop-filter: blur(2px);
+}
+#keypad .pad {
+  width: 280px;
+  padding: 20px 22px 16px;
+  background: linear-gradient(180deg, #3a3e48, #22252d);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.5), 0 24px 60px rgba(0, 0, 0, 0.65);
+  font-family: var(--hud);
+}
+#keypad .title {
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #c9c2b0;
+}
+#keypad .screen {
+  display: flex;
+  justify-content: center;
+  padding: 12px 10px 10px;
+  margin-bottom: 16px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #07090a, #0d1210);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+#keypad .digits .seg {
+  height: 44px;
+  width: auto;
+}
+#keypad .seg .on {
+  fill: #ffb347;
+  filter: drop-shadow(0 0 4px rgba(255, 170, 60, 0.7));
+}
+#keypad .seg .off {
+  fill: rgba(255, 179, 71, 0.07);
+}
+#keypad .screen.open .seg .on {
+  fill: #7aff9a;
+  filter: drop-shadow(0 0 4px rgba(122, 255, 154, 0.7));
+}
+#keypad .screen.wrong .seg .on {
+  fill: #ff5a48;
+  filter: drop-shadow(0 0 4px rgba(255, 90, 72, 0.7));
+}
+#keypad .keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+#keypad .keys button {
+  height: 48px;
+  font-family: var(--hud);
+  font-size: 20px;
+  font-weight: 700;
+  color: #10131c;
+  background: linear-gradient(180deg, #fbf3e2, #d9ccb2);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 3px 0 #8d8270, 0 4px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+#keypad .keys button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #8d8270, 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+#keypad .keys button.fn {
+  font-size: 14px;
+  color: #f2ead6;
+  background: linear-gradient(180deg, #5a5f6c, #444854);
+  box-shadow: 0 3px 0 #23262d, 0 4px 8px rgba(0, 0, 0, 0.45);
+}
+#keypad .close {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c9c2b0;
+}
+#keypad .close span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+#keypad .close b {
+  min-width: 0;
+  height: auto;
+  margin-right: 5px;
+  padding: 1px 5px;
+  font-size: 10px;
+  color: #10131c;
+  background: #e8dcc0;
+  border-radius: 3px;
+}

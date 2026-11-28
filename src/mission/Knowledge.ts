@@ -239,7 +239,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'a1', text: 'Broken since a dust storm in 2608. Six years of messages are stuck inside.', when: (f) => f.lantern1 || f.metDosh },
       { id: 'a2', text: "In my time, one stuck message is from Mara's father to Mara. Nobody ever read it.", when: (f) => f.readLetterBuffer },
       { id: 'a3', text: 'Commander Rourke has the code for the relay cabinet. She wants stable full power first.', when: (f) => f.metRourke },
-      { id: 'a4', text: 'Rourke gave me the cabinet code. The cabinet is at the foot of the tower, outside the hangar.', when: (f) => f.rourkeApproved },
+      { id: 'a4', text: 'Rourke gave me the cabinet code: 4-1-1-2. The cabinet is at the foot of the tower, outside the hangar.', when: (f) => f.rourkeApproved },
       { id: 'a5', text: 'I put in the new relay core. The array works again. The old messages arrived.', when: (f) => f.commsRepaired },
     ],
     questions: [

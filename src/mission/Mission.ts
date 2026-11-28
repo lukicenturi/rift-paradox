@@ -66,7 +66,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
     if (!f.wrenchReturned && !f.hasWrench) return o('Dosh lost his wrench (D.O.) long ago. Look for it on the hangar floor in the present (2).');
     if (f.hasWrench) return o('Give the wrench to Dosh, in the past (1).');
     if (!f.rourkeApproved) return o('The cabinet is locked. Ask Commander Rourke for the code. She is in the control room, in the past.');
-    return o('Put the relay core in the cabinet at the foot of the comms tower (outside the hangar), in the past.');
+    return o('Put the relay core in the cabinet at the foot of the comms tower (outside the hangar), in the past. Type the code from Rourke: 4-1-1-2.');
   }
   if (!f.letterTalk) return o('The comm array works. Go to Mara in the workshop (past).');
 

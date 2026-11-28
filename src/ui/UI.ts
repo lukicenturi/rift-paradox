@@ -265,6 +265,13 @@ export class UI implements DialogueView {
   }
   private actTimer = 0;
 
+  /** The keypad screen: the typed digits, then dashes for the rest. `state` colors it: typing, open (green) or wrong (red). */
+  setKeypad(value: string, state: 'typing' | 'open' | 'wrong'): void {
+    const el = $('#keypad .digits');
+    el.innerHTML = segSvg(state === 'wrong' ? 'Err ' : value.padEnd(4, '-'));
+    $('#keypad .screen').className = `screen ${state}`;
+  }
+
   toast(text: string, tag = '', seconds = 4.5): void {
     const el = $('#toast');
     el.innerHTML = (tag ? `<span class="tag">${escapeHtml(tag)}</span>` : '') + highlight(text, text.length, true);

@@ -56,7 +56,7 @@ import { LOG_CARDS, LOG_LINKS, logView, visibleNow, cardIds, cardTitle } from '.
 /** The tracker locks on to the first signal this near the blocked entrance (m). */
 const LOCK_RANGE = 3.8;
 
-type Mode = 'start' | 'play' | 'dialogue' | 'reader' | 'journal' | 'pause' | 'decision' | 'ending';
+type Mode = 'start' | 'play' | 'dialogue' | 'reader' | 'journal' | 'pause' | 'decision' | 'keypad' | 'ending';
 
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
@@ -244,6 +244,7 @@ export class Game {
     });
     document.getElementById('btn-again')!.addEventListener('click', () => this.restart());
     this.wireFullscreen();
+    document.querySelectorAll<HTMLElement>('#keypad button').forEach((b) => b.addEventListener('click', () => this.keypadPress(b.dataset.k!)));
     document.querySelectorAll<HTMLElement>('#decision .opt').forEach((b) =>
       b.addEventListener('click', () => this.decide(b.dataset.c as 'restore' | 'preserve')),
     );
@@ -773,6 +774,61 @@ export class Game {
     return 'restore';
   }
 
+  // ---------- A keypad: the player types a code ----------
+  private keypad: { code: string; value: string; busy: boolean; onOpen: () => void } | null = null;
+
+  /** Open a keypad. The player types the code with the number keys or the mouse. The right code calls `onOpen`. */
+  openKeypad(code: string, onOpen: () => void): void {
+    this.keypad = { code, value: '', busy: false, onOpen };
+    this.ui.setKeypad('', 'typing');
+    this.mode = 'keypad';
+    this.suppressPause = true;
+    this.input.unlock();
+    this.ui.show('#keypad', true);
+    this.audio.click();
+  }
+
+  private closeKeypad(): void {
+    this.keypad = null;
+    this.ui.show('#keypad', false);
+    this.mode = 'play';
+    this.input.lock();
+    setTimeout(() => (this.suppressPause = false), 300);
+  }
+
+  /** One key: a digit, "back" or "close". The code is checked when the last digit is in. */
+  keypadPress(k: string): void {
+    const kp = this.keypad;
+    if (!kp || kp.busy || this.mode !== 'keypad') return;
+    if (k === 'close') return this.closeKeypad();
+    if (k === 'back') {
+      kp.value = kp.value.slice(0, -1);
+      this.audio.click();
+    } else if (/^\d$/.test(k) && kp.value.length < kp.code.length) {
+      kp.value += k;
+      this.audio.keyBeep(+k);
+    }
+    this.ui.setKeypad(kp.value, 'typing');
+    if (kp.value.length < kp.code.length) return;
+    kp.busy = true;
+    if (kp.value === kp.code) {
+      this.ui.setKeypad(kp.value, 'open');
+      this.audio.keypadOpen();
+      setTimeout(() => {
+        this.closeKeypad();
+        kp.onOpen();
+      }, 750);
+    } else {
+      this.ui.setKeypad(kp.value, 'wrong');
+      this.audio.timeShift('deny');
+      setTimeout(() => {
+        kp.value = '';
+        kp.busy = false;
+        if (this.keypad === kp) this.ui.setKeypad('', 'typing');
+      }, 900);
+    }
+  }
+
   openDecision(): void {
     const pres = preserveDescription(this.currentHistory());
     const opt = document.querySelector<HTMLElement>('#decision .opt[data-c="preserve"]')!;
@@ -1073,6 +1129,12 @@ export class Game {
                   ? [0, 1]
                   : null;
         if (dir && this.logPage === 'knowledge') this.moveLogSelection(dir);
+        break;
+      }
+      case 'keypad': {
+        for (let n = 0; n <= 9; n++) if (i.wasPressed(`Digit${n}`) || i.wasPressed(`Numpad${n}`)) this.keypadPress(String(n));
+        if (i.wasPressed('Backspace')) this.keypadPress('back');
+        if (i.wasPressed('Escape') || i.wasPressed('KeyE')) this.keypadPress('close');
         break;
       }
       case 'decision': {
