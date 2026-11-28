@@ -134,7 +134,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     steps: [
       { who: 'mara', text: 'Can you help me now? My tree looks bad today. The leaves are brown at the edges.', emo: 'sad', pose: 'arms', cue: 'sad' },
       { who: 'mara', text: 'The air machine. I tried alone again. I cannot hold the rotor and pull the breaker at the same time.', emo: 'frown', pose: 'gesture' },
-      { who: 'mara', text: 'I hold the rotor with the bar. You pull the red handle on the wall, between my workshop door and the control room door, when I shout "now". Not before.', emo: 'neutral', pose: 'point' },
+      { who: 'mara', text: 'I hold the rotor with the bar. You pull the red handle on the wall, on the right of the control room door, when I shout "now". Not before.', emo: 'neutral', pose: 'point' },
       { who: 'mara', text: 'Meet me at the air machine, in the main hall.', emo: 'neutral', pose: 'point' },
       { set: { fanAsked: true } },
     ],
@@ -366,7 +366,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     id: 'idle-breaker',
     repeat: true,
     when: (f) => f.fanAsked && !f.recyclerFixed,
-    steps: [{ who: 'mara', text: 'The red handle, between my workshop door and the control room door. Wait for my "now", then pull. I cannot hold the rotor and be over there.', emo: 'frown', pose: 'work' }],
+    steps: [{ who: 'mara', text: 'The red handle, on the right of the control room door. Wait for my "now", then pull. I cannot hold the rotor and be over there.', emo: 'frown', pose: 'work' }],
   },
   {
     id: 'idle-generator',

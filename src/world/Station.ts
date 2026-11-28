@@ -35,10 +35,10 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const ANCHORS = {
   spawn: LANDER_ANCHORS.wake.clone(),
   collapse: V(0, 1.4, 25.2),
-  /** On the short hall wall between the workshop door and the control room door (about 8 m from the fan). */
-  breaker: V(-3.0, 1.4, -1.7),
-  /** In front of Mara's air machine, in the middle of the hall, on the east side of her tree. */
-  recycler: V(2.3, 1.2, 3.4),
+  /** On the hall wall, east of the control room door (about 7 m from the fan). */
+  breaker: V(6.55, 1.4, -1.7),
+  /** In front of Mara's air machine: against the north wall of the hall, between the two doors, behind her tree. */
+  recycler: V(-0.8, 1.2, -0.45),
   /** The tree's planter: in the middle of the hall, in front of the wall between the workshop and control room doors. */
   planter: V(-0.8, 1, 3.4),
   generator: V(-17, 1.4, 8),
@@ -268,14 +268,18 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     // All four panels lean against the wall, low, on a long pile of rocks.
     PANELS.forEach((x, i) => {
       const sl = makeSlab();
-      sl.position.set(x, 1.25 + (i % 2) * 0.1, -1.2);
+      // The panel between the doors rests on top of the air machine.
+      sl.position.set(x, i === 1 ? 2.75 : 1.25 + (i % 2) * 0.1, -1.2);
       sl.rotation.set(-0.32, (i % 2 ? -1 : 1) * 0.04, (i - 1.5) * 0.03);
       fallenDown.add(sl);
     });
     const rr = rng(77);
     for (let i = 0; i < 34; i++) {
       const sz = 0.2 + rr() * 0.55;
-      rock(rr, -6.6 + rr() * 13.2, sz * 0.3, -1.4 + rr() * 2.0, sz, i + 40, fallenDown);
+      const x = -6.6 + rr() * 13.2;
+      // Keep the front of the air machine free: its note must stay readable.
+      const z = x > -2.2 && x < 0.6 ? -0.4 + rr() * 1.0 : -1.4 + rr() * 2.0;
+      rock(rr, x, sz * 0.3, z, x > -2.2 && x < 0.6 ? Math.min(sz, 0.3) : sz, i + 40, fallenDown);
     }
   }
 
@@ -285,15 +289,17 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     PANELS.forEach((x, i) => {
       const overDoor = i !== 1;
       const sl = makeSlab();
-      sl.position.set(x, overDoor ? 2.3 : 1.25, -1.2);
+      sl.position.set(x, overDoor ? 2.3 : 2.75, -1.2);
       sl.rotation.set(-0.32, (i % 2 ? -1 : 1) * 0.04, (i - 1.5) * 0.03);
       fallenHeld.add(sl);
     });
     const rr = rng(78);
     // The rocks: between the doors, at the outer sides, and on top of the root arches. The doorways stay free.
     for (let i = 0; i < 16; i++) {
-      const sz = 0.25 + rr() * 0.5;
-      rock(rr, -3.5 + rr() * 5.0, sz * 0.3, -1.5 + rr() * 1.7, sz, i + 60, fallenHeld);
+      const sz = 0.25 + rr() * 0.45;
+      // At the two sides of the air machine.
+      const x = i % 2 ? -3.5 + rr() * 1.3 : 0.45 + rr() * 1.1;
+      rock(rr, x, sz * 0.3, -1.5 + rr() * 1.5, sz, i + 60, fallenHeld);
     }
     for (const x of [-6.75, 6.7]) for (let i = 0; i < 4; i++) rock(rr, x + (rr() - 0.5) * 0.5, 0.2 + i * 0.25, -1.3 + rr() * 0.8, 0.3 + rr() * 0.2, i + 80, fallenHeld);
     for (const [cx, half] of [
@@ -327,8 +333,8 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     // To the control room corridor (east).
     root([V(T.x + 0.4, 0.55, T.z - 1.2), V(0.6, 0.12, 1.0), V(1.4, 0.1, -0.2), ...arch(CORRIDOR_X, 2.2, -0.75), V(6.9, 0.1, -0.1)], 0.22, 13);
     root([V(T.x + 0.2, 0.5, T.z - 1.3), V(1.0, 0.1, 0.4), ...arch(CORRIDOR_X, 2.28, -0.55).slice(0, 5)], 0.12, 14);
-    // A root into the pile between the doors.
-    root([V(T.x, 0.5, T.z - 1.35), V(-1.0, 0.15, 0.4), V(-1.2, 0.5, -0.8), V(-1.5, 0.9, -1.4)], 0.14, 15);
+    // A root along the front of the air machine, into the pile at its side.
+    root([V(T.x - 0.2, 0.5, T.z - 1.35), V(-1.4, 0.12, 0.6), V(-2.4, 0.12, -0.2), V(-2.8, 0.6, -1.2)], 0.14, 15);
   }
   props.prop(
     'fallen-dome',
@@ -339,7 +345,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   // Without the roots: the whole wall is blocked.
   col.box(-0.1, -0.7, 13.8, 2.6, (c) => c.timeline === 'present' && !c.d.treeHoldsDome);
   // With the roots: the pile between the doors stays solid, and the gaps at the doors are low. Crouch (C) to go through.
-  col.box(-1.0, -0.8, 5.0, 2.4, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
+  col.box(-1.0, -1.0, 5.0, 2.0, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
   col.lowBox(WORKSHOP_X, -0.9, 2.6, 2.2, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
   col.lowBox(CORRIDOR_X, -0.9, 4.4, 2.2, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
 
@@ -378,9 +384,8 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   });
 
   // ---------- Hall: the air recycler (Mara's first machine) and its breaker panel ----------
-  // The air machine stands next to the tree, in the middle of the hall. Its fan blows clean air at the tree.
-  const rec = group(scene, 3.0, 0, 3.4);
-  rec.rotation.y = -Math.PI / 2; // The fan faces the tree (-x).
+  // The air machine stands against the north wall, behind the tree. Its fan blows clean air at the tree.
+  const rec = group(scene, -0.8, 0, -1.25); // The fan faces the tree (+z).
   mesh(rbox(2.2, 2.3, 1.2, 0.15), mat(PALETTE.dustyTeal), 0, 1.15, 0, rec);
   mesh(rbox(2.3, 0.25, 1.3, 0.08), m.trim, 0, 2.35, 0, rec);
   const fanHousing = mesh(new THREE.TorusGeometry(0.62, 0.08, 8, 20), m.metal, 0, 1.25, 0.62, rec);
@@ -397,8 +402,8 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   const recLampOk = glow(0x7aff9a, 2);
   const recLampBad = glow(0xff4030, 2);
   const recLampOff = mat(0x333333);
-  col.box(3.0, 3.4, 1.3, 2.3);
-  const breaker = group(scene, -3.0, 0, -1.76); // On the hall wall, between the workshop and the control room doors.
+  col.box(-0.8, -1.25, 2.3, 1.3);
+  const breaker = group(scene, 6.55, 0, -1.76); // On the hall wall, east of the control room door.
   breaker.rotation.y = Math.PI / 2; // It faces into the hall (+z).
   mesh(rbox(0.12, 0.9, 0.7, 0.04), m.hullDark, 0, 1.4, 0, breaker);
   const breakerHandle = group(breaker, -0.1, 1.4, 0);
@@ -430,7 +435,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     fan.rotation.z += dt * (fanSpeed + held + (!running && c.timeline === 'past' ? Math.sin(_t * 3) * 0.3 : 0));
     recLamp.material = c.timeline !== 'past' ? recLampOff : running && fanSpeed > 4 ? recLampOk : recLampBad;
   });
-  emitters.push({ pos: V(2.35, 1.25, 3.4), kind: 'sparks', rate: 2.5, active: (c) => c.timeline === 'past' && !c.facts.recyclerFixed });
+  emitters.push({ pos: V(-0.8, 1.25, -0.6), kind: 'sparks', rate: 2.5, active: (c) => c.timeline === 'past' && !c.facts.recyclerFixed });
 
   // ---------- Generator room ----------
   const gen = group(scene, -17, 0, 8);
