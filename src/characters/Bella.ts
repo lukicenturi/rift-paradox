@@ -21,6 +21,15 @@ const WORKSHOP_DOOR: [number, number][] = [
 /** The hologram stands on the projector near the Lantern. */
 export const HOLO_POS = new THREE.Vector3(-4.8, 0.52, -8.0);
 
+/** Hide every mesh of a shape-built rig for good (its own materials become invisible). */
+function hideRig(rig: BellaRig): void {
+  for (const m of rig.meshes) {
+    const hidden = new THREE.MeshBasicMaterial({ visible: false });
+    m.material = hidden;
+    m.castShadow = false;
+  }
+}
+
 function inWorkshop(x: number, z: number): boolean {
   return x < -3 && z < -2;
 }
@@ -67,12 +76,14 @@ export class Bella implements Speaker {
       .then((gltf) => {
         this.glb = new GlbBody(gltf, this.rig);
         this.rig.body.add(this.glb.root);
-        for (const m of this.rig.meshes) m.visible = false;
+        // Hide the shape-built body by its materials: the animator turns the mouth shapes on and off every
+        // frame (mesh.visible), so hiding the meshes is not enough.
+        hideRig(this.rig);
         // The hologram: the same body in one glowing color (a plain material works with the skeleton).
         const glow = new THREE.MeshBasicMaterial({ color: 0x7ff6e6, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
         this.holoGlb = new GlbBody(gltf, this.holo, glow);
         this.holo.body.add(this.holoGlb.root);
-        for (const m of this.holo.meshes) m.visible = false;
+        hideRig(this.holo);
       })
       .catch((e) => console.warn('Bella model did not load; the shape-built body stays.', e));
   }

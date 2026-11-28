@@ -75,12 +75,6 @@ export class GlbBody {
     const c = box.getCenter(new THREE.Vector3());
     model.position.set(-c.x * s, -box.min.y * s, -c.z * s);
     this.root.add(model);
-    model.updateMatrixWorld(true);
-    model.traverse((o) => {
-      const m = o as THREE.SkinnedMesh;
-      const name = m.isSkinnedMesh ? (Array.isArray(m.material) ? m.material[0] : m.material).name : '';
-      if (/Hair/i.test(name)) lengthenHair(m, 1.35);
-    });
     this.head = model.getObjectByName('CC_Base_Head_038') ?? findBone(model, /Head/);
     this.jaw = model.getObjectByName('CC_Base_JawRoot_040') ?? findBone(model, /JawRoot/);
     this.mixer = new THREE.AnimationMixer(model);
@@ -107,60 +101,6 @@ export class GlbBody {
       this.jaw.quaternion.premultiply(turn.setFromAxisAngle(right.clone().applyQuaternion(tmpQ), open * 0.18));
     }
   }
-}
-
-/**
- * Make the hair longer: the part below the ears is stretched downward by `k` (1.35 = 35% longer there).
- * The geometry is in the file's own axes and units (and it is skinned), so first find, from the posed
- * positions in the world, which geometry axis points up and how many file units make one metre.
- * The geometry is shared by clones: it is changed only once.
- */
-function lengthenHair(mesh: THREE.SkinnedMesh, k: number): void {
-  const geo = mesh.geometry;
-  if (geo.userData.lengthened) return;
-  geo.userData.lengthened = true;
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const n = pos.count;
-  const wy = new Float32Array(n);
-  const w = new THREE.Vector3();
-  let top = -Infinity;
-  for (let i = 0; i < n; i++) {
-    mesh.getVertexPosition(i, w);
-    mesh.localToWorld(w);
-    wy[i] = w.y;
-    top = Math.max(top, w.y);
-  }
-  // Which geometry axis follows the world height, with which sign and scale (a straight-line fit).
-  let best = 0;
-  let slope = 0;
-  let bestR = 0;
-  for (let a = 0; a < 3; a++) {
-    let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
-    for (let i = 0; i < n; i++) {
-      const g = pos.getComponent(i, a);
-      sx += g; sy += wy[i]; sxx += g * g; sxy += g * wy[i]; syy += wy[i] * wy[i];
-    }
-    const cov = sxy / n - (sx / n) * (sy / n);
-    const vg = sxx / n - (sx / n) ** 2;
-    const vy = syy / n - (sy / n) ** 2;
-    const r = cov / Math.sqrt(vg * vy || 1);
-    if (Math.abs(r) > Math.abs(bestR)) {
-      bestR = r;
-      best = a;
-      slope = cov / (vg || 1); // world metres per file unit along this axis
-    }
-  }
-  if (Math.abs(bestR) < 0.8 || !slope) return; // No clear up axis: leave the hair as it is.
-  // Below the ears (about 13 cm under the top of the hair), stretch down.
-  const from = top - 0.13;
-  for (let i = 0; i < n; i++) {
-    if (wy[i] >= from) continue;
-    const down = (from - wy[i]) * (k - 1); // metres
-    pos.setComponent(i, best, pos.getComponent(i, best) - down / slope);
-  }
-  pos.needsUpdate = true;
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
 }
 
 function findBone(root: THREE.Object3D, re: RegExp): THREE.Object3D | undefined {
