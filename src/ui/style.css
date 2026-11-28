@@ -1986,3 +1986,19 @@ body {
 #reader .lamp-row .v.bad {
   color: #ff5a40;
 }
+
+/* The emblem on the start screen: the game's icon, with a slow glow. */
+#start .emblem {
+  display: block;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 18px;
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(243, 234, 216, 0.12), 0 10px 40px rgba(154, 112, 255, 0.35);
+  animation: emblem-glow 4s ease-in-out infinite;
+}
+@keyframes emblem-glow {
+  50% {
+    box-shadow: 0 0 0 1px rgba(243, 234, 216, 0.18), 0 10px 56px rgba(154, 112, 255, 0.6);
+  }
+}
