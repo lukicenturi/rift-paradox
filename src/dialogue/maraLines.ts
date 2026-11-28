@@ -16,7 +16,8 @@ const KEY_HANDOVER: Step[] = [
   { who: 'mara', text: 'One minute to stop it, turn the coupler, and start it again. Alone, I am too slow. And nobody here dares to try.', emo: 'sad', pose: 'arms' },
   { who: 'mara', text: 'Here. Take my torque key. It opens the bolts on the coupler.', emo: 'smirk', pose: 'point' },
   { set: { hasTorqueKey: true } },
-  { who: 'mara', text: 'The generator room is the west door of the main hall. If it works, I can finish my own project too. I will be in my workshop.', emo: 'smile', pose: 'point' },
+  { who: 'mara', text: 'First put the shield on its backup cells: the switch is on the shield console, in the control room. Then you have one minute in the generator room, the west door of the main hall.', emo: 'neutral', pose: 'point' },
+  { who: 'mara', text: 'If it works, I can finish my own project too. I will be in my workshop.', emo: 'smile', pose: 'idle' },
 ];
 
 export const MARA_CONVERSATIONS: Conversation[] = [
@@ -155,13 +156,13 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     when: (f) => f.recyclerFixed,
     steps: [
       { who: 'mara', text: 'Thank you. That machine needs four hands, and this station gives me two.', emo: 'smirk', pose: 'hips' },
-      { who: 'mara', text: 'But how did you know which breaker? There are forty. You did not even look.', emo: 'raise', pose: 'arms' },
+      { who: 'mara', text: 'Why do you care about my tree? You do not even know me.', emo: 'raise', pose: 'arms' },
       {
         choice: [
-          { text: 'Lucky guess.', then: [{ who: 'mara', text: 'Sure. And I am the station boss.', emo: 'smirk', pose: 'arms' }] },
+          { text: 'It is a good tree.', then: [{ who: 'mara', text: 'It is. Dad had good taste in trees. Terrible taste in jokes.', emo: 'smile', pose: 'arms' }] },
           {
-            text: 'I saw this station before.',
-            then: [{ who: 'mara', text: 'Nobody sees this station. It is very far from everything.', emo: 'raise', pose: 'gesture' }],
+            text: 'I think it matters. More than you know.',
+            then: [{ who: 'mara', text: 'You talk like a fortune teller. Okay. I will keep it alive, fortune teller.', emo: 'raise', pose: 'gesture' }],
           },
         ],
       },
@@ -317,10 +318,10 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     steps: [
       { who: 'mara', text: 'The lights went out. Then they came back BRIGHTER. Did you stop the generator?!', emo: 'surprise', pose: 'gesture' },
       { who: 'mara', text: 'With the shield on one minute of backup? I wanted to do that for two years. I never dared.', emo: 'frown', pose: 'hips' },
-      { who: 'mara', text: 'How were you so sure it was the coupler?', emo: 'raise', pose: 'arms' },
+      { who: 'mara', text: 'Stop, turn, start, all in one minute. I said I was too slow. You were not.', emo: 'raise', pose: 'arms' },
       {
         choice: [
-          { text: 'The coupler was upside down.', then: [{ who: 'mara', text: 'Of course it was. Of course.', emo: 'frown', pose: 'hips' }] },
+          { text: 'It was close.', then: [{ who: 'mara', text: 'Close is good. Close means it worked.', emo: 'smirk', pose: 'hips' }] },
           { text: "You're welcome.", then: [{ who: 'mara', text: "I didn't say thank you yet. But... thank you.", emo: 'smirk', pose: 'arms' }] },
         ],
       },
@@ -368,7 +369,8 @@ export const MARA_CONVERSATIONS: Conversation[] = [
           },
         ],
       },
-      { who: 'mara', text: 'Now, the generator. West door of the main hall. Fix it, and I can finish my project.', emo: 'smirk', pose: 'work' },
+      { if: (f) => !f.generatorRepaired, who: 'mara', text: 'Now, the generator. West door of the main hall. Fix it, and I can finish my project.', emo: 'smirk', pose: 'work' },
+      { if: (f, d) => f.generatorRepaired && !d.coolingRerouted, who: 'mara', text: 'The generator runs at full power now. Thanks to you. Now the heat worries me.', emo: 'neutral', pose: 'work' },
       { set: { askedWork: true } },
     ],
   },

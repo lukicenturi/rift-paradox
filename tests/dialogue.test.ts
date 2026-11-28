@@ -165,3 +165,29 @@ describe('the station beacon', () => {
     expect(pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set(['rourke-meet'])).id).toBe('rourke-beacon');
   });
 });
+
+describe('Mara does not contradict what she already said', () => {
+  it('a late first "ask-work" talk does not send the player to a fixed generator', () => {
+    const facts = f({ metMara: true, hasTorqueKey: true, generatorRepaired: true, talkedGenerator: true, valveReservoirOpen: false });
+    const conv = pickConversation(facts, derive(facts), new Set(['meet', 'generator', 'ride']));
+    expect(conv.id).toBe('ask-work');
+    expect(play(conv.steps, facts).lines.join(' ')).not.toMatch(/Now, the generator/);
+  });
+
+  it('she does not ask how the player knew the breaker or the coupler: she told them', () => {
+    const fan = f({ metMara: true, hasTorqueKey: true, fanAsked: true, recyclerFixed: true });
+    expect(play(pickConversation(fan, derive(fan), new Set(['meet', 'fan-ask'])).steps, fan).lines.join(' ')).not.toMatch(/which breaker|how did you know/i);
+    const gen = f({ metMara: true, hasTorqueKey: true, generatorRepaired: true, valveReservoirOpen: false });
+    const conv = pickConversation(gen, derive(gen), new Set(['meet']));
+    expect(conv.id).toBe('generator');
+    expect(play(conv.steps, gen).lines.join(' ')).not.toMatch(/so sure it was the coupler/i);
+  });
+
+  it('her first talk names the coupler, the backup switch and the generator room', () => {
+    const facts = f({ pastUnlocked: true, enteredStation: true });
+    const text = play(pickConversation(facts, derive(facts), new Set()).steps, facts).lines.join(' ');
+    expect(text).toMatch(/coupler/);
+    expect(text).toMatch(/shield console/);
+    expect(text).toMatch(/west door/);
+  });
+});
