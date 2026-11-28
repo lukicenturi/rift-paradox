@@ -17,7 +17,7 @@ export function installDebug(g: Game): void {
     g,
     step,
     begin: () => G.mode === 'start' && G.begin(false),
-    talk: (who: 'mara' | 'dosh' | 'rourke') => G.talkTo(who),
+    talk: (who: 'bella' | 'dosh' | 'rourke') => G.talkTo(who),
     obj: () => document.querySelector('#objective .text')?.textContent,
     tp: (x: number, z: number, yaw = 0, pitch = 0) => {
       g.player.reset(x, z, yaw);

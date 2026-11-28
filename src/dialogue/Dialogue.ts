@@ -6,7 +6,7 @@ import type { Facts } from '../state/WorldState';
 import type { Derived } from '../state/Causality';
 import type { Emotion, Pose } from '../characters/Character';
 
-export type Speaker = 'mara' | 'you' | 'rec' | 'note' | 'dosh' | 'rourke';
+export type Speaker = 'bella' | 'you' | 'rec' | 'note' | 'dosh' | 'rourke';
 
 /** A condition on what the player knows now. A step or a choice with a false condition is skipped. */
 export type Cond = (f: Readonly<Facts>, d: Derived) => boolean;
@@ -46,7 +46,7 @@ export interface Conversation {
 }
 
 export const SPEAKER_NAME: Record<Speaker, string> = {
-  mara: 'Bella',
+  bella: 'Bella',
   you: 'You',
   rec: 'Bella · recording',
   note: '',

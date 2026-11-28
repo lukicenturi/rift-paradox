@@ -28,7 +28,7 @@ export const SEAM_PIT_POS = V(CX, 0.4, CZ);
 export function seamLook(c: WorldContext): { open: number; rings: number; broken: boolean; show: boolean } {
   if (c.timeline === 'past') {
     let open = 0.2 + (c.d.coolingRerouted ? 0.08 : 0);
-    if (c.facts.heardRecording && !c.d.governorActive) open += 0.14; // After Mara's test pulse.
+    if (c.facts.heardRecording && !c.d.governorActive) open += 0.14; // After Bella's test pulse.
     return { open, rings: 1, broken: false, show: true };
   }
   if (c.timeline === 'present') return c.d.seamOpen ? { open: 0.62, rings: 0, broken: false, show: true } : { open: 0.06, rings: 0, broken: false, show: true };

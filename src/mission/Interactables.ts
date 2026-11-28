@@ -5,9 +5,9 @@
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import { ANCHORS } from '../world/Station';
-import { HOLO_POS } from '../characters/Mara';
+import { HOLO_POS } from '../characters/Bella';
 import * as R from '../dialogue/readables';
-import { recording } from '../dialogue/maraLines';
+import { recording } from '../dialogue/bellaLines';
 import { HANGAR_ANCHORS } from '../world/Hangar';
 import { GLYPHS, RESONANCE } from '../state/glyphs';
 import { LANDER_ANCHORS } from '../world/Lander';
@@ -22,19 +22,19 @@ export function registerInteractables(g: Game): void {
   const add = g.interaction.add.bind(g.interaction);
   const W = g.world;
 
-  // ---------- Mara ----------
+  // ---------- Bella ----------
   add({
-    id: 'mara',
-    position: () => g.mara.headPosition(new THREE.Vector3()).setY(1.35),
+    id: 'bella',
+    position: () => g.bella.headPosition(new THREE.Vector3()).setY(1.35),
     range: 3.2,
-    label: (c) => (c.timeline === 'past' && g.mara.visibleLive ? 'Talk to Bella' : null),
-    use: () => g.talkToMara(),
+    label: (c) => (c.timeline === 'past' && g.bella.visibleLive ? 'Talk to Bella' : null),
+    use: () => g.talkToBella(),
   });
   add({
     id: 'hologram',
     position: HOLO_POS.clone().setY(1.6),
     range: 3.4,
-    label: (c) => (c.timeline === 'future' && c.d.maraSurvived ? (c.facts.heardRecording ? 'Play the recording again' : 'Play the recording') : null),
+    label: (c) => (c.timeline === 'future' && c.d.bellaSurvived ? (c.facts.heardRecording ? 'Play the recording again' : 'Play the recording') : null),
     use: (c) => g.playRecording(recording(c.facts, c.d)),
   });
 
@@ -183,14 +183,14 @@ export function registerInteractables(g: Game): void {
     range: 2.6,
     label: (c) => {
       const who = remainsOf(c);
-      if (who === 'mara') return 'Look at her';
+      if (who === 'bella') return 'Look at her';
       if (who === 'dosh') return 'Look at him';
       if (who === 'you') return 'Look closer';
-      return c.timeline === 'present' && c.facts.seenMaraRemains ? 'Look at the empty chair' : null;
+      return c.timeline === 'present' && c.facts.seenBellaRemains ? 'Look at the empty chair' : null;
     },
     use: (c) => {
       const who = remainsOf(c);
-      if (who === 'mara')
+      if (who === 'bella')
         return g.read({
           title: 'At the console',
           body: [
@@ -270,7 +270,7 @@ export function registerInteractables(g: Game): void {
   add({
     id: 'memorial',
     position: ANCHORS.memorial,
-    label: (c) => (c.timeline === 'future' && !c.d.maraSurvived ? 'Read the stone' : null),
+    label: (c) => (c.timeline === 'future' && !c.d.bellaSurvived ? 'Read the stone' : null),
     use: () => g.read(R.memorial()),
   });
 
@@ -287,7 +287,7 @@ export function registerInteractables(g: Game): void {
     position: ANCHORS.breaker,
     label: (c) => (c.timeline === 'past' && !c.facts.recyclerFixed ? 'Pull the red breaker' : null),
     use: () => {
-      const met = W.get('metMara');
+      const met = W.get('metBella');
       if (!W.get('fanAsked')) {
         // Nobody holds the rotor: the motor stalls and the breaker trips at once.
         recyclerCall.kick = 1;
@@ -300,13 +300,13 @@ export function registerInteractables(g: Game): void {
         recyclerCall.kick = 1;
         g.audio.breaker();
         g.audio.sparks(0.5);
-        g.maraBark(met ? 'Not yet! It trips while the rotor is jammed. Wait for my call.' : 'Hey! Not yet! ...Who is that? Wait for my call!');
+        g.bellaBark(met ? 'Not yet! It trips while the rotor is jammed. Wait for my call.' : 'Hey! Not yet! ...Who is that? Wait for my call!');
         return;
       }
       resetRecyclerCall();
       W.set('recyclerFixed', true, 'past');
       g.audio.breaker();
-      g.maraBark(met ? 'There! It turns! It works. Thank you!' : 'It turns! ...Wait. You are not Dosh.');
+      g.bellaBark(met ? 'There! It turns! It works. Thank you!' : 'It turns! ...Wait. You are not Dosh.');
     },
   });
   add({
@@ -545,7 +545,7 @@ export function registerInteractables(g: Game): void {
     label: (c) => (c.timeline === 'past' ? 'Look at the transmitter' : c.timeline === 'present' ? 'Look at the strange device' : null),
     use: (c) => {
       if (c.timeline === 'past') g.read(R.lanternInspect(c));
-      else g.toast(c.d.maraSentMessage ? 'The core melted into purple glass. It worked once, very hard.' : 'Rings around a dark core. Never finished. Dust on everything.');
+      else g.toast(c.d.bellaSentMessage ? 'The core melted into purple glass. It worked once, very hard.' : 'Rings around a dark core. Never finished. Dust on everything.');
     },
   });
   add({
@@ -557,7 +557,7 @@ export function registerInteractables(g: Game): void {
         W.set('readSeamBrief', true, 'past');
         return g.read(R.seamBrief(c));
       }
-      // 2914: Mara's survey kept measuring for 300 years. It found the Seam's symbol (ring 2).
+      // 2914: Bella's survey kept measuring for 300 years. It found the Seam's symbol (ring 2).
       if (!c.d.presentPowered) return g.toast('The survey machine is dark. The station has no power in this history.', '', 5);
       W.set('knowResonance', true);
       g.read(R.surveyRecord());
@@ -582,11 +582,11 @@ export function registerInteractables(g: Game): void {
     },
   });
   add({
-    id: 'mara-note',
-    position: ANCHORS.maraNote,
+    id: 'bella-note',
+    position: ANCHORS.bellaNote,
     range: 2.4,
-    label: (c) => (c.timeline === 'future' && c.d.maraSurvived ? 'Read the note' : null),
-    use: () => g.read(R.maraNote()),
+    label: (c) => (c.timeline === 'future' && c.d.bellaSurvived ? 'Read the note' : null),
+    use: () => g.read(R.bellaNote()),
   });
   add({
     id: 'console',
@@ -629,7 +629,7 @@ export function registerInteractables(g: Game): void {
       if (!anchorVisible(c)) return null;
       if (c.timeline === 'future') return 'Read the Anchor record';
       if (!c.facts.futureUnlocked) return 'Look at the strange machine';
-      return c.facts.heardRecording && c.facts.readAnalysis && c.facts.maraKnows ? 'Connect to the Anchor' : 'Look at the Anchor';
+      return c.facts.heardRecording && c.facts.readAnalysis && c.facts.bellaKnows ? 'Connect to the Anchor' : 'Look at the Anchor';
     },
     use: (c) => {
       if (c.timeline === 'future') {
@@ -637,7 +637,7 @@ export function registerInteractables(g: Game): void {
         W.set('knowGovernor', true);
         return g.read(R.analysis());
       }
-      if (c.facts.heardRecording && c.facts.readAnalysis && c.facts.maraKnows) {
+      if (c.facts.heardRecording && c.facts.readAnalysis && c.facts.bellaKnows) {
         // The Anchor locks a history through the tracker: it must have its cell.
         if (!c.facts.chronoPowered) return g.toast('The Anchor reaches for your tracker, but the tracker is dark. Its cell is back in the beacon.', 'Anchor', 5);
         return g.openDecision();
@@ -670,7 +670,7 @@ export function registerInteractables(g: Game): void {
           ? 'A recording from the last night of 2614. 7 seconds, again and again for 300 years. Under the noise, a voice. You know it. It is your voice.'
           : c.d.doshStayed
             ? 'A recording from the last night of 2614. A man, humming, a little off key. Then, quietly: "Okay. Okay." Then the humming again.'
-            : !c.d.maraSurvived
+            : !c.d.bellaSurvived
               ? 'A recording from the last night of 2614. 7 seconds, again and again for 300 years. A woman\'s voice. Too old to hear the words.'
               : 'Commander Rourke\'s voice, from 2614: "Halden Station is closed. Do not land here." 7 seconds, again and again.',
         'Beacon',

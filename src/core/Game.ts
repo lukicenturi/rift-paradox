@@ -1,6 +1,6 @@
 /**
  * The game: it owns all systems and runs the main loop.
- * Data flow: player actions -> WorldState (facts) -> CausalModel (derived) -> props, lights, Mara, audio, UI.
+ * Data flow: player actions -> WorldState (facts) -> CausalModel (derived) -> props, lights, Bella, audio, UI.
  */
 import * as THREE from 'three';
 import { Input } from './Input';
@@ -14,15 +14,15 @@ import { buildStation, ANCHORS, type StationRefs } from '../world/Station';
 import { AtmosphereSystem } from '../world/Atmosphere';
 import { insideStation } from '../world/Layout';
 import { ROOM_NAMES } from '../world/Signs';
-import { Mara } from '../characters/Mara';
+import { Bella } from '../characters/Bella';
 import { CrewMember, type Speaker } from '../characters/Character';
-import { DOSH_STYLE, ROURKE_STYLE } from '../characters/MaraModel';
+import { DOSH_STYLE, ROURKE_STYLE } from '../characters/BellaModel';
 import { DOSH_CONVERSATIONS, ROURKE_CONVERSATIONS, pickFrom } from '../dialogue/crewLines';
 import { HANGAR_ANCHORS } from '../world/Hangar';
 import { Player, PLAYER_RADIUS } from '../player/Player';
 import { InteractionSystem } from '../interaction/Interaction';
 import { DialogueRunner, SPEAKER_NAME, type Step } from '../dialogue/Dialogue';
-import { pickConversation, ARRIVAL_BARKS, ARRIVAL_BARKS_FIRST } from '../dialogue/maraLines';
+import { pickConversation, ARRIVAL_BARKS, ARRIVAL_BARKS_FIRST } from '../dialogue/bellaLines';
 import type { Readable } from '../dialogue/readables';
 import { currentObjective, currentAct, ACT_TITLES } from '../mission/Mission';
 import { registerInteractables } from '../mission/Interactables';
@@ -70,7 +70,7 @@ export class Game {
   readonly col = new CollisionWorld();
   readonly station: StationRefs;
   readonly atmos: AtmosphereSystem;
-  readonly mara: Mara;
+  readonly bella: Bella;
   readonly dosh: CrewMember;
   readonly rourke: CrewMember;
   readonly player: Player;
@@ -143,8 +143,8 @@ export class Game {
     this.props = new PropSystem(this.scene, this.causal);
     this.atmos = new AtmosphereSystem(this.scene, this.renderer);
     this.station = buildStation(this.scene, this.props, this.col);
-    this.mara = new Mara(this.scene);
-    this.col.add(this.mara.collider);
+    this.bella = new Bella(this.scene);
+    this.col.add(this.bella.collider);
     // The crew, in the past only.
     const past = (c: WorldContext) => c.timeline === 'past';
     this.dosh = new CrewMember(this.scene, DOSH_STYLE, HANGAR_ANCHORS.dosh.x, HANGAR_ANCHORS.dosh.z, Math.PI / 2, 'work', past);
@@ -287,7 +287,7 @@ export class Game {
       }
     };
     this.dialogue.onEnd = () => {
-      for (const s of [this.mara, this.mara.holoSpeaker, this.dosh, this.rourke]) {
+      for (const s of [this.bella, this.bella.holoSpeaker, this.dosh, this.rourke]) {
         s.anim.engaged = false;
         s.anim.talking = 0;
       }
@@ -300,7 +300,7 @@ export class Game {
     // Reactions to history changes.
     this.world.on((e) => {
       if (e.fact === 'generatorRepaired' && e.value === true && this.timeline.playerTimeline === 'past') {
-        if (this.distToMara() > 8) this.maraBark('Hello, person in the generator room! I see full power on my screen!', true);
+        if (this.distToBella() > 8) this.bellaBark('Hello, person in the generator room! I see full power on my screen!', true);
       }
       if (e.fact === 'hasTorqueKey' && e.value) this.tracker.showItem('key');
       if (e.fact === 'hasRelayCore' && e.value) this.tracker.showItem('relay');
@@ -311,16 +311,16 @@ export class Game {
       if (e.fact === 'hasRelayCore' && e.value) this.toast('Dosh gave you a new relay core for the comm array.', 'Item');
       if (e.fact === 'hasGovernor' && e.value) this.toast("Dosh gave you the Keeper. It is heavy.", 'Item');
       if (e.fact === 'carriedCell' && e.value !== 'none') this.toast(e.value === 'lantern' ? "You carry the Lantern's core. It is warm." : "You carry the Wren's power cell. It hums.", 'Item');
-      if (e.fact === 'commsRepaired' && e.value && this.timeline.playerTimeline === 'past' && this.distToMara() > 8)
-        setTimeout(() => this.maraBark("The comm array works?! Stranger, come to the workshop. Please!", true), 3500);
+      if (e.fact === 'commsRepaired' && e.value && this.timeline.playerTimeline === 'past' && this.distToBella() > 8)
+        setTimeout(() => this.bellaBark("The comm array works?! Stranger, come to the workshop. Please!", true), 3500);
       this.saveTimer = 0.5;
-      // Mara notices the cooling status from the workshop.
+      // Bella notices the cooling status from the workshop.
       const status = this.causal.get().coolingStatus;
       if (status !== this.lastCooling && this.timeline.playerTimeline === 'past' && this.mode !== 'ending') {
         if (status === 'overheat')
-          this.maraBark("It is getting hot! Stranger, pipe A needs the radiator shutters open. They are outside. Sorry.", true);
+          this.bellaBark("It is getting hot! Stranger, pipe A needs the radiator shutters open. They are outside. Sorry.", true);
         if (status === 'stable' && this.lastCooling !== 'idle')
-          this.maraBark('Full power, and all lights green? Come to the workshop, please!', true);
+          this.bellaBark('Full power, and all lights green? Come to the workshop, please!', true);
       }
       this.lastCooling = status;
     });
@@ -337,7 +337,7 @@ export class Game {
     this.quietUntil = 0;
     resetGenProc();
     this.renderer.domElement.style.filter = '';
-    this.mara.reset(this.causal.context('past'));
+    this.bella.reset(this.causal.context('past'));
     this.props.snapAll('present');
     this.particles.clear();
     this.seenLinks.clear();
@@ -661,7 +661,7 @@ export class Game {
     for (const k of s.known ?? []) this.known.add(k);
     for (const k of s.seenLog ?? []) this.seenLog.add(k);
     this.talk = s.talk ?? [];
-    this.mara.reset(this.causal.context('past'));
+    this.bella.reset(this.causal.context('past'));
     this.props.snapAll(s.timeline);
     this.lastCooling = this.causal.get().coolingStatus;
     resetGenProc();
@@ -721,16 +721,16 @@ export class Game {
     setTimeout(() => this.ui.bark('You', 'In this history, I never went home.', 4.5), 6500);
   }
 
-  maraBark(text: string, intercom = false): void {
+  bellaBark(text: string, intercom = false): void {
     this.ui.bark(intercom ? 'Bella · intercom' : 'Bella', text);
-    this.mara.talking = 0.8;
+    this.bella.talking = 0.8;
     setTimeout(() => {
-      if (!this.mara.engaged) this.mara.talking = 0;
+      if (!this.bella.engaged) this.bella.talking = 0;
     }, 1600);
   }
 
-  talkToMara(): void {
-    this.talkTo('mara');
+  talkToBella(): void {
+    this.talkTo('bella');
   }
 
   /** Start a conversation with a character. */
@@ -740,15 +740,15 @@ export class Game {
     if (this.talk.length > 40) this.talk.length = 40;
   }
 
-  talkTo(who: 'mara' | 'dosh' | 'rourke'): void {
+  talkTo(who: 'bella' | 'dosh' | 'rourke'): void {
     const f = this.world.snapshot();
     const d = this.causal.get();
     const conv =
-      who === 'mara'
+      who === 'bella'
         ? pickConversation(f, d, this.doneConversations)
         : pickFrom(who === 'dosh' ? DOSH_CONVERSATIONS : ROURKE_CONVERSATIONS, f, d, this.doneConversations);
     if (!conv.repeat) this.doneConversations.add(conv.id);
-    const speaker: Speaker = who === 'mara' ? this.mara : who === 'dosh' ? this.dosh : this.rourke;
+    const speaker: Speaker = who === 'bella' ? this.bella : who === 'dosh' ? this.dosh : this.rourke;
     speaker.anim.engaged = true;
     this.dialogueSpeakers = { [who]: speaker };
     this.player.lookTarget = speaker.headPosition(new THREE.Vector3()).setY(speaker.headPosition().y - 0.07);
@@ -758,9 +758,9 @@ export class Game {
   }
 
   playRecording(steps: Step[]): void {
-    this.mara.holoEngaged = true;
-    this.dialogueSpeakers = { rec: this.mara.holoSpeaker };
-    this.player.lookTarget = this.mara.holoPosition(new THREE.Vector3()).setY(1.9);
+    this.bella.holoEngaged = true;
+    this.dialogueSpeakers = { rec: this.bella.holoSpeaker };
+    this.player.lookTarget = this.bella.holoPosition(new THREE.Vector3()).setY(1.9);
     this.mode = 'dialogue';
     this.beginTalk(SPEAKER_NAME.rec);
     this.dialogue.start(steps);
@@ -903,16 +903,16 @@ export class Game {
         5200,
       );
     }
-    if (this.distToMara() < 10 && this.mara.visibleLive && this.barkCooldown <= 0 && !this.dialogue.active) {
-      const pool = this.arrivals === 0 && !this.world.get('metMara') ? ARRIVAL_BARKS_FIRST : ARRIVAL_BARKS;
-      this.maraBark(pool[this.arrivals % pool.length]);
+    if (this.distToBella() < 10 && this.bella.visibleLive && this.barkCooldown <= 0 && !this.dialogue.active) {
+      const pool = this.arrivals === 0 && !this.world.get('metBella') ? ARRIVAL_BARKS_FIRST : ARRIVAL_BARKS;
+      this.bellaBark(pool[this.arrivals % pool.length]);
       this.arrivals++;
       this.barkCooldown = 25;
     }
   }
 
-  private distToMara(): number {
-    return Math.hypot(this.player.position.x - this.mara.position.x, this.player.position.z - this.mara.position.z);
+  private distToBella(): number {
+    return Math.hypot(this.player.position.x - this.bella.position.x, this.player.position.z - this.bella.position.z);
   }
 
   // ---------- Time travel ----------
@@ -988,8 +988,8 @@ export class Game {
     // World presentation.
     const origin = tm.active ? this.waveOrigin : this.player.position;
     this.props.update(dt, this.time, tm, origin);
-    const shownForMara = tm.timelineAt(Math.hypot(this.mara.position.x - origin.x, this.mara.position.z - origin.z));
-    this.mara.update(dt, this.time, this.causal.context('past'), this.causal.context('future'), shownForMara, this.camera);
+    const shownForBella = tm.timelineAt(Math.hypot(this.bella.position.x - origin.x, this.bella.position.z - origin.z));
+    this.bella.update(dt, this.time, this.causal.context('past'), this.causal.context('future'), shownForBella, this.camera);
     for (const crew of [this.dosh, this.rourke]) crew.update(dt, this.time, this.causal.context(tm.timelineAt(Math.hypot(crew.x - origin.x, crew.z - origin.z))), this.camera);
     this.atmos.update(tm, this.causal, this.camera, this.time);
     this.particles.update(dt, this.station.emitters, (p) => this.causal.context(tm.timelineAt(p.distanceTo(origin))));
@@ -1180,8 +1180,8 @@ export class Game {
     // The chair at the shield console: who is still in it, 300 years later.
     if (ctx.timeline === 'present' && insideStation(p.x, p.z) === 'control' && Math.hypot(p.x - CHAIR.x, p.z - CHAIR.z) < 5.5) {
       const who = remainsOf(ctx);
-      if (who === 'mara' && !W.get('seenMaraRemains')) {
-        W.set('seenMaraRemains', true, 'present');
+      if (who === 'bella' && !W.get('seenBellaRemains')) {
+        W.set('seenBellaRemains', true, 'present');
         this.quietUntil = this.time + 7;
         this.audio.grief();
         setTimeout(() => this.ui.bark('You', '...Bella.', 4), 1200);
@@ -1196,7 +1196,7 @@ export class Game {
         this.quietUntil = this.time + 5;
         setTimeout(() => this.ui.bark('You', '...Somebody is in the chair. Not Bella. Not Dosh.', 4.5), 1000);
       }
-      if (who === 'none' && W.get('seenMaraRemains') && !W.get('sawEmptyChair')) {
+      if (who === 'none' && W.get('seenBellaRemains') && !W.get('sawEmptyChair')) {
         W.set('sawEmptyChair', true, 'present');
         this.audio.chime();
         setTimeout(() => this.ui.bark('You', 'The chair is empty. She is not here any more.', 4.5), 800);
@@ -1417,7 +1417,7 @@ export class Game {
   private countdownTick = 0;
 
   /**
-   * Mara at the air machine (2614): she works the rotor free, calls "NOW!", and holds it for a few seconds.
+   * Bella at the air machine (2614): she works the rotor free, calls "NOW!", and holds it for a few seconds.
    * Only then does the breaker hold. She calls for Dosh until she meets the player.
    */
   private callMisses = 0;
@@ -1433,16 +1433,16 @@ export class Game {
     }
     const p = this.player.position;
     const near = insideStation(p.x, p.z) === 'hall';
-    const met = f.metMara;
+    const met = f.metBella;
     const before = recyclerCall.t;
     recyclerCall.t += dt;
     const t = recyclerCall.t;
     const crossed = (at: number) => before < at && t >= at;
-    if (crossed(CALL_READY) && near) this.maraBark(met ? 'Okay... I have the rotor... hold...' : 'Dosh? Dosh! I have the rotor... hold...');
+    if (crossed(CALL_READY) && near) this.bellaBark(met ? 'Okay... I have the rotor... hold...' : 'Dosh? Dosh! I have the rotor... hold...');
     if (crossed(CALL_NOW)) {
       recyclerCall.open = true;
       if (near) {
-        this.maraBark(met ? 'NOW! Pull it!' : 'Dosh! Breaker! NOW!');
+        this.bellaBark(met ? 'NOW! Pull it!' : 'Dosh! Breaker! NOW!');
       }
     }
     if (t >= CALL_END) {
@@ -1452,7 +1452,7 @@ export class Game {
         const lines = met
           ? ['It slipped. Again.', 'Too slow. It is okay. Again.', 'My arms are not happy. Once more.']
           : ['It slipped. Of course. Where is Dosh?', 'Nobody. Fine. Again.'];
-        this.maraBark(lines[this.callMisses++ % lines.length]);
+        this.bellaBark(lines[this.callMisses++ % lines.length]);
       }
     }
   }
@@ -1492,7 +1492,7 @@ export class Game {
     this.audio.klaxon(1, 0);
     setTimeout(() => this.audio.klaxon(1, 0), 1100);
     this.audio.powerUp();
-    this.maraBark('The shield just flickered! Who is in the generator room?! Do not touch anything!', true);
+    this.bellaBark('The shield just flickered! Who is in the generator room?! Do not touch anything!', true);
     this.toast('The backup cells are empty. The shield flickers. The emergency system restarts the generator the old way, and the coupler snaps back. Try again when the cells are charged.', 'Generator', 9);
   }
 
@@ -1571,7 +1571,7 @@ export class Game {
       if (!m.isMesh) return;
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       const solid = mats.every((x) => (x as THREE.MeshStandardMaterial).isMeshStandardMaterial && !x.transparent);
-      m.receiveShadow = solid;
+      m.receiveShadow = solid && !o.userData.noReceive;
       m.castShadow = solid && !o.userData.noCast;
     });
   }

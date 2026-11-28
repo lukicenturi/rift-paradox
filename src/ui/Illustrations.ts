@@ -95,7 +95,7 @@ export function familyPhoto(): HTMLCanvasElement {
   g.arc(dadX, 176, 27, Math.PI * 1.05, Math.PI * 1.95);
   g.fill();
   face(g, dadX, 186, 1.1);
-  // His left arm reaches down to Mara's hand.
+  // His left arm reaches down to Bella's hand.
   g.fillStyle = '#2c3a5a';
   g.save();
   g.translate(dadX - 34, 215);

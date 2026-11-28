@@ -1,4 +1,4 @@
-/** The ending text. It depends on the history the player keeps, and on what they did for Mara and Dosh. */
+/** The ending text. It depends on the history the player keeps, and on what they did for Bella and Dosh. */
 export interface EndingLine {
   text: string;
   cls?: string;
@@ -12,7 +12,7 @@ export interface EndingInput {
   toldTruth: boolean;
   letter: boolean;
   wrench: boolean;
-  /** Mara's garden lived (her air machine ran in 2614). */
+  /** Bella's garden lived (her air machine ran in 2614). */
   garden: boolean;
 }
 

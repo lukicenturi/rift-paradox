@@ -228,7 +228,7 @@ export function coolingGauge(c: WorldContext): Readable {
 // ---------- Notes, stones and objects: not consoles, so plain text on paper or stone ----------
 
 export function lockerNote(c: WorldContext): Readable {
-  if (c.d.maraSentMessage) return { title: 'In the locker', image: 'family-photo', body: ['Taped under the photo, a note: "Sent. M."'], style: 'paper' };
+  if (c.d.bellaSentMessage) return { title: 'In the locker', image: 'family-photo', body: ['Taped under the photo, a note: "Sent. M."'], style: 'paper' };
   return {
     title: 'In the locker',
     image: 'family-photo',
@@ -237,7 +237,7 @@ export function lockerNote(c: WorldContext): Readable {
   };
 }
 
-export function maraNote(): Readable {
+export function bellaNote(): Readable {
   return {
     title: 'A note on the door',
     body: ['"For the stranger who always comes back.', 'I left it open. Everybody is gone. I leave now too.', 'If this is because of you, thank you. If not, thank you anyway. M."'],
@@ -429,7 +429,7 @@ export function archiveRecord(): Readable {
   };
 }
 
-/** Mara's survey machine in the workshop, 300 years later: it never stopped measuring, and it found the symbol. */
+/** Bella's survey machine in the workshop, 300 years later: it never stopped measuring, and it found the symbol. */
 export function surveyRecord(): Readable {
   return {
     title: 'RIFT-7 survey · 300 years',

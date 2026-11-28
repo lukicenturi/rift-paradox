@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { derive, CausalModel } from '../src/state/Causality';
 import { DEFAULT_FACTS, WorldState, type Facts } from '../src/state/WorldState';
-import { maraState } from '../src/state/CharacterState';
+import { bellaState } from '../src/state/CharacterState';
 import { currentObjective } from '../src/mission/Mission';
 import { RESONANCE, TESSALY } from '../src/state/glyphs';
 import { TimelineManager } from '../src/core/TimelineManager';
@@ -14,7 +14,7 @@ describe('causal model', () => {
     const d = derive(f({}));
     expect(d.presentLook).toBe('dark');
     expect(d.futureLook).toBe('overgrown');
-    expect(d.maraSurvived).toBe(false);
+    expect(d.bellaSurvived).toBe(false);
     expect(d.controlDoorOpenPresent).toBe(false);
   });
 
@@ -36,7 +36,7 @@ describe('causal model', () => {
   it('stable power alone does not send the message: the Lantern must be tuned', () => {
     const d = derive(f({ generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true }));
     expect(d.coolingRerouted).toBe(true);
-    expect(d.maraSentMessage).toBe(false);
+    expect(d.bellaSentMessage).toBe(false);
     expect(d.seamOpen).toBe(false);
     expect(d.futureLook).toBe('overgrown');
   });
@@ -45,8 +45,8 @@ describe('causal model', () => {
     const d = derive(f({ generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, ring2: RESONANCE, ring3: TESSALY }));
     expect(d.coolingRerouted).toBe(true);
     expect(d.controlDoorOpenPresent).toBe(true);
-    expect(d.maraSentMessage).toBe(true);
-    expect(d.maraSurvived).toBe(true);
+    expect(d.bellaSentMessage).toBe(true);
+    expect(d.bellaSurvived).toBe(true);
     expect(d.seamOpen).toBe(true);
     expect(d.futureLook).toBe('seam');
   });
@@ -72,42 +72,42 @@ describe('the governor (act 4)', () => {
   const base = { generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, ring2: RESONANCE, ring3: TESSALY } as const;
   it("with the Wren's cell: the message goes, the Seam is sealed, Dosh stays", () => {
     const d = derive(f({ ...base, governorCell: 'wren' }));
-    expect(d.maraSentMessage).toBe(true);
+    expect(d.bellaSentMessage).toBe(true);
     expect(d.seamOpen).toBe(false);
-    expect(d.maraSurvived).toBe(true);
+    expect(d.bellaSurvived).toBe(true);
     expect(d.doshStayed).toBe(true);
     expect(d.futureLook).toBe('overgrown');
   });
   it("with the Lantern's core: no message, the Seam is sealed, everyone lives", () => {
     const d = derive(f({ ...base, governorCell: 'lantern' }));
-    expect(d.maraSentMessage).toBe(false);
+    expect(d.bellaSentMessage).toBe(false);
     expect(d.seamOpen).toBe(false);
-    expect(d.maraSurvived).toBe(true);
+    expect(d.bellaSurvived).toBe(true);
     expect(d.doshStayed).toBe(false);
   });
   it('a carried Lantern core already stops the message', () => {
     const d = derive(f({ ...base, carriedCell: 'lantern' }));
-    expect(d.maraSentMessage).toBe(false);
-    expect(d.maraSurvived).toBe(false);
+    expect(d.bellaSentMessage).toBe(false);
+    expect(d.bellaSurvived).toBe(false);
   });
 });
 
 describe('character state', () => {
   it('Bella is alive only in the past, and a hologram in the future only if she survived', () => {
-    const facts = f({ generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, metMara: true, recyclerFixed: true, ring2: RESONANCE, ring3: TESSALY });
+    const facts = f({ generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, metBella: true, recyclerFixed: true, ring2: RESONANCE, ring3: TESSALY });
     const d = derive(facts);
-    expect(maraState({ timeline: 'past', facts, d }).form).toBe('alive');
-    expect(maraState({ timeline: 'past', facts, d }).spot).toBe('lantern');
-    expect(maraState({ timeline: 'present', facts, d }).form).toBe('absent');
-    expect(maraState({ timeline: 'future', facts, d }).form).toBe('hologram');
+    expect(bellaState({ timeline: 'past', facts, d }).form).toBe('alive');
+    expect(bellaState({ timeline: 'past', facts, d }).spot).toBe('lantern');
+    expect(bellaState({ timeline: 'present', facts, d }).form).toBe('absent');
+    expect(bellaState({ timeline: 'future', facts, d }).form).toBe('hologram');
     const orig = f({});
-    expect(maraState({ timeline: 'future', facts: orig, d: derive(orig) }).form).toBe('absent');
+    expect(bellaState({ timeline: 'future', facts: orig, d: derive(orig) }).form).toBe('absent');
   });
 });
 
 describe('mission objectives', () => {
   it('follow what Bella asks: the generator first, then the tree when the workshop is needed', () => {
-    const base = { hatchOpen: true, hasChronometer: true, chronoPowered: true, pastUnlocked: true, enteredStation: true, metMara: true, hasTorqueKey: true } as const;
+    const base = { hatchOpen: true, hasChronometer: true, chronoPowered: true, pastUnlocked: true, enteredStation: true, metBella: true, hasTorqueKey: true } as const;
     const met = f({ ...base, seenFallenDome: true });
     expect(currentObjective(met, derive(met)).text).toMatch(/generator/i);
     const act3 = { ...base, readGeneratorLog: true, generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, lantern1: true, commsRepaired: true, letterTalk: true, knowTessaly: true, seenFallenDome: true } as const;
@@ -125,12 +125,12 @@ describe('mission objectives', () => {
     expect(currentObjective(f({}), derive(f({}))).text).toMatch(/hatch/);
     const pro = { hatchOpen: true, hasChronometer: true, chronoPowered: true, pastUnlocked: true } as const;
     expect(currentObjective(f(pro), derive(f(pro))).act).toBe(1);
-    const flooded = f({ ...pro, enteredStation: true, metMara: true, recyclerFixed: true, hasTorqueKey: true, readGeneratorLog: true, generatorRepaired: true, seenFlood: true });
+    const flooded = f({ ...pro, enteredStation: true, metBella: true, recyclerFixed: true, hasTorqueKey: true, readGeneratorLog: true, generatorRepaired: true, seenFlood: true });
     expect(currentObjective(flooded, derive(flooded)).text).toMatch(/present/);
     const end = f({
       ...pro,
       enteredStation: true,
-      metMara: true,
+      metBella: true,
       recyclerFixed: true,
       hasTorqueKey: true,
       readGeneratorLog: true,
@@ -142,7 +142,7 @@ describe('mission objectives', () => {
       lantern2: true,
       heardRecording: true,
       readAnalysis: true,
-      maraKnows: true,
+      bellaKnows: true,
       commsRepaired: true,
       letterTalk: true,
       ring2: RESONANCE,
@@ -212,7 +212,7 @@ describe('the chair at the shield console', () => {
       const facts = f(p);
       return remainsOf({ timeline: 'present', facts, d: derive(facts) });
     };
-    expect(at({})).toBe('mara');
+    expect(at({})).toBe('bella');
     expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY })).toBe('none');
     expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY, governorCell: 'wren' })).toBe('dosh');
     expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY, governorCell: 'lantern' })).toBe('you');

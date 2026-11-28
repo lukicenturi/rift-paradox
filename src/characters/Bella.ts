@@ -1,12 +1,12 @@
 /**
- * Mara's behaviour: where she is, how she moves and how her face reacts.
+ * Bella's behaviour: where she is, how she moves and how her face reacts.
  * Her state comes from CharacterState (which reads the causal model).
  * A second rig plays her hologram recording in the future.
  */
 import * as THREE from 'three';
-import { buildMara, makeHologram, type MaraRig } from './MaraModel';
+import { buildBella, makeHologram, type BellaRig } from './BellaModel';
 import { RigAnimator, lerpAngle, type Emotion, type Pose, type Speaker } from './Character';
-import { MARA_SPOTS, maraState, type MaraSpot } from '../state/CharacterState';
+import { BELLA_SPOTS, bellaState, type BellaSpot } from '../state/CharacterState';
 import type { WorldContext } from '../state/Causality';
 import type { CircleCollider } from '../world/Colliders';
 
@@ -24,16 +24,16 @@ function inWorkshop(x: number, z: number): boolean {
   return x < -3 && z < -2;
 }
 
-export class Mara implements Speaker {
-  readonly rig: MaraRig;
-  readonly holo: MaraRig;
+export class Bella implements Speaker {
+  readonly rig: BellaRig;
+  readonly holo: BellaRig;
   readonly anim: RigAnimator;
   readonly holoAnim: RigAnimator;
   private holoMat: THREE.ShaderMaterial;
   readonly collider: CircleCollider;
   readonly position = new THREE.Vector3();
   private facing = 0;
-  private spot: MaraSpot | null = null;
+  private spot: BellaSpot | null = null;
   private path: [number, number][] = [];
   private walking = false;
   pose: Pose = 'work';
@@ -42,10 +42,10 @@ export class Mara implements Speaker {
   readonly holoSpeaker: Speaker;
 
   constructor(scene: THREE.Scene) {
-    this.rig = buildMara();
+    this.rig = buildBella();
     this.anim = new RigAnimator(this.rig);
     scene.add(this.rig.root);
-    this.holo = buildMara();
+    this.holo = buildBella();
     this.holoAnim = new RigAnimator(this.holo);
     this.holoMat = makeHologram(this.holo);
     scene.add(this.holo.root);
@@ -104,8 +104,8 @@ export class Mara implements Speaker {
 
   /** Place her at once (for restart and load). */
   reset(ctx: WorldContext): void {
-    const s = maraState(ctx);
-    const p = MARA_SPOTS[s.spot];
+    const s = bellaState(ctx);
+    const p = BELLA_SPOTS[s.spot];
     this.spot = s.spot;
     this.path = [];
     this.position.set(p.x, 0, p.z);
@@ -118,10 +118,10 @@ export class Mara implements Speaker {
   }
 
   update(dt: number, time: number, pastCtx: WorldContext, futureCtx: WorldContext, shown: 'past' | 'present' | 'future', camera: THREE.Camera): void {
-    const st = maraState(pastCtx);
+    const st = bellaState(pastCtx);
     // A new spot: walk there.
     if (st.spot !== this.spot) {
-      const p = MARA_SPOTS[st.spot];
+      const p = BELLA_SPOTS[st.spot];
       if (this.spot === null) {
         this.position.set(p.x, 0, p.z);
         this.facing = p.face;
@@ -149,9 +149,9 @@ export class Mara implements Speaker {
         this.facing = lerpAngle(this.facing, Math.atan2(dx, dz), Math.min(1, dt * 8));
         this.walking = true;
       }
-      if (!this.path.length && this.spot) this.facing = lerpAngle(this.facing, MARA_SPOTS[this.spot].face, 1);
+      if (!this.path.length && this.spot) this.facing = lerpAngle(this.facing, BELLA_SPOTS[this.spot].face, 1);
     } else if (!this.engaged && this.spot) {
-      this.facing = lerpAngle(this.facing, MARA_SPOTS[this.spot].face, Math.min(1, dt * 2));
+      this.facing = lerpAngle(this.facing, BELLA_SPOTS[this.spot].face, Math.min(1, dt * 2));
     }
     this.collider.x = this.position.x;
     this.collider.z = this.position.z;
@@ -171,7 +171,7 @@ export class Mara implements Speaker {
     this.anim.update(dt, time, pose, this.engaged || near, camera, this.walking, this.facing);
 
     // The hologram in the future.
-    const fs = maraState(futureCtx);
+    const fs = bellaState(futureCtx);
     const holoOn = shown === 'future' && fs.form === 'hologram';
     this.holo.root.visible = holoOn;
     if (holoOn) {

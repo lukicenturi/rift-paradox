@@ -3,7 +3,7 @@
  * The animator moves one rig: breath, walk, arm poses, head look, blinks and the face.
  */
 import * as THREE from 'three';
-import { buildMara, type CharacterStyle, type MaraRig } from './MaraModel';
+import { buildBella, type CharacterStyle, type BellaRig } from './BellaModel';
 import type { CircleCollider } from '../world/Colliders';
 import type { WorldContext } from '../state/Causality';
 
@@ -50,7 +50,7 @@ export class RigAnimator {
   private bodyTurn = 0;
   private gestureT = 0;
 
-  constructor(readonly rig: MaraRig) {}
+  constructor(readonly rig: BellaRig) {}
 
   update(dt: number, time: number, pose: Pose, look: boolean, camera: THREE.Camera, walking: boolean, facing: number): void {
     const r = this.rig;
@@ -148,7 +148,7 @@ export interface Speaker {
 
 /** A crew member who stays at one spot in the past (Dosh, Rourke). */
 export class CrewMember implements Speaker {
-  readonly rig: MaraRig;
+  readonly rig: BellaRig;
   readonly anim: RigAnimator;
   readonly collider: CircleCollider;
   pose: Pose;
@@ -164,7 +164,7 @@ export class CrewMember implements Speaker {
     /** The crew member is in the scene in this context (for example only in the past). */
     readonly present: (c: WorldContext) => boolean,
   ) {
-    this.rig = buildMara(style);
+    this.rig = buildBella(style);
     this.anim = new RigAnimator(this.rig);
     this.rig.root.position.set(x, 0, z);
     scene.add(this.rig.root);

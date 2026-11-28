@@ -101,4 +101,4 @@ player action → `WorldState` (facts) → `CausalModel` (derived consequences) 
 - To add an object that changes with history, call `props.prop(name, variants, select, anchor)`. The select function reads the world context and returns a variant key.
 - To add a cause and effect to the log, add an entry to `CAUSAL_LINKS`.
 - To add knowledge to the field log, add a fact or a question to a card in `LOG_CARDS` (`Knowledge.ts`). Keep the English simple.
-- To add a conversation, add it to `MARA_CONVERSATIONS` or to the crew lists in `crewLines.ts`. The first conversation whose condition is true plays.
+- To add a conversation, add it to `BELLA_CONVERSATIONS` or to the crew lists in `crewLines.ts`. The first conversation whose condition is true plays.

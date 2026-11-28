@@ -205,7 +205,7 @@ export function buildExterior(bc: BuildContext): void {
     pr.root.position.set(x, 0, z);
   }
 
-  // The memorial (only in futures where Mara did not survive).
+  // The memorial (only in futures where Bella did not survive).
   const memorial = group(undefined, 8, 0, 30);
   mesh(wobble(new THREE.BoxGeometry(1.1, 1.3, 0.35, 2, 2, 1), 0.08, 11), mat(0x8f8a80), 0, 0.65, 0, memorial);
   const plate = labelPlane(['BELLA VENN', 'Engineer', 'She held the door.'], 0.9, 0.55, { bg: '#5a4a38', color: '#f0dcb0', font: 30 });
@@ -213,8 +213,8 @@ export function buildExterior(bc: BuildContext): void {
   memorial.add(plate);
   for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(0.06, 6, 4), glow(0xffd28a, 2), -0.4 + i * 0.2, 0.06, 0.45, memorial);
   memorial.rotation.y = -0.4;
-  P.prop('memorial', { memorial }, (c) => (c.timeline === 'future' && !c.d.maraSurvived ? 'memorial' : ''), V(8, 1, 30));
-  bc.col.circle(8, 30, 0.7, (c) => c.timeline === 'future' && !c.d.maraSurvived);
+  P.prop('memorial', { memorial }, (c) => (c.timeline === 'future' && !c.d.bellaSurvived ? 'memorial' : ''), V(8, 1, 30));
+  bc.col.circle(8, 30, 0.7, (c) => c.timeline === 'future' && !c.d.bellaSurvived);
 
   // Dosh's memorial (only in futures where he stayed aboard).
   const dm = group(undefined, 11.2, 0, 30.4);

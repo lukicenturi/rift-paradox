@@ -1,5 +1,5 @@
 /**
- * Mara's tree: a tree from Tessaly, grown from the seed that her father sent.
+ * Bella's tree: a tree from Tessaly, grown from the seed that her father sent.
  * It is built by code: a curved trunk with roots, branches that split and taper,
  * layered clusters of warm leaves, and small seed pods that glow like tiny lanterns.
  * One generator makes every version: young (2614), big (2914), huge (3207), and the dead, burned,
@@ -51,7 +51,7 @@ function rng(seed: number): () => number {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-export function makeMaraTree(look: TreeLook, seed = 11): THREE.Group {
+export function makeBellaTree(look: TreeLook, seed = 11): THREE.Group {
   const st = STYLES[look];
   const r = rng(seed);
   const bark: THREE.BufferGeometry[] = [];

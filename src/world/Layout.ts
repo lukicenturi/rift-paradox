@@ -59,7 +59,7 @@ interface Gap {
  *   hall: warm cream and ochre (the heart of the station, with the garden);
  *   gen: dark steel with a hazard stripe and a tread-plate floor;
  *   pump: pale teal tiles, wet and shiny;
- *   workshop: Mara's warm wooden boards;
+ *   workshop: Bella's warm wooden boards;
  *   control: deep navy with a gold stripe, serious and quiet;
  *   hangar: rust-red corrugated metal.
  */

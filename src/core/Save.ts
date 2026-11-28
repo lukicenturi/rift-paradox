@@ -2,12 +2,12 @@
 import type { Facts } from '../state/WorldState';
 import type { Timeline } from '../state/types';
 
-// The key keeps the old name on purpose: renaming it would lose every player's save.
-let KEY = 'paradox-protocol-save-v2';
+// A new key for the Bella rename: older saves use fact names that no longer exist, so they start fresh.
+let KEY = 'rift-paradox-save-v3';
 
 /** Development only: use a separate save slot, so that tests never touch the player's save. */
 export function useTestSave(): void {
-  KEY = 'paradox-protocol-save-test';
+  KEY = 'rift-paradox-save-test';
 }
 
 /** One conversation in the log: who, in which year, and the lines (speaker name and text). */

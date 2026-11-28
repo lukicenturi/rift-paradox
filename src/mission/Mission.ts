@@ -44,8 +44,8 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
     if (f.seenCollapse) return o('The way in is closed in this time. Press 1 to go to the past. Then walk in.');
     return o('Walk to the station (ahead of you) and find a way in.');
   }
-  if (!f.metMara && !f.seenFallenDome) return o('Find the signal. Go to the control room: the north-east door of the main hall.');
-  if (!f.metMara) return o('In this time, rocks block the doors on the north wall of the hall. Press 1 and look at the hall in the past.');
+  if (!f.metBella && !f.seenFallenDome) return o('Find the signal. Go to the control room: the north-east door of the main hall.');
+  if (!f.metBella) return o('In this time, rocks block the doors on the north wall of the hall. Press 1 and look at the hall in the past.');
   if (!f.hasTorqueKey) return o('Talk to Bella (past, main hall).');
   if (!f.generatorRepaired) {
     if (!f.readGeneratorLog) return o('Why is the generator weak? Read its terminal in the generator room, in the present (2).');
@@ -74,7 +74,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!d.lanternTuned && !d.lanternCoreRemoved) {
     if (!f.knowTessaly) return o("Read Tessaly's address at the comms desk in the hangar, in the past.");
     if (!f.knowResonance) {
-      // The workshop in 2914 is behind the fallen dome: the way in goes through the roots of Mara's tree.
+      // The workshop in 2914 is behind the fallen dome: the way in goes through the roots of Bella's tree.
       if (!d.treeHoldsDome) {
         if (!f.seenFallenDome) return o("Find the Rift's symbol. Bella's survey machine kept measuring for 300 years. Read it in her workshop, in the present (2).");
         if (!f.fanAsked) return o("Find the Rift's symbol. Bella's survey machine in her workshop kept measuring for 300 years. But in 2914, rocks block the workshop door, and her tree is dead. Talk to Bella in the past (1).");
@@ -92,7 +92,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!f.readAnalysis) return o('Something went wrong. Read the Anchor record in the control room, in the future (3).');
 
   // ---------- Act IV: the door ----------
-  if (!f.maraKnows) return o('Tell Bella the truth. Go to her in the workshop, in the past.');
+  if (!f.bellaKnows) return o('Tell Bella the truth. Go to her in the workshop, in the past.');
   if (d.governorActive) {
     if (!f.seenGovernorFuture) return o('The Keeper is in place. Go to the future (3) and see what it changed.');
     return o('Go to the Anchor in the control room, in the present (2). Choose.');

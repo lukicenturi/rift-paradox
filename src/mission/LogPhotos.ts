@@ -20,7 +20,7 @@ export const LOG_SHOTS: Record<string, Shot> = {
   seam: { time: 'past', from: [3.4, 2.9, -19.3], to: [4, -1.8, -20.8] },
   console: { time: 'present', from: [5.4, 1.7, -11.4], to: [3.2, 0.9, -13.6], fov: 55 },
   garden: { time: 'past', from: [-1.5, 1.8, 6.5], to: [-6.6, 1.3, 2.6] },
-  mara: { time: 'past', from: [-3.6, 1.7, -4.4], to: [-6.2, 1.4, -8.4] },
+  bella: { time: 'past', from: [-3.6, 1.7, -4.4], to: [-6.2, 1.4, -8.4] },
   generator: { time: 'past', from: [-12, 2.0, 4.4], to: [-17, 1.4, 8] },
   cooling: { time: 'past', from: [12.2, 2.0, 9.5], to: [16.5, 1.4, 3] },
   lantern: { time: 'past', from: [-9.6, 1.9, -5.2], to: [-6.4, 1.6, -8.4], fov: 55 },
@@ -101,7 +101,7 @@ const PUMP_NOW = S('present', [12.2, 2, 9.5], [16.5, 1, 3]);
 const RADIATOR_PAST = S('past', [28.5, 2.4, 8], [23.4, 1.8, 8]);
 const RADIATOR_NOW = S('present', [28.5, 2.4, 8], [23.4, 1.8, 8]);
 const LANTERN = S('past', [-9.6, 1.9, -5.2], [-6.4, 1.6, -8.4], 55);
-const MARA = S('past', [-3.6, 1.7, -4.4], [-6.2, 1.4, -8.4]);
+const BELLA = S('past', [-3.6, 1.7, -4.4], [-6.2, 1.4, -8.4]);
 const DOSH = S('past', [16.9, 1.7, -11.3], [15.2, 1.4, -13.4]);
 const WREN_CELL = S('past', [19.6, 1.9, -12.4], [22.4, 1.1, -15]);
 const CABINET = S('past', [27, 1.8, -11.5], [30.55, 1.3, -14]);
@@ -121,13 +121,13 @@ export const LINK_SHOTS: Record<string, { cause: Shot; effect: Shot }> = {
   shutter: { cause: RADIATOR_PAST, effect: RADIATOR_NOW },
   dry: { cause: RADIATOR_PAST, effect: S('present', [4, 1.8, -11], [4, 1.5, -18]) },
   seam: { cause: LANTERN, effect: SEAM_FUTURE },
-  note: { cause: MARA, effect: S('future', [4, 1.7, -6], [4.8, 1.4, -9.7]) },
+  note: { cause: BELLA, effect: S('future', [4, 1.7, -6], [4.8, 1.4, -9.7]) },
   wrench: { cause: DOSH, effect: S('present', [19.4, 1.6, -15.4], [21.5, 0.1, -18.5]) },
   letter: { cause: CABINET, effect: S('present', [24, 1.9, -8.6], [27, 1.2, -11]) },
   tower: { cause: CABINET, effect: S('present', [24, 1.5, -5], [31.5, 7, -14]) },
   sealed: { cause: KEEPER_ON_CONSOLE, effect: SEAM_FUTURE },
   dosh: { cause: WREN_CELL, effect: S('present', [13.1, 1.75, -9.4], [13.1, 1.1, -11.4], 55) },
-  chair: { cause: MARA, effect: CHAIR_NOW },
+  chair: { cause: BELLA, effect: CHAIR_NOW },
   'dosh-chair': { cause: WREN_CELL, effect: CHAIR_NOW },
   'you-chair': { cause: LANTERN, effect: CHAIR_NOW },
   memorial: { cause: CHAIR_PAST, effect: S('future', [8, 1.7, 33], [8, 0.9, 30.2]) },

@@ -28,12 +28,12 @@ export interface Derived {
   futureLook: FutureLook;
   /** The present control room door opens. */
   controlDoorOpenPresent: boolean;
-  /** The future control room door opens (Mara left it unlocked). */
+  /** The future control room door opens (Bella left it unlocked). */
   controlDoorOpenFuture: boolean;
-  /** Mara completes the Lantern and sends her message. */
-  maraSentMessage: boolean;
-  /** Mara survives the disaster (she leaves on the last shuttle). */
-  maraSurvived: boolean;
+  /** Bella completes the Lantern and sends her message. */
+  bellaSentMessage: boolean;
+  /** Bella survives the disaster (she leaves on the last shuttle). */
+  bellaSurvived: boolean;
   /** The Seam (the temporal anomaly) stays open and spreads. */
   seamOpen: boolean;
   /** The garden tree lives (the recycler kept it alive). */
@@ -42,7 +42,7 @@ export interface Derived {
   treeHoldsDome: boolean;
   /** The Lantern rings point at Tessaly through the Seam. */
   lanternTuned: boolean;
-  /** Mara's father's letter reached her in 2614 (the comm array delivered its buffer). */
+  /** Bella's father's letter reached her in 2614 (the comm array delivered its buffer). */
   letterDelivered: boolean;
   /** Dosh's governor holds the containment with a long-life cell. */
   governorActive: boolean;
@@ -75,12 +75,12 @@ export function derive(f: Readonly<Facts>): Derived {
   const lanternTuned = f.ring2 === RESONANCE && f.ring3 === TESSALY;
   const governorActive = f.governorCell !== 'none';
   const lanternCoreRemoved = f.governorCell === 'lantern' || f.carriedCell === 'lantern';
-  // Mara sends her message when the Lantern has stable full power, is tuned, and still has its core.
-  const maraSentMessage = coolingRerouted && lanternTuned && !lanternCoreRemoved;
+  // Bella sends her message when the Lantern has stable full power, is tuned, and still has its core.
+  const bellaSentMessage = coolingRerouted && lanternTuned && !lanternCoreRemoved;
   // The transmission feeds the Seam. Only a person or the governor can hold it after that.
-  const seamOpen = maraSentMessage && !governorActive;
-  // Mara survives if she leaves early (message sent) or if the governor takes her place.
-  const maraSurvived = maraSentMessage || governorActive;
+  const seamOpen = bellaSentMessage && !governorActive;
+  // Bella survives if she leaves early (message sent) or if the governor takes her place.
+  const bellaSurvived = bellaSentMessage || governorActive;
   const futureLook: FutureLook = seamOpen ? 'seam' : flooded ? 'frozen' : burned ? 'ash' : 'overgrown';
 
   return {
@@ -94,8 +94,8 @@ export function derive(f: Readonly<Facts>): Derived {
     futureLook,
     controlDoorOpenPresent: presentPowered && !flooded,
     controlDoorOpenFuture: seamOpen,
-    maraSentMessage,
-    maraSurvived,
+    bellaSentMessage,
+    bellaSurvived,
     seamOpen,
     gardenAlive: f.recyclerFixed,
     treeHoldsDome: f.recyclerFixed && !burned,
@@ -279,7 +279,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
     cause: 'Bella survived the last night (Past).',
     effect: 'The chair at the shield console is empty (Present).',
     observeIn: 'present',
-    holds: (c) => c.facts.seenMaraRemains && c.d.maraSurvived && !c.d.doshStayed && !c.d.youStayed,
+    holds: (c) => c.facts.seenBellaRemains && c.d.bellaSurvived && !c.d.doshStayed && !c.d.youStayed,
     area: { x: 3.2, z: -13.3, r: 5.5 },
   },
   {
@@ -303,7 +303,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
     cause: 'In the first history, Bella stayed on the station (Past).',
     effect: 'Somebody put a stone for her outside (Future).',
     observeIn: 'future',
-    holds: (c) => !c.d.maraSurvived,
+    holds: (c) => !c.d.bellaSurvived,
     area: { x: 8, z: 30, r: 5 },
   },
 ];

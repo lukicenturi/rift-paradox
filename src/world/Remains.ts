@@ -1,7 +1,7 @@
 /**
  * The chair at the shield console in the control room.
  * In the present (2914), whoever held the shield on the last night is still in it:
- * Mara in the first history, Dosh when the Wren's cell went into the Keeper,
+ * Bella in the first history, Dosh when the Wren's cell went into the Keeper,
  * and the player when the Lantern's core went in (they stayed to start it, and gave it the tracker's cell).
  * The look is calm and respectful: a dusty skeleton in faded clothes, not horror.
  */
@@ -19,11 +19,11 @@ export const CHAIR = { x: 3.2, z: -13.3, yaw: 0.3 };
 export const REMAINS_POS = V(CHAIR.x, 1.0, CHAIR.z);
 
 /** Who sits in the chair in this context. */
-export function remainsOf(c: WorldContext): 'mara' | 'dosh' | 'you' | 'none' {
+export function remainsOf(c: WorldContext): 'bella' | 'dosh' | 'you' | 'none' {
   if (c.timeline !== 'present') return 'none';
   if (c.d.doshStayed) return 'dosh';
   if (c.d.youStayed) return 'you';
-  if (!c.d.maraSurvived) return 'mara';
+  if (!c.d.bellaSurvived) return 'bella';
   return 'none';
 }
 
@@ -144,17 +144,17 @@ export function buildRemains(bc: BuildContext): void {
   bc.col.circle(CHAIR.x, CHAIR.z, 0.42);
 
   // The figure in the chair (present only).
-  const mara = figure({ coat: 0x1c1c22, trousers: 0x141418, scarf: null, cap: null, goggles: false, glasses: true, build: 1 });
+  const bella = figure({ coat: 0x1c1c22, trousers: 0x141418, scarf: null, cap: null, goggles: false, glasses: true, build: 1 });
   const dosh = figure({ coat: 0x4f8a8b, trousers: 0x4a3a2c, scarf: null, cap: 0xc89a3c, goggles: false, build: 1.25 });
   // The player: the same pale flight suit, brown radio cap and tracker strap as in the lander's window.
   const you = figure({ coat: 0xd9d4c6, trousers: 0xcfc9ba, scarf: 0x4a505a, cap: null, goggles: false, build: 1.05, commCap: 0x5a3e2c, strap: true });
-  for (const f of [mara, dosh, you]) {
+  for (const f of [bella, dosh, you]) {
     f.position.set(CHAIR.x, 0, CHAIR.z);
     f.rotation.y = CHAIR.yaw;
   }
-  P.prop('remains', { mara, dosh, you }, (c) => (remainsOf(c) === 'none' ? '' : remainsOf(c)), REMAINS_POS.clone());
+  P.prop('remains', { bella, dosh, you }, (c) => (remainsOf(c) === 'none' ? '' : remainsOf(c)), REMAINS_POS.clone());
 
-  // On the desk: her badge and her mug (Mara), or his badge (Dosh).
+  // On the desk: her badge and her mug (Bella), or his badge (Dosh).
   const deskY = 1.12;
   const badge = (lines: string[]) => {
     const b = labelPlane(lines, 0.16, 0.1, { bg: '#d8ccb0', color: '#3a2c20', font: 60 });
@@ -163,10 +163,10 @@ export function buildRemains(bc: BuildContext): void {
     b.position.set(3.95, deskY, -14.1);
     return b;
   };
-  const maraDesk = new THREE.Group();
-  maraDesk.add(badge(['B. VENN', 'ENGINEER']));
-  const mug = mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 12), mat(0xc8b090, { roughness: 0.8 }), 2.5, deskY + 0.05, -14.6, maraDesk);
-  mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 10, Math.PI * 1.4), mat(0xc8b090), 2.55, deskY + 0.05, -14.6, maraDesk).rotation.y = Math.PI / 2;
+  const bellaDesk = new THREE.Group();
+  bellaDesk.add(badge(['B. VENN', 'ENGINEER']));
+  const mug = mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 12), mat(0xc8b090, { roughness: 0.8 }), 2.5, deskY + 0.05, -14.6, bellaDesk);
+  mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 10, Math.PI * 1.4), mat(0xc8b090), 2.55, deskY + 0.05, -14.6, bellaDesk).rotation.y = Math.PI / 2;
   void mug;
   const doshDesk = new THREE.Group();
   doshDesk.add(badge(['D. OKAFOR', 'MECHANIC']));
@@ -186,11 +186,11 @@ export function buildRemains(bc: BuildContext): void {
   const b = badge(['CONTINUITY OFFICE', 'ASSIGNMENT 7']);
   b.position.x = 4.15;
   youDesk.add(b);
-  bc.scene.add(maraDesk, doshDesk, youDesk);
+  bc.scene.add(bellaDesk, doshDesk, youDesk);
   P.animators.push((_dt, _t, ctxOf, t) => {
     const c = ctxOf(t);
     const who = remainsOf(c);
-    maraDesk.visible = who === 'mara';
+    bellaDesk.visible = who === 'bella';
     doshDesk.visible = who === 'dosh';
     youDesk.visible = who === 'you';
   });

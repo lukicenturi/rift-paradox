@@ -3,19 +3,19 @@
  * so that the player can see who they are (and know the flight suit and the radio cap again, later, in the chair).
  */
 import * as THREE from 'three';
-import { buildMara, PLAYER_STYLE, type MaraRig } from '../characters/MaraModel';
+import { buildBella, PLAYER_STYLE, type BellaRig } from '../characters/BellaModel';
 import { RigAnimator } from '../characters/Character';
 import type { Player } from './Player';
 import { mat } from '../world/Materials';
 import { buildTrackerModel } from '../world/TrackerModel';
 
 export class PlayerBody {
-  readonly rig: MaraRig;
+  readonly rig: BellaRig;
   private anim: RigAnimator;
   private device: THREE.Group;
 
   constructor(scene: THREE.Scene) {
-    this.rig = buildMara(PLAYER_STYLE);
+    this.rig = buildBella(PLAYER_STYLE);
     this.anim = new RigAnimator(this.rig);
     this.rig.root.visible = false;
     for (const m of this.rig.meshes) m.castShadow = false;

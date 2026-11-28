@@ -133,7 +133,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
 
 const ROURKE_INTRO: Step = { who: 'rourke', text: 'I am Commander Ilse Rourke. This is my station for nine more days. And you are not on it.', emo: 'frown', pose: 'arms' };
 
-/** Rourke gives the code. She says why: Mara wants the array (so the player does not need to know it already). */
+/** Rourke gives the code. She says why: Bella wants the array (so the player does not need to know it already). */
 const ROURKE_APPROVE: Step[] = [
   { who: 'rourke', text: 'Full power, good cooling, nothing on fire. I hear that is because of you.', emo: 'raise', pose: 'arms' },
   { who: 'rourke', text: 'You are not on my crew list. You are not on any list. I checked three.', emo: 'frown', pose: 'arms' },
@@ -197,7 +197,7 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
     ],
   },
   {
-    // Mara told the player about the array, or Dosh gave them the relay core, after they met Rourke: they can ask now.
+    // Bella told the player about the array, or Dosh gave them the relay core, after they met Rourke: they can ask now.
     id: 'rourke-array',
     when: (f, d) => (f.lantern1 || f.hasRelayCore) && !f.askedArray && !f.rourkeApproved && !d.coolingRerouted,
     steps: [

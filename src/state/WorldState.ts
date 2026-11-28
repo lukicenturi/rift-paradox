@@ -28,15 +28,15 @@ export interface Facts {
   valveReservoirOpen: boolean; // Loop B: ice reservoir.
   shutterOpen: boolean;
 
-  // The relationship with Mara.
-  metMara: boolean;
+  // The relationship with Bella.
+  metBella: boolean;
   hasTorqueKey: boolean;
   askedWork: boolean;
   talkedGenerator: boolean;
   talkedCooling: boolean;
   lantern1: boolean;
   lantern2: boolean;
-  maraKnows: boolean;
+  bellaKnows: boolean;
   toldTruth: boolean;
 
   // Act 2: the crew and the comm array.
@@ -71,7 +71,7 @@ export interface Facts {
   pastUnlocked: boolean;
   futureUnlocked: boolean;
   // The chair at the shield console (present).
-  seenMaraRemains: boolean;
+  seenBellaRemains: boolean;
   seenDoshRemains: boolean;
   seenOwnRemains: boolean;
   readRecyclerNote: boolean;
@@ -81,7 +81,7 @@ export interface Facts {
   cellReturned: boolean;
   /** The player read the assignment paper in the lander. */
   readBrief: boolean;
-  /** Mara asked for help with the air machine (only after the player saw the blocked workshop door in 2914). */
+  /** Bella asked for help with the air machine (only after the player saw the blocked workshop door in 2914). */
   fanAsked: boolean;
   /** Rourke told the player about the station beacon (it holds 7 seconds of sound). */
   knowBeacon: boolean;
@@ -131,14 +131,14 @@ export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
   valveReservoirOpen: true,
   shutterOpen: false,
 
-  metMara: false,
+  metBella: false,
   hasTorqueKey: false,
   askedWork: false,
   talkedGenerator: false,
   talkedCooling: false,
   lantern1: false,
   lantern2: false,
-  maraKnows: false,
+  bellaKnows: false,
   toldTruth: false,
 
   metDosh: false,
@@ -167,7 +167,7 @@ export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
   chronoPowered: false,
   pastUnlocked: false,
   futureUnlocked: false,
-  seenMaraRemains: false,
+  seenBellaRemains: false,
   seenDoshRemains: false,
   seenOwnRemains: false,
   readRecyclerNote: false,

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { derive } from '../src/state/Causality';
 import { DEFAULT_FACTS, type Facts } from '../src/state/WorldState';
 import { DialogueRunner, type Line, type Step } from '../src/dialogue/Dialogue';
-import { MARA_CONVERSATIONS, pickConversation } from '../src/dialogue/maraLines';
+import { BELLA_CONVERSATIONS, pickConversation } from '../src/dialogue/bellaLines';
 import { DOSH_CONVERSATIONS, ROURKE_CONVERSATIONS, pickFrom } from '../src/dialogue/crewLines';
 
 const f = (p: Partial<Facts>): Facts => ({ ...DEFAULT_FACTS, ...p });
@@ -81,7 +81,7 @@ describe('dialogue continuity', () => {
   });
 
   it('nobody in 2614 knows the Anchor or the year 2914', () => {
-    const text = all(MARA_CONVERSATIONS) + all(DOSH_CONVERSATIONS) + all(ROURKE_CONVERSATIONS);
+    const text = all(BELLA_CONVERSATIONS) + all(DOSH_CONVERSATIONS) + all(ROURKE_CONVERSATIONS);
     // Only the player's own thoughts (in brackets) may name 2914.
     const npc = text.replace(/\(Tonight[^)]*\)/g, '');
     expect(npc).not.toMatch(/Anchor/);
@@ -100,9 +100,9 @@ describe('the air machine comes after the blocked door', () => {
   });
 
   it('she asks only after the player saw the blocked workshop door in 2914', () => {
-    const before = f({ metMara: true, hasTorqueKey: true, askedWork: true });
+    const before = f({ metBella: true, hasTorqueKey: true, askedWork: true });
     expect(pickConversation(before, derive(before), new Set(['meet'])).id).not.toBe('fan-ask');
-    const after = f({ metMara: true, hasTorqueKey: true, askedWork: true, seenFallenDome: true });
+    const after = f({ metBella: true, hasTorqueKey: true, askedWork: true, seenFallenDome: true });
     expect(pickConversation(after, derive(after), new Set(['meet'])).id).toBe('fan-ask');
   });
 });
@@ -119,10 +119,10 @@ describe('rewinding a conversation', () => {
     });
     r.onSet = () => sets++;
     r.start([
-      { who: 'mara', text: 'A' },
-      { set: { metMara: true } },
-      { who: 'mara', text: 'B' },
-      { choice: [{ text: 'Yes', then: [{ who: 'mara', text: 'C' }] }] },
+      { who: 'bella', text: 'A' },
+      { set: { metBella: true } },
+      { who: 'bella', text: 'B' },
+      { choice: [{ text: 'Yes', then: [{ who: 'bella', text: 'C' }] }] },
     ]);
     r.lineTime = 999;
     r.advance(); // B
@@ -168,16 +168,16 @@ describe('the station beacon', () => {
 
 describe('Bella does not contradict what she already said', () => {
   it('a late first "ask-work" talk does not send the player to a fixed generator', () => {
-    const facts = f({ metMara: true, hasTorqueKey: true, generatorRepaired: true, talkedGenerator: true, valveReservoirOpen: false });
+    const facts = f({ metBella: true, hasTorqueKey: true, generatorRepaired: true, talkedGenerator: true, valveReservoirOpen: false });
     const conv = pickConversation(facts, derive(facts), new Set(['meet', 'generator', 'ride']));
     expect(conv.id).toBe('ask-work');
     expect(play(conv.steps, facts).lines.join(' ')).not.toMatch(/Now, the generator/);
   });
 
   it('she does not ask how the player knew the breaker or the coupler: she told them', () => {
-    const fan = f({ metMara: true, hasTorqueKey: true, fanAsked: true, recyclerFixed: true });
+    const fan = f({ metBella: true, hasTorqueKey: true, fanAsked: true, recyclerFixed: true });
     expect(play(pickConversation(fan, derive(fan), new Set(['meet', 'fan-ask'])).steps, fan).lines.join(' ')).not.toMatch(/which breaker|how did you know/i);
-    const gen = f({ metMara: true, hasTorqueKey: true, generatorRepaired: true, valveReservoirOpen: false });
+    const gen = f({ metBella: true, hasTorqueKey: true, generatorRepaired: true, valveReservoirOpen: false });
     const conv = pickConversation(gen, derive(gen), new Set(['meet']));
     expect(conv.id).toBe('generator');
     expect(play(conv.steps, gen).lines.join(' ')).not.toMatch(/so sure it was the coupler/i);
@@ -199,7 +199,7 @@ describe('Dosh and Rourke follow the order of play', () => {
     expect(conv.id).toBe('rourke-array');
     const { lines } = play(conv.steps, facts);
     expect(lines[0]).toMatch(/relay core/);
-    expect(lines.join(' ')).not.toMatch(/Mara needs/);
+    expect(lines.join(' ')).not.toMatch(/Bella needs/);
   });
 
   it('Dosh does not tell why Bella wants the array: that is her story to tell', () => {

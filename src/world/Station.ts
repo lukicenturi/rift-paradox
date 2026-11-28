@@ -15,7 +15,7 @@ import { rbox, mesh, group, labelPlane, pipeBetween, rockGeo, wobble } from './G
 import { dressRoom, DressingKind, particleField, trackField, fieldMaterials, rng, Rect } from './Dressing';
 import { Screen, drawReadout } from './Screen';
 import { drawSeg } from '../ui/SevenSeg';
-import { makeMaraTree } from './MaraTree';
+import { makeBellaTree } from './BellaTree';
 import { buildRiftPoster } from './RiftPoster';
 import { coolingReadings, PRESSURE_LIMIT, TEMP_LIMIT } from '../dialogue/readables';
 import { buildSigns, buildMapBoard } from './Signs';
@@ -37,7 +37,7 @@ export const ANCHORS = {
   collapse: V(0, 1.4, 25.2),
   /** On the hall wall, just left of the air machine. */
   breaker: V(-2.5, 1.4, -1.7),
-  /** In front of Mara's air machine: against the north wall of the hall, between the two doors, behind her tree. */
+  /** In front of Bella's air machine: against the north wall of the hall, between the two doors, behind her tree. */
   recycler: V(-0.8, 1.2, -0.45),
   /** The tree's planter: in the middle of the hall, in front of the wall between the workshop and control room doors. */
   planter: V(-0.8, 1, 3.4),
@@ -56,7 +56,7 @@ export const ANCHORS = {
   locker: V(-13.6, 1.4, -3.6),
   survey: V(-3.25, 1.6, -8.6),
   controlDoor: V(4, 1.5, -9.75),
-  maraNote: V(5.05, 1.35, -9.62),
+  bellaNote: V(5.05, 1.35, -9.62),
   console: V(4, 1.2, -14.2),
   /** The generator's control stand (start/stop lever) and the shield's backup switch. */
   genLever: V(-12.9, 1.25, 10.8),
@@ -210,16 +210,16 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   mesh(wobble(new THREE.CylinderGeometry(1.3, 1.4, 0.6, 14), 0.05, 2), m.trim, 0, 0.3, 0, planter);
   mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.1, 14), mat(0x4a3324), 0, 0.58, 0, planter);
   col.circle(ANCHORS.planter.x, ANCHORS.planter.z, 1.45);
-  // Mara's tree (from Tessaly): its own model, one look for each time and history. The same seed every time,
+  // Bella's tree (from Tessaly): its own model, one look for each time and history. The same seed every time,
   // so the young tree of 2614 and the big tree of 2914 have the same shape of trunk.
   const treeVariants: Record<string, THREE.Object3D> = {
-    sapling: makeMaraTree('young', 21),
-    dead: makeMaraTree('dead', 21),
-    big: makeMaraTree('big', 21),
-    giant: makeMaraTree('huge', 21),
-    ice: makeMaraTree('ice', 21),
-    charred: makeMaraTree('burned', 21),
-    crystal: makeMaraTree('crystal', 21),
+    sapling: makeBellaTree('young', 21),
+    dead: makeBellaTree('dead', 21),
+    big: makeBellaTree('big', 21),
+    giant: makeBellaTree('huge', 21),
+    ice: makeBellaTree('ice', 21),
+    charred: makeBellaTree('burned', 21),
+    crystal: makeBellaTree('crystal', 21),
   };
   for (const t of Object.values(treeVariants)) t.position.y = 0.6;
   props
@@ -244,7 +244,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
 
   // ---------- Hall (present): the fallen dome on the north wall ----------
   // In the present a long piece of the broken dome lies along the north wall of the hall, with a pile of rocks.
-  // It blocks the workshop door and the control room door. If the tree lived (Mara's air machine ran in 2614),
+  // It blocks the workshop door and the control room door. If the tree lived (Bella's air machine ran in 2614),
   // its roots grew into the rocks and hold them back: a low gap stays open at each door.
   const slabMat = tinted(0xd8ccb0, { side: THREE.DoubleSide });
   const makeSlab = () => {
@@ -383,7 +383,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     for (const l of lamps) l.material = on ? lampOn : lampOff;
   });
 
-  // ---------- Hall: the air recycler (Mara's first machine) and its breaker panel ----------
+  // ---------- Hall: the air recycler (Bella's first machine) and its breaker panel ----------
   // The air machine stands against the north wall, behind the tree. Its fan blows clean air at the tree.
   const rec = group(scene, -0.8, 0, -1.25); // The fan faces the tree (+z).
   mesh(rbox(2.2, 2.3, 1.2, 0.15), mat(PALETTE.dustyTeal), 0, 1.15, 0, rec);
@@ -430,7 +430,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     handleAngle += handleVel * step;
     breakerHandle.rotation.z = handleAngle;
     fanSpeed += ((running ? 9 : 0) - fanSpeed) * Math.min(1, dt * (running ? 0.8 : 2));
-    // While Mara holds the rotor free, it turns a little in her hands.
+    // While Bella holds the rotor free, it turns a little in her hands.
     const held = !running && c.timeline === 'past' && recyclerCall.open ? 1.2 : 0;
     fan.rotation.z += dt * (fanSpeed + held + (!running && c.timeline === 'past' ? Math.sin(_t * 3) * 0.3 : 0));
     recLamp.material = c.timeline !== 'past' ? recLampOff : running && fanSpeed > 4 ? recLampOk : recLampBad;
@@ -830,12 +830,12 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   const benchLamp = mesh(new THREE.SphereGeometry(0.1, 8, 6), glow(0xffd28a, 2), -0.4, 1.6, -0.2, bench);
   mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 4), m.metal, -0.4, 1.3, -0.2, bench);
   col.box(-13, -8, 1.4, 3.3);
-  // Mara's mug.
+  // Bella's mug.
   const mug = group(bench, 0.25, 1.01, -0.2);
   mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.13, 10).translate(0, 0.065, 0), mat(PALETTE.orange), 0, 0, 0, mug);
   mesh(new THREE.TorusGeometry(0.035, 0.012, 5, 10), mat(PALETTE.orange), 0.065, 0.07, 0, mug);
 
-  // The Lantern: Mara's transmitter.
+  // The Lantern: Bella's transmitter.
   const lantern = group(scene, ANCHORS.lantern.x, 0, ANCHORS.lantern.z);
   mesh(new THREE.CylinderGeometry(0.8, 0.95, 0.4, 12), m.hullDark, 0, 0.2, 0, lantern);
   mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.2, 8), m.metal, 0, 0.9, 0, lantern);
@@ -865,7 +865,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   props.animators.push((dt, time, ctxOf, t) => {
     const c = ctxOf(t);
     const on = c.timeline === 'past' && c.d.coolingRerouted;
-    lanternCore.material = on ? lanternCoreOn : c.timeline !== 'past' && c.d.maraSentMessage ? lanternCoreFused : lanternCoreOff;
+    lanternCore.material = on ? lanternCoreOn : c.timeline !== 'past' && c.d.bellaSentMessage ? lanternCoreFused : lanternCoreOff;
     const sp = on ? 1.2 : 0;
     rings.forEach((r, i) => {
       r.rotation.x += dt * sp * (0.6 + i * 0.3);
@@ -884,7 +884,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     benchLamp.visible = c.timeline === 'past';
   });
 
-  // Locker with Mara's things.
+  // Locker with Bella's things.
   const locker = group(scene, -13.55, 0, -3.6);
   mesh(rbox(0.6, 2.0, 1.0, 0.06), mat(PALETTE.teal), 0, 1.0, 0, locker);
   mesh(rbox(0.04, 0.3, 0.06, 0.02), m.metal, 0.31, 1.1, 0.35, locker);
@@ -924,12 +924,12 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     });
   });
 
-  // Hologram projector (future, only if Mara survived and left a recording).
+  // Hologram projector (future, only if Bella survived and left a recording).
   const projector = new THREE.Group();
   projector.position.set(ANCHORS.lantern.x + 1.4, 0, ANCHORS.lantern.z + 0.6);
   mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.5, 10), m.hullDark, 0, 0.25, 0, projector);
   mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10), glow(0x80f0e0, 2.5), 0, 0.52, 0, projector);
-  props.prop('projector', { projector }, (c) => (c.timeline === 'future' && c.d.maraSurvived ? 'projector' : ''), ANCHORS.lantern.clone());
+  props.prop('projector', { projector }, (c) => (c.timeline === 'future' && c.d.bellaSurvived ? 'projector' : ''), ANCHORS.lantern.clone());
 
   // ---------- Control room door ----------
   const door = group(scene, 4, 0, -10);
@@ -960,10 +960,10 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   });
   emitters.push({ pos: V(5.7, 1.5, -9.2), kind: 'sparks', rate: 3, active: (c) => c.timeline === 'present' && c.d.flooded });
 
-  // Mara's note on the door (future, after she survived).
+  // Bella's note on the door (future, after she survived).
   const note = labelPlane(['For the stranger', 'who keeps showing up.', 'M.'], 0.36, 0.26, { bg: '#f2e6c8', color: '#5a3a26', font: 30 });
-  note.position.set(ANCHORS.maraNote.x, ANCHORS.maraNote.y, ANCHORS.maraNote.z + 0.01);
-  props.prop('mara-note', { note }, (c) => (c.timeline === 'future' && c.d.seamOpen ? 'note' : ''), ANCHORS.maraNote.clone());
+  note.position.set(ANCHORS.bellaNote.x, ANCHORS.bellaNote.y, ANCHORS.bellaNote.z + 0.01);
+  props.prop('bella-note', { note }, (c) => (c.timeline === 'future' && c.d.seamOpen ? 'note' : ''), ANCHORS.bellaNote.clone());
 
   // ---------- Control room: containment console, beacon and the Seam ----------
   const desk = group(scene, 4, 0, -14.4);
