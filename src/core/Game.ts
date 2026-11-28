@@ -155,6 +155,7 @@ export class Game {
     this.particles = new Particles(this.scene);
     this.post = new PostFX(this.renderer, this.scene, this.camera);
     this.logCam = new LogCamera(this.renderer, this.scene);
+    this.interaction.col = this.col;
     // Your own body, seen only as a reflection in the dark window of the lander (east wall).
     this.body = new PlayerBody(this.scene);
     this.mirror = new Mirror(this.scene, this.body, new THREE.Vector3(8.04, 1.5, 40.9), -Math.PI / 2, 0.55, 0.75, mat(0x3b5c7a, { metalness: 0.3, roughness: 0.6 }));

@@ -53,6 +53,18 @@ export class CollisionWorld {
     this.add({ kind: 'circle', x, z, r, active });
   }
 
+  /**
+   * True if a wall stands between two points on the floor plane (for "can I reach it from here?").
+   * Only walls (segments) count: a desk or a console does not hide the things on it.
+   */
+  wallBetween(ax: number, az: number, bx: number, bz: number, ctx: WorldContext): boolean {
+    for (const c of this.colliders) {
+      if (c.kind !== 'segment' || (c.active && !c.active(ctx))) continue;
+      if (segmentsCross(ax, az, bx, bz, c.ax, c.az, c.bx, c.bz)) return true;
+    }
+    return false;
+  }
+
   /** True if a circle at (x, z) overlaps a solid collider in this context. */
   overlaps(x: number, z: number, radius: number, ctx: WorldContext): boolean {
     for (const c of this.colliders) {
@@ -108,4 +120,14 @@ function closestPoint(c: Collider, x: number, z: number): { x: number; z: number
   let t = ((x - c.ax) * vx + (z - c.az) * vz) / len2;
   t = Math.min(1, Math.max(0, t));
   return { x: c.ax + vx * t, z: c.az + vz * t };
+}
+
+/** True if segment p1-p2 crosses segment q1-q2 (proper crossing, on the floor plane). */
+function segmentsCross(p1x: number, p1z: number, p2x: number, p2z: number, q1x: number, q1z: number, q2x: number, q2z: number): boolean {
+  const cross = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+  const d1 = cross(q1x, q1z, q2x, q2z, p1x, p1z);
+  const d2 = cross(q1x, q1z, q2x, q2z, p2x, p2z);
+  const d3 = cross(p1x, p1z, p2x, p2z, q1x, q1z);
+  const d4 = cross(p1x, p1z, p2x, p2z, q2x, q2z);
+  return d1 * d2 < 0 && d3 * d4 < 0;
 }

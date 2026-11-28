@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import type { WorldContext } from '../state/Causality';
+import type { CollisionWorld } from '../world/Colliders';
 
 export interface Interactable {
   id: string;
@@ -19,6 +20,8 @@ export class InteractionSystem {
   target: Interactable | null = null;
   targetLabel = '';
   private tmp = new THREE.Vector3();
+  /** The walls: an object behind a wall cannot be used (set by the game). */
+  col: CollisionWorld | null = null;
 
   add(i: Interactable): void {
     this.items.push(i);
@@ -43,6 +46,12 @@ export class InteractionSystem {
       const perp = Math.sqrt(Math.max(0, dist * dist - along * along));
       const allowed = 0.35 + dist * 0.16;
       if (perp > allowed) continue;
+      // A wall between the eye and the object hides it. The line stops 15 cm short of the object,
+      // so that things mounted on a wall still work from the room side.
+      if (this.col && dist > 0.2) {
+        const k = (dist - 0.15) / dist;
+        if (this.col.wallBetween(eye.x, eye.z, eye.x + this.tmp.x * k, eye.z + this.tmp.z * k, ctx)) continue;
+      }
       const score = perp / allowed + dist * 0.15;
       if (score < bestScore) {
         bestScore = score;
