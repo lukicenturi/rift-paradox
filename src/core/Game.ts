@@ -41,7 +41,8 @@ import { alarmCycle } from '../state/AlarmClock';
 import { mat } from '../world/Materials';
 import { Mirror } from '../world/Mirror';
 import { LANDER_ANCHORS } from '../world/Lander';
-import { loadQuality, nextQuality, type QualitySettings } from './Quality';
+import { loadQuality, setQuality, type QualityLevel, type QualitySettings } from './Quality';
+import { BASE_SENSITIVITY, loadSensitivity, saveSensitivity } from './Settings';
 import { setScatterDensity } from '../world/Scatter';
 import { TrackerView, type TrackerScreen } from '../fx/Tracker';
 import { CHAIR, remainsOf } from '../world/Remains';
@@ -229,6 +230,34 @@ export class Game {
     label();
   }
 
+  /** The Settings screen (from the start screen and the pause menu): mouse sensitivity, graphics, the keys. */
+  private wireSettings(): void {
+    const sens = document.getElementById('set-sens') as HTMLInputElement;
+    const sensValue = document.getElementById('set-sens-v')!;
+    const applySens = (v: number) => {
+      this.player.sensitivity = BASE_SENSITIVITY * v;
+      sensValue.textContent = `${v.toFixed(2)}x`;
+    };
+    sens.value = String(loadSensitivity());
+    applySens(Number(sens.value));
+    sens.addEventListener('input', () => {
+      applySens(Number(sens.value));
+      saveSensitivity(Number(sens.value));
+    });
+    document.querySelectorAll<HTMLElement>('#set-quality button').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.quality = setQuality(b.dataset.q as QualityLevel);
+        this.applyQuality();
+      }),
+    );
+    const show = (on: boolean) => this.ui.show('#settings', on);
+    document.querySelectorAll<HTMLElement>('.btn-settings').forEach((b) => b.addEventListener('click', () => show(true)));
+    document.getElementById('btn-settings-back')!.addEventListener('click', () => show(false));
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' && !document.getElementById('settings')!.classList.contains('hidden')) show(false);
+    });
+  }
+
   private wireEvents(): void {
     this.input.onLockChange = (locked) => {
       if (!locked && !this.suppressPause && (this.mode === 'play' || this.mode === 'dialogue' || this.mode === 'reader' || this.mode === 'journal')) this.pause();
@@ -238,10 +267,7 @@ export class Game {
     document.getElementById('btn-continue')!.classList.toggle('hidden', !loadSave());
     document.getElementById('btn-resume')!.addEventListener('click', () => this.resume());
     document.getElementById('btn-restart')!.addEventListener('click', () => this.restart());
-    document.getElementById('btn-quality')!.addEventListener('click', () => {
-      this.quality = nextQuality(this.quality);
-      this.applyQuality();
-    });
+    this.wireSettings();
     document.getElementById('btn-again')!.addEventListener('click', () => this.restart());
     this.wireFullscreen();
     document.querySelectorAll<HTMLElement>('#keypad button').forEach((b) => b.addEventListener('click', () => this.keypadPress(b.dataset.k!)));
@@ -1590,8 +1616,7 @@ export class Game {
     this.post.setAmbientOcclusion(q.ambientOcclusion);
     setScatterDensity(q.scatter);
     this.onResize();
-    const btn = document.getElementById('btn-quality');
-    if (btn) btn.textContent = `Graphics: ${q.label}`;
+    document.querySelectorAll<HTMLElement>('#set-quality button').forEach((b) => b.classList.toggle('on', b.dataset.q === q.level));
   }
 
   private onResize(): void {

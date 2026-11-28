@@ -30,6 +30,16 @@ export function loadQuality(): QualitySettings {
   return LEVELS.high;
 }
 
+/** Choose a level directly (the Settings screen), and keep it. */
+export function setQuality(level: QualityLevel): QualitySettings {
+  try {
+    localStorage.setItem(KEY, level);
+  } catch {
+    // No storage: the setting lasts for this session only.
+  }
+  return LEVELS[level];
+}
+
 export function nextQuality(q: QualitySettings): QualitySettings {
   const order: QualityLevel[] = ['high', 'medium', 'low'];
   const next = LEVELS[order[(order.indexOf(q.level) + 1) % order.length]];

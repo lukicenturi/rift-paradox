@@ -1,4 +1,5 @@
 /** First-person movement and camera control with floor-plane collision. */
+import { BASE_SENSITIVITY } from '../core/Settings';
 import * as THREE from 'three';
 import type { Input } from '../core/Input';
 import type { CollisionWorld } from '../world/Colliders';
@@ -36,7 +37,8 @@ export class Player {
   lookTarget: THREE.Vector3 | null = null;
   canMove = true;
   canLook = true;
-  sensitivity = 0.0022;
+  /** Radians per pixel of mouse movement (the Settings screen changes it). */
+  sensitivity = BASE_SENSITIVITY;
 
   constructor(readonly camera: THREE.PerspectiveCamera) {}
 
