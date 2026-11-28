@@ -80,7 +80,7 @@ export class GlbBody {
     this.mixer = new THREE.AnimationMixer(model);
     const clip = gltf.clips[0];
     if (clip) this.mixer.clipAction(clip).play();
-    // Her scientist things (glasses, badge, tablet), placed on the first frame of her pose.
+    // Her scientist things (badge, tablet), placed on the first frame of her pose.
     this.mixer.update(0);
     addScientistProps(this.root, material);
   }

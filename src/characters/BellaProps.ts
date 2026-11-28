@@ -1,5 +1,5 @@
 /**
- * Bella's scientist things, on top of the model from the file: thin glasses, an ID badge on a lanyard, and a
+ * Bella's scientist things, on top of the model from the file: an ID badge on a lanyard, and a
  * tablet in her right hand. Each one hangs on a bone, so it moves with her animation.
  * They are placed in the model's own frame (she faces +z), from the positions of her bones, and then attached
  * to the bone with Object3D.attach(), which keeps the world transform (and undoes the bone's odd scale).
@@ -27,41 +27,6 @@ const worldPos = (o: THREE.Object3D) => o.getWorldPosition(v());
 export function addScientistProps(root: THREE.Object3D, glow?: THREE.Material): void {
   root.updateMatrixWorld(true);
   const m = <T extends THREE.Material>(x: T): THREE.Material => glow ?? x;
-  const frameMat = m(mat(0x141216, { flat: false, roughness: 0.3, metalness: 0.4 }));
-  const lensMat = glow ?? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0, metalness: 0, transparent: true, opacity: 0.08, depthWrite: false });
-
-  // ---------- Thin glasses, in front of her eyes ----------
-  const head = bone(root, /Head_0/);
-  const eyeL = bone(root, /L_Eye_/);
-  const eyeR = bone(root, /R_Eye_/);
-  if (head && eyeL && eyeR) {
-    const a = worldPos(eyeL);
-    const b = worldPos(eyeR);
-    const span = a.distanceTo(b);
-    const g = new THREE.Group();
-    g.position.copy(a.clone().add(b).multiplyScalar(0.5)).add(v(0, 0.002, 0.024));
-    const r = span * 0.46;
-    for (const x of [-span / 2, span / 2]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0018, 6, 28), frameMat);
-      ring.position.x = x;
-      g.add(ring);
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(r, 24), lensMat);
-      lens.position.set(x, 0, -0.0005);
-      lens.renderOrder = 2;
-      g.add(lens);
-      // The arm, from the outer edge of the frame back to the ear.
-      const side = Math.sign(x);
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0014, 0.1, 4).rotateX(Math.PI / 2), frameMat);
-      arm.position.set(x + side * r, 0.004, -0.05);
-      arm.rotation.y = side * 0.1;
-      g.add(arm);
-    }
-    const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, span - 2 * r, 4).rotateZ(Math.PI / 2), frameMat);
-    bridge.position.y = r * 0.25;
-    g.add(bridge);
-    root.add(g);
-    head.attach(g);
-  }
 
   // ---------- An ID badge on a lanyard, on her chest ----------
   const chest = bone(root, /Spine02_/);
@@ -79,16 +44,16 @@ export function addScientistProps(root: THREE.Object3D, glow?: THREE.Material): 
     // The card: white, with her name.
     const card = labelPlane(['B. VENN', 'ENGINEER', 'HALDEN'], 0.05, 0.07, { bg: '#f2efe6', color: '#1d2640', font: 34 });
     // A lit material (the label's own one ignores light and glows in the dark room).
-    const lit = new THREE.MeshStandardMaterial({ map: (card.material as THREE.MeshBasicMaterial).map, roughness: 0.6 });
+    const lit = new THREE.MeshStandardMaterial({ map: (card.material as THREE.MeshBasicMaterial).map, color: 0xb8b4aa, roughness: 0.95 });
     card.material = glow ?? lit;
     card.position.set(n.x, badgeY, front + 0.012);
     card.rotation.x = -0.12; // It lies a little on the slope of her chest.
     g.add(card);
-    const clip = new THREE.Mesh(rbox(0.014, 0.01, 0.006, 0.002), m(mat(0x8a8f98, { flat: false, metalness: 0.6, roughness: 0.4 })));
+    const clip = new THREE.Mesh(rbox(0.014, 0.01, 0.006, 0.002), m(mat(0x55595f, { flat: false, metalness: 0.2, roughness: 0.8 })));
     clip.position.set(n.x, badgeY + 0.04, front + 0.012);
     g.add(clip);
     // The lanyard: from each side of her neck, down over the collarbones to the clip.
-    const strap = m(mat(0x2a4a7a, { flat: false, roughness: 0.8 }));
+    const strap = m(mat(0x1a2638, { flat: false, roughness: 0.95 }));
     for (const s of [-1, 1]) {
       const curve = new THREE.CatmullRomCurve3([
         v(n.x + s * 0.05, n.y + 0.01, n.z - 0.005),
