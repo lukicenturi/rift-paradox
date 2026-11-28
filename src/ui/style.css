@@ -832,11 +832,11 @@ body {
 }
 #start h1 {
   margin: 14px 0 0;
-  font-family: var(--hud);
-  font-size: clamp(42px, 7vw, 82px);
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: 0.04em;
+  font-family: 'Michroma', var(--hud);
+  font-size: clamp(30px, 5vw, 58px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #fff3dc;
   text-shadow: 0 0 50px rgba(238, 138, 60, 0.45), 0 4px 0 rgba(0, 0, 0, 0.4);
@@ -2294,7 +2294,7 @@ body {
   margin: 0 0 22px;
 }
 #start h1 {
-  font-size: clamp(42px, 5.6vw, 76px);
+  font-size: clamp(30px, 4vw, 52px);
   text-align: left;
 }
 #start .rule {

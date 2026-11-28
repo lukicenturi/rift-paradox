@@ -6,6 +6,7 @@ import '@fontsource/barlow/400-italic.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
 import '@fontsource/share-tech-mono/400.css';
+import '@fontsource/michroma/400.css';
 import { Game } from './core/Game';
 import { useTestSave } from './core/Save';
 
