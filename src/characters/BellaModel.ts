@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mat, PALETTE } from '../world/Materials';
 import { rbox, wobble, mesh, group } from '../world/Geo';
-import { buildBellaToon } from './BellaToon';
+import { buildBellaLook } from './BellaLook';
 
 export interface BellaRig {
   root: THREE.Group;
@@ -76,8 +76,8 @@ export interface CharacterStyle {
   bangs?: 'curtain';
   /** A thin necklace in this color. */
   necklace?: number;
-  /** Bella's cartoon look (see BellaToon.ts): it replaces the whole build below. */
-  toon?: boolean;
+  /** Bella's own look (see BellaLook.ts): it replaces the whole build below. */
+  bella?: boolean;
   /** Color of the bag on the hip (default: brown leather). */
   bag?: number;
   /** Width of the torso (1 = Bella). */
@@ -86,16 +86,16 @@ export interface CharacterStyle {
   height?: number;
 }
 
-/** Bella Venn: a bright cartoon look, always in black (see BellaToon.ts). */
+/** Bella Venn: a black bob, a sleeveless black dress with a long skirt, sandals (see BellaLook.ts). */
 export const BELLA_STYLE: CharacterStyle = {
-  skin: 0xf3c9a8,
-  suit: 0x17171b,
-  suitDark: 0x26262c,
-  trousers: 0xf3c9a8,
-  hairColor: 0x161418,
+  skin: 0xf0cfb4,
+  suit: 0x131316,
+  suitDark: 0x202024,
+  trousers: 0xf0cfb4,
+  hairColor: 0x121014,
   scarf: null,
   hair: 'long',
-  toon: true,
+  bella: true,
   height: 1.0,
 };
 
@@ -176,7 +176,7 @@ export function buildHand(el: THREE.Group, side: 1 | -1, skin: THREE.Material, s
 }
 
 export function buildBella(style: CharacterStyle = BELLA_STYLE): BellaRig {
-  if (style.toon) return buildBellaToon(style);
+  if (style.bella) return buildBellaLook(style);
   const skin = mat(style.skin, { flat: false, roughness: 0.75 });
   const skinDark = mat(new THREE.Color(style.skin).multiplyScalar(0.85).getHex(), { flat: false });
   const suit = mat(style.suit, { flat: false });

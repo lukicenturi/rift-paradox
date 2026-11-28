@@ -5,7 +5,6 @@
  */
 import * as THREE from 'three';
 import { buildBella, makeHologram, type BellaRig } from './BellaModel';
-import { GlbBody, loadBellaGlb } from './BellaGlb';
 import { RigAnimator, lerpAngle, type Emotion, type Pose, type Speaker } from './Character';
 import { BELLA_SPOTS, bellaState, type BellaSpot } from '../state/CharacterState';
 import type { WorldContext } from '../state/Causality';
@@ -20,15 +19,6 @@ const WORKSHOP_DOOR: [number, number][] = [
 
 /** The hologram stands on the projector near the Lantern. */
 export const HOLO_POS = new THREE.Vector3(-4.8, 0.52, -8.0);
-
-/** Hide every mesh of a shape-built rig for good (its own materials become invisible). */
-function hideRig(rig: BellaRig): void {
-  for (const m of rig.meshes) {
-    const hidden = new THREE.MeshBasicMaterial({ visible: false });
-    m.material = hidden;
-    m.castShadow = false;
-  }
-}
 
 function inWorkshop(x: number, z: number): boolean {
   return x < -3 && z < -2;
@@ -50,9 +40,6 @@ export class Bella implements Speaker {
   visibleLive = false;
   /** The hologram as a speaker (for the recording). */
   readonly holoSpeaker: Speaker;
-  /** Her body from the model file, once it has loaded (the shape-built body hides then). */
-  private glb: GlbBody | null = null;
-  private holoGlb: GlbBody | null = null;
 
   constructor(scene: THREE.Scene) {
     this.rig = buildBella();
@@ -72,20 +59,6 @@ export class Bella implements Speaker {
       set pose(_p: Pose) {},
       headPosition: (out = new THREE.Vector3()) => self.holoPosition(out),
     };
-    loadBellaGlb()
-      .then((gltf) => {
-        this.glb = new GlbBody(gltf, this.rig);
-        this.rig.body.add(this.glb.root);
-        // Hide the shape-built body by its materials: the animator turns the mouth shapes on and off every
-        // frame (mesh.visible), so hiding the meshes is not enough.
-        hideRig(this.rig);
-        // The hologram: the same body in one glowing color (a plain material works with the skeleton).
-        const glow = new THREE.MeshBasicMaterial({ color: 0x7ff6e6, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
-        this.holoGlb = new GlbBody(gltf, this.holo, glow);
-        this.holo.body.add(this.holoGlb.root);
-        hideRig(this.holo);
-      })
-      .catch((e) => console.warn('Bella model did not load; the shape-built body stays.', e));
   }
 
   // Short forms used by the game.
@@ -196,7 +169,6 @@ export class Bella implements Speaker {
     }
     const near = camera.position.distanceTo(this.headPosition()) < 5;
     this.anim.update(dt, time, pose, this.engaged || near, camera, this.walking, this.facing);
-    if (this.visibleLive) this.glb?.update(dt, this.facing);
 
     // The hologram in the future.
     const fs = bellaState(futureCtx);
@@ -208,7 +180,6 @@ export class Bella implements Speaker {
       this.holoMat.uniforms.strength.value = this.holoEngaged ? 1.3 : 0.85 + 0.12 * Math.sin(time * 2);
       this.holoAnim.emotion = 'smile';
       this.holoAnim.update(dt, time, this.holoEngaged ? 'gesture' : 'idle', true, camera, false, Math.PI * 0.85);
-      this.holoGlb?.update(dt, Math.PI * 0.85);
     }
   }
 }
