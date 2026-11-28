@@ -3,6 +3,7 @@
  *   node scripts/shrink-bella.mjs <in.glb> public/models/bella.glb
  * It removes the face shapes (morph targets) and the small overlay parts, reduces the triangles,
  * resizes the textures to 512 px WebP, simplifies the animation, and compresses the result (meshopt).
+ * It also restyles her: a plain black dress (no lace pattern with holes) and black hair.
  */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
@@ -36,6 +37,17 @@ for (const mesh of root.listMeshes())
     const name = prim.getMaterial()?.getName() ?? '';
     if (/Tearline|Eye_Occlusion|Cornea/.test(name)) prim.dispose();
   }
+
+// Her look: the dress is one plain black fabric (the lace texture had a pattern of small holes),
+// and her hair is black (glTF multiplies the light brown hair texture by this near-black).
+for (const m of root.listMaterials()) {
+  const name = m.getName();
+  if (/FABRIC/i.test(name)) {
+    m.setBaseColorTexture(null).setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null);
+    m.setBaseColorFactor([0.022, 0.022, 0.026, 1]).setRoughnessFactor(0.85).setMetallicFactor(0);
+  }
+  if (/Hair|Scalp/i.test(name)) m.setBaseColorFactor([0.11, 0.1, 0.115, 1]).setRoughnessFactor(0.55);
+}
 
 // 3. Unused vertex data: tangents (three.js does normal maps without them) and extra UV sets.
 for (const mesh of root.listMeshes())

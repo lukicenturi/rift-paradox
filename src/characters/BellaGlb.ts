@@ -61,7 +61,6 @@ export class GlbBody {
       m.castShadow = !material;
       m.receiveShadow = false;
       if (material) m.material = material;
-      else recolorHair(m);
     });
     // Fit: her feet on the floor, her height HEIGHT, centred on the rig. Measure the posed skin (precise),
     // after the bones have their world matrices: the bind-pose boxes of a skinned mesh are far too small.
@@ -98,18 +97,6 @@ export class GlbBody {
       this.jaw.quaternion.premultiply(turn.setFromAxisAngle(right.clone().applyQuaternion(tmpQ), open * 0.18));
     }
   }
-}
-
-/** Her hair is black: darken the hair and scalp materials (the texture's light brown times a near-black). */
-function recolorHair(m: THREE.Mesh): void {
-  const fix = (mt: THREE.Material): THREE.Material => {
-    if (!/Hair|Scalp/i.test(mt.name)) return mt;
-    const c = (mt as THREE.MeshStandardMaterial).clone();
-    c.color.setHex(0x1c1a1e);
-    c.roughness = 0.55;
-    return c;
-  };
-  m.material = Array.isArray(m.material) ? m.material.map(fix) : fix(m.material);
 }
 
 function findBone(root: THREE.Object3D, re: RegExp): THREE.Object3D | undefined {
