@@ -28,7 +28,8 @@ export const LANDER_ANCHORS = {
   release: V(LX + 1.25, 1.25, LZ - HALF_Z + 0.2),
   hatch: V(LX, 1.1, LZ - HALF_Z),
   console: V(LX - HALF_X + 0.35, 1.2, LZ + 0.2),
-  beacon: V(LX + 1.2, 1.2, LZ + HALF_Z + 0.5),
+  /** On the outside of the north wall, right of the hatch: the first thing you see when you step out. */
+  beacon: V(LX + 1.55, 1.2, LZ - HALF_Z - 0.5),
   /** The mission paper, clipped to the inside of the north wall, left of the hatch. */
   brief: V(LX - 1.25, 1.55, LZ - HALF_Z + 0.1),
   /** On the landing pad: the pad top is 0.3 m above the ground. */
@@ -99,9 +100,10 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
   // The hatch release on the inside, next to the hatch (a yellow and black handle).
   mesh(rbox(0.2, 0.34, 0.08, 0.03), warn, 1.25, 1.25, -HALF_Z + 0.12, body);
   mesh(new THREE.BoxGeometry(0.06, 0.2, 0.12), mat(0x111111), 1.25, 1.2, -HALF_Z + 0.18, body);
-  // The emergency beacon, on the outside of the back (south) wall: a box with a mast and a lamp.
-  const beacon = group(body, 1.2, 0, HALF_Z + 0.25);
-  beacon.rotation.y = -Math.PI / 2;
+  // The emergency beacon, on the outside of the north wall, right of the hatch: a box with a mast and a lamp.
+  // The player sees it (and its blinking lamp) as soon as they step out of the hatch.
+  const beacon = group(body, 1.55, 0, -HALF_Z - 0.25);
+  beacon.rotation.y = Math.PI / 2; // The cell and the label face north, away from the hull.
   mesh(rbox(0.4, 0.7, 0.6, 0.04), hullDark, 0, 1.0, 0, beacon);
   mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), m.metal, 0, 2.0, 0, beacon);
   const tag = labelPlane(['BEACON', 'DO NOT REMOVE'], 0.36, 0.2, { bg: '#e8a23a', color: '#1a1208', font: 44 });
@@ -223,7 +225,7 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
   // The nose, the engine and the beacon on the outside.
   col.circle(LX - HALF_X - 0.6, LZ, 1.0, notPast);
   col.circle(LX + HALF_X + 0.8, LZ, 0.9, notPast);
-  col.circle(LX + 1.2, LZ + HALF_Z + 0.25, 0.35, notPast);
+  col.circle(LX + 1.55, LZ - HALF_Z - 0.25, 0.35, notPast);
   // Furniture inside.
   col.box(LX - HALF_X + 0.32, LZ + 0.2, 0.5, 1.6, notPast);
   col.box(LX + 0.2, LZ + 1.1, 0.7, 0.4, notPast);
