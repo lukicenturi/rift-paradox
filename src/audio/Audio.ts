@@ -386,6 +386,74 @@ export class AudioSystem {
     }
   }
 
+  /**
+   * The first jump, part 1 (the build-up, `dur` seconds): the beacon's 3 tones repeat faster and higher,
+   * a whine and a wind rise, and deep pulses beat faster and faster.
+   */
+  surge(dur: number): void {
+    const ac = this.ac;
+    if (!ac || this.muted) return;
+    const t0 = ac.currentTime;
+    // The beacon's motif (D, E, B), faster and higher each time.
+    const motif = [587.3, 659.3, 493.9];
+    let t = 0;
+    let step = 0.32;
+    let k = 0;
+    while (t < dur - 0.1) {
+      const lift = Math.pow(2, (t / dur) * 1.0); // Up to one octave higher.
+      const vol = 0.03 + (t / dur) * 0.07;
+      this.note(motif[k % 3] * lift, 'sine', vol, step * 1.6, t);
+      this.note(motif[k % 3] * lift * 2, 'triangle', vol * 0.3, step, t);
+      t += step;
+      step = Math.max(0.07, step * 0.93);
+      k++;
+    }
+    // The whine: a sine that rises the whole time.
+    const o = ac.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(180, t0);
+    o.frequency.exponentialRampToValueAtTime(2200, t0 + dur);
+    const og = ac.createGain();
+    og.gain.setValueAtTime(0.0001, t0);
+    og.gain.exponentialRampToValueAtTime(0.09, t0 + dur);
+    o.connect(og);
+    og.connect(this.master);
+    og.connect(this.reverbSend);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+    // The wind: noise through a filter that opens.
+    this.noiseSweep(300, 7000, 0.22, dur, 0, 'bandpass', 1.4);
+    // The pulses: a deep thump, faster and faster (like a heartbeat that races).
+    let p = 0;
+    let gap = 0.6;
+    while (p < dur) {
+      this.toneSweep('sine', 90, 40, 0.18 + (p / dur) * 0.3, 0.22, p, 300);
+      p += gap;
+      gap = Math.max(0.11, gap * 0.85);
+    }
+  }
+
+  /** The first jump, part 2 (the break): a huge boom, a rush of air, and a bright bell chord that rings out. */
+  surgeBoom(): void {
+    if (!this.ac || this.muted) return;
+    this.toneSweep('sine', 70, 20, 0.9, 1.8, 0, 220);
+    this.thud(1.3, 0);
+    this.noiseSweep(8000, 300, 0.45, 1.6, 0, 'lowpass', 0.6);
+    this.noiseSweep(2500, 600, 0.2, 2.2, 0.05, 'bandpass', 0.7);
+    // The bell chord: D major with an added E (the motif), very long.
+    for (const [f, v, d] of [
+      [293.7, 0.08, 5],
+      [440, 0.06, 4.5],
+      [587.3, 0.06, 4.5],
+      [659.3, 0.05, 4],
+      [740, 0.04, 4],
+      [1174.7, 0.03, 3.5],
+    ] as const)
+      this.note(f, 'sine', v, d, 0.15);
+    // The motif once more, high and slow, as the new year appears.
+    [1174.7, 1318.5, 987.8].forEach((f, i) => this.note(f, 'triangle', 0.035, 1.6, 1.4 + i * 0.45));
+  }
+
   timeShift(kind: 'start' | 'reverse' | 'complete' | 'deny'): void {
     const ac = this.ac;
     if (!ac || this.muted) return;

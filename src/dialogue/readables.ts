@@ -214,7 +214,7 @@ export function coolingGauge(c: WorldContext): Readable {
     blocks: [
       ...(alert ? [alert] : []),
       { kind: 'seg', label: 'Power', value: String(r.power), unit: '%', tone: r.power === 100 ? 'warn' : 'good', level: r.power, max: 100 },
-      { kind: 'seg', label: 'Ice tank pressure', value: String(r.pressure), unit: '%', tone: r.pressure > PRESSURE_LIMIT ? 'bad' : 'good', level: r.pressure, limit: PRESSURE_LIMIT, max: 200 },
+      { kind: 'seg', label: 'Tank pressure', value: String(r.pressure), unit: '%', tone: r.pressure > PRESSURE_LIMIT ? 'bad' : 'good', level: r.pressure, limit: PRESSURE_LIMIT, max: 200 },
       { kind: 'seg', label: 'Temperature', value: String(r.tempC), unit: '°C', tone: r.tempC > TEMP_LIMIT ? 'bad' : r.tempC > 30 ? 'warn' : 'good', level: r.tempC, limit: TEMP_LIMIT, max: 100 },
       { kind: 'lamps', rows: [{ ...pipeA(c), label: 'Pipe A · radiator' }, pipeB] },
     ],

@@ -1864,6 +1864,10 @@ body {
   --off: rgba(255, 90, 64, 0.09);
 }
 #reader .seg-box .lbl {
+  /* One line only, so that the readouts of all boxes stand at the same height. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -2074,4 +2078,19 @@ body {
 }
 #pause {
   z-index: 2;
+}
+
+/* The first jump: a violet glow closes in from the edges, then a white flash that fades into 2614. */
+#surge {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(154, 112, 255, 0) 30%, rgba(154, 112, 255, 0.55) 70%, rgba(240, 230, 255, 0.95) 100%);
+}
+#surge.flash {
+  background: #fff;
+}
+#surge.fade {
+  transition: opacity 1.6s ease-out;
 }

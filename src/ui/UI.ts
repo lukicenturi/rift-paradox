@@ -61,14 +61,15 @@ export class UI implements DialogueView {
   refreshScroll(): void {
     for (const sel of SCROLL_PANES) {
       const el = $(sel);
-      const below = el.scrollHeight - el.scrollTop - el.clientHeight > 4;
-      const above = el.scrollTop > 4;
+      // A few pixels do not count: the blocks slide in by 6 px when a card opens.
+      const below = el.scrollHeight - el.scrollTop - el.clientHeight > 12;
+      const above = el.scrollTop > 12;
       el.style.setProperty('--fade-top', above ? '40px' : '0px');
       el.style.setProperty('--fade-bottom', below ? '48px' : '0px');
     }
     for (const box of ['#reader', '#journal']) {
       const pane = this.isOpen(box) ? this.activePane() : null;
-      $(box).classList.toggle('scrollable', !!pane && pane.scrollHeight > pane.clientHeight + 4);
+      $(box).classList.toggle('scrollable', !!pane && pane.scrollHeight > pane.clientHeight + 12);
     }
   }
 
@@ -337,6 +338,8 @@ export class UI implements DialogueView {
   }
 
   // ---------- Reader ----------
+  private settleTimer = 0;
+
   openReader(r: Readable): void {
     const card = $('#reader .card');
     card.className = 'card ' + (r.style ?? 'terminal');
@@ -351,9 +354,20 @@ export class UI implements DialogueView {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         body.querySelectorAll<HTMLElement>('.meter .fill').forEach((f) => (f.style.width = f.dataset.w ?? '0%'));
-        this.refreshScroll();
       }),
     );
+    // No scroll hint until the blocks have settled (see below).
+    $('#reader').classList.remove('scrollable');
+    body.style.setProperty('--fade-top', '0px');
+    body.style.setProperty('--fade-bottom', '0px');
+    // Check again when the blocks have finished their slide-in (then the content has its real height).
+    const settle = (r.blocks?.length ?? 0) * 90 + 500;
+    body.style.overflowY = 'hidden'; // No scrollbar flash while the blocks slide in.
+    clearTimeout(this.settleTimer);
+    this.settleTimer = window.setTimeout(() => {
+      body.style.overflowY = '';
+      this.refreshScroll();
+    }, settle);
   }
 
   setJournal(entries: LinkView[]): void {

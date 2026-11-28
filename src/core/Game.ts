@@ -37,6 +37,7 @@ import type { LinkView } from '../ui/UI';
 
 const YEAR = { past: '2614', present: '2914', future: '3207' } as const;
 import { PlayerBody } from '../player/PlayerBody';
+import { alarmCycle } from '../state/AlarmClock';
 import { mat } from '../world/Materials';
 import { Mirror } from '../world/Mirror';
 import { LANDER_ANCHORS } from '../world/Lander';
@@ -112,7 +113,6 @@ export class Game {
   // The prologue: the wake-up scene (-1 when it does not run) and the chronometer tuning.
   private introTime = -1;
   private introStep = 0;
-  private alarmTimer = 0;
   private damageTimer = 2;
   private tuneTimer = 0;
   /** The first jump into the past is running: show the discovery when it ends. */
@@ -511,14 +511,58 @@ export class Game {
       this.audio.tick(strength);
       this.tuneTimer = 1.1 - strength * 0.95;
     }
-    if (d < 3.8) {
+    if (d < 3.8 && this.surgeT < 0) {
       // The first jump: the tracker locks on and throws the player into 2614. Nobody expected that.
       this.world.set('pastUnlocked', true, 'present');
       this.trackerRaised = true;
       this.audio.powerUp();
-      this.toast('The needle stops. It does not shake any more. The tracker gets hot in your hand. Very hot...', 'Tracker', 3);
+      this.toast('The needle stops. It does not shake any more. The tracker gets hot in your hand. Very hot...', 'Tracker', 3.5);
       this.firstJump = true;
-      setTimeout(() => this.requestTimeline('past'), 1300);
+      this.startSurge();
+    }
+  }
+
+  // ---------- The first jump: the build-up and the break ----------
+
+  private surgeT = -1;
+  /** Extra field of view during the build-up (the view stretches). */
+  private surgeFovAdd = 0;
+  private static readonly SURGE_DUR = 3.6;
+
+  private startSurge(): void {
+    this.surgeT = 0;
+    this.audio.surge(Game.SURGE_DUR);
+    const el = document.getElementById('surge')!;
+    el.classList.remove('flash', 'fade');
+    el.style.opacity = '0';
+  }
+
+  /** Runs after the player moved the camera: shake it, stretch the view, and grow the glow. */
+  private updateSurge(dt: number): void {
+    if (this.surgeT < 0) return;
+    this.surgeT += dt;
+    const k = Math.min(1, this.surgeT / Game.SURGE_DUR);
+    const e = k * k;
+    const el = document.getElementById('surge')!;
+    el.style.opacity = (e * 0.95).toFixed(3);
+    const shake = e * 0.07;
+    this.camera.position.x += (Math.random() - 0.5) * shake;
+    this.camera.position.y += (Math.random() - 0.5) * shake;
+    this.camera.rotation.z += (Math.random() - 0.5) * shake * 0.8;
+    this.surgeFovAdd = e * 22;
+    if (k >= 1) {
+      // The break: a white flash, a boom, and the jump. The flash fades out as 2614 appears.
+      this.surgeT = -1;
+      this.surgeFovAdd = 0;
+      this.audio.surgeBoom();
+      el.classList.add('flash');
+      el.style.opacity = '1';
+      this.requestTimeline('past');
+      setTimeout(() => {
+        el.classList.add('fade');
+        el.style.opacity = '0';
+      }, 250);
+      setTimeout(() => el.classList.remove('flash', 'fade'), 2000);
     }
   }
 
@@ -527,6 +571,7 @@ export class Game {
    * The lander in danger: a klaxon, sparks, metal groans and air leaks, until the beacon goes dark.
    * Loud in the cabin, quieter outside. During the wake-up the klaxon is muffled, then clears as the eyes open.
    */
+  private alarmCycleNow = -1;
   private updateAlarm(dt: number): void {
     const f = this.world.snapshot();
     const p = this.player.position;
@@ -536,10 +581,11 @@ export class Game {
     const inCabin = !f.hatchOpen || d < 2.2;
     const vol = inCabin ? 1 : THREE.MathUtils.clamp(1 - (d - 2) / 20, 0.12, 0.75);
     const muffle = this.introTime >= 0 ? 1 - THREE.MathUtils.smoothstep(this.introTime, 2, 10) : 0;
-    this.alarmTimer -= dt;
-    if (this.alarmTimer <= 0) {
+    // A new siren at the start of each cycle of the shared alarm clock (the red lights use the same clock).
+    const cycle = alarmCycle(this.time);
+    if (cycle !== this.alarmCycleNow) {
+      this.alarmCycleNow = cycle;
       this.audio.klaxon(vol, muffle);
-      this.alarmTimer = 1.25;
     }
     // Damage sounds, at random, mostly in the cabin.
     this.damageTimer -= dt;
@@ -744,6 +790,7 @@ export class Game {
     if (this.firstJump) {
       this.firstJump = false;
       this.actHoldUntil = this.time + 18;
+      this.ui.actCard('300 years earlier', '2614');
       this.barkCooldown = 30;
       setTimeout(() => {
         this.ui.bark('You', '...The station has lights. There is music. Somebody is talking inside.', 5);
@@ -818,8 +865,9 @@ export class Game {
       const ctx = this.causal.context(tm.playerTimeline);
       const inside = insideStation(this.player.position.x, this.player.position.z);
       const inWater = !!inside && ctx.timeline === 'present' && ctx.d.flooded;
-      this.player.canMove = this.mode === 'play' && this.coldT < 0 && (this.introTime < 0 || this.introTime > 9);
+      this.player.canMove = this.mode === 'play' && this.coldT < 0 && this.surgeT < 0 && (this.introTime < 0 || this.introTime > 9);
       this.player.update(dt, this.input, this.col, ctx, inWater);
+      this.updateSurge(dt);
       this.body.update(dt, this.time, this.player, this.camera, this.tracker.raise);
       this.mirror.update(ctx.timeline !== 'past', this.player.position);
       this.checkDiscoveries(ctx, !!inside);
@@ -859,7 +907,7 @@ export class Game {
     sh.strength.value += (pulse - sh.strength.value) * Math.min(1, dt * 10);
     sh.time.value = this.time;
     sh.tint.value.set(TIMELINE_COLOR[tm.active ? (tm.forward ? tm.to : tm.from) : tm.current]);
-    this.camera.fov = 70 + pulse * 8;
+    this.camera.fov = 70 + pulse * 8 + this.surgeFovAdd;
     this.camera.updateProjectionMatrix();
     this.ui.setTimeline(tm.active ? tm.from : tm.current, tm.active ? tm.to : null, tm.active ? tm.progress : 0);
     const room = insideStation(this.player.position.x, this.player.position.z);

@@ -11,6 +11,7 @@ import { materials, mat, glow } from './Materials';
 import { rbox, mesh, group, labelPlane } from './Geo';
 import type { Emitter } from './Station';
 import { buildTrackerModel } from './TrackerModel';
+import { alarmLight } from '../state/AlarmClock';
 import { Screen, drawReadout } from './Screen';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -177,8 +178,10 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
   P.animators.push((_dt, time, ctxOf, t) => {
     const c = ctxOf(t);
     const live = c.timeline === 'present' && !c.facts.chronoPowered;
-    alarm.intensity = live ? 3 + Math.max(0, Math.sin(time * 4)) * 9 : 0;
-    lamp.material = live && Math.sin(time * 5) > 0 ? lampOn : lampOff;
+    // The lights keep the beat of the siren (one shared clock).
+    const beat = live ? alarmLight(time) : 0;
+    alarm.intensity = live ? 1.5 + beat * 10.5 : 0;
+    lamp.material = beat > 0.5 ? lampOn : lampOff;
     cell.visible = c.timeline !== 'past' && !c.facts.chronoPowered;
     const beaconOn = !c.facts.chronoPowered;
     const blinkOn = Math.sin(time * 4) > 0;
