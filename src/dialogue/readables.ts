@@ -334,6 +334,9 @@ export function seamBrief(c: WorldContext): Readable {
       { kind: 'alert', text: 'NOTE: Some signals also come out at another time. Our test pulses came back 3 days before we sent them.', tone: 'warn' },
       { kind: 'alert', text: 'DANGER: Energy makes the Seam grow. If it opens, it does not stop.', tone: 'bad' },
       { kind: 'text', text: 'THE SHIELD: The shield in the control room keeps the Seam small. It does not work alone. A person must sit at the console.' },
+      ...(c.timeline === 'past'
+        ? [rows({ label: "The Seam's symbol", value: 'SEARCHING', tone: 'warn', note: 'The data of each year is added to the rest. 5 years so far: only noise.' })]
+        : []),
     ],
     body: c.timeline === 'past' ? [] : ['The paper is yellow and old. Somebody underlined one sentence two times.'],
     style: 'terminal',
