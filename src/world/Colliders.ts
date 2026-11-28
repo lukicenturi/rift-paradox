@@ -17,6 +17,8 @@ export interface SegmentCollider {
 
 export interface BoxCollider {
   kind: 'box';
+  /** A low obstacle (for example a slab at hip height): it stops a standing player, not a crouching one. */
+  low?: boolean;
   minX: number;
   minZ: number;
   maxX: number;
@@ -36,6 +38,8 @@ export type Collider = SegmentCollider | BoxCollider | CircleCollider;
 
 export class CollisionWorld {
   readonly colliders: Collider[] = [];
+  /** The player crouches now: low obstacles let them through. */
+  crouching = false;
 
   add(c: Collider): void {
     this.colliders.push(c);
@@ -47,6 +51,21 @@ export class CollisionWorld {
 
   box(cx: number, cz: number, w: number, d: number, active?: (c: WorldContext) => boolean): void {
     this.add({ kind: 'box', minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, active });
+  }
+
+  /** A low obstacle: you can only pass under it crouched. */
+  lowBox(cx: number, cz: number, w: number, d: number, active?: (c: WorldContext) => boolean): void {
+    this.add({ kind: 'box', low: true, minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, active });
+  }
+
+  /** True if a circle at (x, z) is under a low obstacle (there is no room to stand up). */
+  underLow(x: number, z: number, radius: number, ctx: WorldContext): boolean {
+    for (const c of this.colliders) {
+      if (c.kind !== 'box' || !c.low || (c.active && !c.active(ctx))) continue;
+      const p = closestPoint(c, x, z);
+      if ((x - p.x) ** 2 + (z - p.z) ** 2 < radius * radius) return true;
+    }
+    return false;
   }
 
   circle(x: number, z: number, r: number, active?: (c: WorldContext) => boolean): void {
@@ -69,6 +88,7 @@ export class CollisionWorld {
   overlaps(x: number, z: number, radius: number, ctx: WorldContext): boolean {
     for (const c of this.colliders) {
       if (c.active && !c.active(ctx)) continue;
+      if (c.kind === 'box' && c.low && this.crouching) continue;
       const p = closestPoint(c, x, z);
       const lim = radius + (c.kind === 'segment' ? c.r : c.kind === 'circle' ? c.r : 0);
       const dx = x - p.x;
@@ -84,6 +104,7 @@ export class CollisionWorld {
       let moved = false;
       for (const c of this.colliders) {
         if (c.active && !c.active(ctx)) continue;
+        if (c.kind === 'box' && c.low && this.crouching) continue;
         const p = closestPoint(c, x, z);
         const lim = radius + (c.kind === 'segment' ? c.r : c.kind === 'circle' ? c.r : 0);
         let dx = x - p.x;

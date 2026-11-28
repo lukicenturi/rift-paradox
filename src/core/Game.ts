@@ -1010,10 +1010,18 @@ export class Game {
       if (!ctx.d.treeHoldsDome && !W.get('seenFallenDome')) {
         W.set('seenFallenDome', true, 'present');
         this.ui.bark('You', 'The workshop door is blocked. A piece of the dome fell on it.', 4.5);
-      } else if (ctx.d.treeHoldsDome && W.get('seenFallenDome') && !W.get('sawTreeHold')) {
+      } else if (ctx.d.treeHoldsDome && !W.get('sawTreeHold')) {
+        // The tree beside the door lifted the fallen piece. There is a gap under it, but a low one.
+        const changed = W.get('seenFallenDome');
         W.set('sawTreeHold', true, 'present');
-        this.audio.chime();
-        this.ui.bark('You', 'The tree grew into the dome... and it caught the falling piece. The door is free.', 5);
+        if (changed) this.audio.chime();
+        this.ui.bark(
+          'You',
+          changed
+            ? 'The tree grew beside the door... and its branch lifted the fallen piece. There is a low gap now. I can crouch through it (C).'
+            : 'A piece of the dome fell on the door. A branch of the tree holds it up. The gap is low: I can crouch through it (C).',
+          6,
+        );
       }
     }
     // The chair at the shield console: who is still in it, 300 years later.

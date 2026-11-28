@@ -320,7 +320,7 @@ export function registerInteractables(g: Game): void {
           title: c.d.gardenAlive ? 'The tree' : 'The planter',
           body: c.d.gardenAlive
             ? [
-                'A huge tree. It grew up through the broken dome. One long branch runs under the dome toward the workshop.',
+                'A huge tree, right beside the workshop door. It grew up through the broken dome. One thick, low branch pushes up under the fallen piece of dome.',
                 'The brass plate is green with age: "M. VENN · GARDEN. Seeds from Tessaly."',
               ]
             : ['A dead tree in dry soil. Nobody kept the air clean for it.', 'The brass plate is green with age: "M. VENN · GARDEN. Seeds from Tessaly."'],
@@ -337,13 +337,13 @@ export function registerInteractables(g: Game): void {
     use: (c) => {
       W.set('seenFallenDome', true, 'present');
       if (c.d.treeHoldsDome)
-        return g.toast('A piece of the dome broke off here. A branch of the garden tree caught it and holds it up. The workshop door is free.', '', 7);
+        return g.toast('A piece of the dome fell on the door. A thick branch of the garden tree lifts one edge. The gap under it is low: crouch (C) to get through.', '', 7);
       g.read({
         title: 'The fallen dome',
         body: [
           'A big piece of the dome fell here, long ago. It blocks the workshop door.',
           'It is far too heavy to move.',
-          'Above it, there is a hole in the dome. In the middle of the hall, a dead tree stands in a planter.',
+          'Above it, there is a hole in the dome. Next to the door, a dead tree stands in a planter.',
         ],
         style: 'stone',
       });

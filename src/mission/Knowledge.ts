@@ -145,7 +145,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'q5', text: 'The air machine needs two people: one holds the rotor free, one pulls the breaker. Mara was alone. Dosh never came.', when: (f) => f.metMara },
       { id: 'q6', text: 'In my time, a note on the dead machine says: "Needs two people. Nobody had time." In the first history, nobody came, and the garden died.', when: (f) => f.readRecyclerNote },
       { id: 'q3', text: 'I fixed the air machine in 2614. The garden lived, and its tree grew huge.', when: (f) => f.recyclerFixed && (f.seenFallenDome || f.sawTreeHold) },
-      { id: 'q4', text: 'A branch of the tree caught the falling piece of dome. In my time, the workshop door is free.', when: (f) => f.sawTreeHold },
+      { id: 'q4', text: 'The tree grew beside the workshop door. In my time, its branch lifts the fallen piece of dome. I can crouch under it (C).', when: (f) => f.sawTreeHold },
     ],
     questions: [{ id: 'qq1', text: 'How do I get past the fallen dome? It is far too heavy to move.', when: (f) => f.seenFallenDome, solved: (_f, d) => d.treeHoldsDome }],
   },

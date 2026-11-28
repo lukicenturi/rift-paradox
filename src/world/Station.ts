@@ -34,7 +34,8 @@ export const ANCHORS = {
   collapse: V(0, 1.4, 25.2),
   breaker: V(9.75, 1.4, 5.2),
   recycler: V(5, 1.2, -0.6),
-  planter: V(4.5, 1, 13),
+  /** The garden planter: in the hall corner, next to the workshop door. */
+  planter: V(-6.6, 1, 3.4),
   generator: V(-17, 1.4, 8),
   coupler: V(-14.75, 1.5, 8),
   genTerminal: V(-13, 1.3, 2.75),
@@ -263,24 +264,33 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   }
   const fallenHeld = new THREE.Group();
   {
-    // Held up high on the branch, almost flat, above the door.
+    // The tree grew next to the door. A thick low branch pushed under the slab and lifted its hall-side edge.
+    // The far edge still rests on the rubble at the door, about 1 m up: you can only crouch under it.
     const sl = makeSlab();
-    sl.position.set(DX, 5.45, 0.5);
-    sl.rotation.set(-0.55, 0.15, 0.25); // Tilted, caught on the branch: you see its face from the hall.
+    sl.position.set(DX, 1.5, -0.8);
+    sl.rotation.set(1.18, 0.1, 0.06);
     fallenHeld.add(sl);
-    // The branch: from high in the tree crown, under the dome, to the piece it holds.
-    const pts = [V(3.9, 6.2, 12.2), V(1.5, 7.2, 8.5), V(-2.0, 6.8, 4.6), V(-4.2, 5.9, 2.0), V(-5.1, 5.1, 0.7)];
-    const branch = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.24, 7, false);
+    const rr = rng(78);
+    for (let i = 0; i < 8; i++) {
+      const sz = 0.2 + rr() * 0.4;
+      // The rubble under the far edge, at the sides of the door (the middle is free to crawl through).
+      const side = i % 2 ? 1 : -1;
+      mesh(rockGeo(sz, i + 60), rr() < 0.5 ? m.rubble : m.rockDark, DX + side * (1.25 + rr() * 0.5), sz * 0.35, -1.6 + rr() * 0.6, fallenHeld).rotation.set(rr() * 3, rr() * 3, 0);
+    }
+    // The branch: out of the trunk at hip height, along the wall, and up under the slab's edge.
+    const T = ANCHORS.planter;
+    const pts = [V(T.x + 0.3, 1.1, T.z - 0.4), V(T.x + 0.9, 1.6, T.z - 1.6), V(DX - 0.2, 1.95, 0.9), V(DX + 0.5, 1.98, 0.25)];
+    const curve = new THREE.CatmullRomCurve3(pts);
     const bark = mat(0x6b4a2e, { flat: true });
-    mesh(wobble(branch, 0.05, 9), bark, 0, 0, 0, fallenHeld);
-    // Short twigs with leaf clusters that sit ON the branch (not hanging in the air).
-    const leaf = mat(0x557a34, { flat: true });
-    const branchCurve = new THREE.CatmullRomCurve3(pts);
-    for (const [i, t] of [0.2, 0.38, 0.55, 0.72, 0.88].entries()) {
-      const p = branchCurve.getPoint(t);
-      const tip = p.clone().add(V(0.35 * (i % 2 ? 1 : -1), 0.35, 0.3));
-      mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p, tip]), 3, 0.06, 5, false), bark, 0, 0, 0, fallenHeld);
-      mesh(new THREE.IcosahedronGeometry(0.42 + (i % 2) * 0.12, 0), leaf, tip.x, tip.y + 0.1, tip.z, fallenHeld);
+    mesh(wobble(new THREE.TubeGeometry(curve, 24, 0.2, 7, false), 0.04, 9), bark, 0, 0, 0, fallenHeld);
+    // A fork that braces the slab from below.
+    const fork = curve.getPoint(0.7);
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([fork, V(DX - 0.8, 1.85, 0.15)]), 6, 0.11, 6, false), bark, 0, 0, 0, fallenHeld);
+    // A few leaves on the branch.
+    const leaf = mat(0xc7652e, { flat: true });
+    for (const [i, t] of [0.3, 0.55, 0.85].entries()) {
+      const p = curve.getPoint(t);
+      mesh(new THREE.IcosahedronGeometry(0.3 + (i % 2) * 0.1, 0), leaf, p.x, p.y + 0.3, p.z + 0.15, fallenHeld);
     }
   }
   props.prop(
@@ -290,6 +300,8 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     V(DX, 0.5, DZ),
   );
   col.box(DX, DZ + 0.2, 3.6, 2.0, (c) => c.timeline === 'present' && !c.d.treeHoldsDome);
+  // Held up: the gap under the slab is low. Crouch (C) to get through the door.
+  col.lowBox(DX, -0.85, 2.6, 2.2, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
 
   // ---------- Hall: the sign and a few fixtures ----------
   buildSigns(bc);

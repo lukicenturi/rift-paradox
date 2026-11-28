@@ -19,7 +19,7 @@ export const LOG_SHOTS: Record<string, Shot> = {
   signal: { time: 'present', from: [2.6, 1.8, -13.2], to: [0, 2.2, -18] },
   seam: { time: 'past', from: [-0.6, 2.9, -19.3], to: [0, -1.8, -20.8] },
   console: { time: 'present', from: [1.4, 1.7, -11.4], to: [-0.8, 0.9, -13.6], fov: 55 },
-  garden: { time: 'past', from: [1.2, 2.0, 9.2], to: [4.5, 1.2, 13] },
+  garden: { time: 'past', from: [-1.5, 1.8, 6.5], to: [-6.6, 1.3, 2.6] },
   mara: { time: 'past', from: [-3.6, 1.7, -4.4], to: [-6.2, 1.4, -8.4] },
   generator: { time: 'past', from: [-12, 2.0, 4.4], to: [-17, 1.4, 8] },
   cooling: { time: 'past', from: [12.2, 2.0, 9.5], to: [16.5, 1.4, 3] },
@@ -112,8 +112,8 @@ const OUTSIDE_FUTURE = S('future', [7, 3.2, 38], [0, 3.5, 12]);
 const SEAM_FUTURE = S('future', [4, 2.6, -13], [0, 0.5, -20.6]);
 
 export const LINK_SHOTS: Record<string, { cause: Shot; effect: Shot }> = {
-  garden: { cause: RECYCLER, effect: S('present', [-0.5, 1.8, 6.5], [4.5, 3.6, 13]) },
-  'tree-dome': { cause: RECYCLER, effect: S('present', [0.5, 2.2, 4.5], [-5, 2, -1.5]) },
+  garden: { cause: RECYCLER, effect: S('present', [-0.5, 1.8, 7.5], [-6.6, 3.4, 2.6]) },
+  'tree-dome': { cause: RECYCLER, effect: S('present', [-5.1, 1.65, 2.6], [-5.1, 1.3, -2], 70) },
   generator: { cause: COUPLER, effect: GEN_ROOM_NOW },
   flood: { cause: VALVES, effect: PUMP_NOW },
   fire: { cause: GEN_ROOM_PAST, effect: GEN_ROOM_NOW },

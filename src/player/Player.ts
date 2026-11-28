@@ -81,7 +81,9 @@ export class Player {
     fx /= len;
     fz /= len;
     // Crouch (hold C): lower and slower. Jump (Space): only from the floor, not while crouched.
-    const wantCrouch = this.canMove && input.isDown('KeyC');
+    // Under a low obstacle there is no room to stand up: the player stays crouched until they are out.
+    const noRoom = this.crouch > 0.3 && col.underLow(this.position.x, this.position.z, PLAYER_RADIUS, ctx);
+    const wantCrouch = (this.canMove && input.isDown('KeyC')) || noRoom;
     this.crouch += ((wantCrouch ? 1 : 0) - this.crouch) * Math.min(1, dt * 10);
     if (this.canMove && input.wasPressed('Space') && !this.airborne && this.crouch < 0.3) this.vy = JUMP_SPEED * (inWater ? 0.7 : 1);
     if (this.airborne) {
@@ -105,6 +107,7 @@ export class Player {
     this.vel.x += (wx - this.vel.x) * acc;
     this.vel.y += (wz - this.vel.y) * acc;
 
+    col.crouching = this.crouch > 0.6;
     const nx = this.position.x + this.vel.x * dt;
     const nz = this.position.z + this.vel.y * dt;
     const r = col.resolve(nx, nz, PLAYER_RADIUS, ctx);
