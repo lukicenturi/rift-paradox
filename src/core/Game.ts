@@ -92,6 +92,8 @@ export class Game {
   /** What people said: the recent conversations, newest first (the log's third page). */
   private talk: TalkEntry[] = [];
   private doneConversations = new Set<string>();
+  /** The conversation that plays now. It counts as done only when it ends, not when it starts. */
+  private talkId: string | null = null;
   private barkCooldown = 0;
   private arrivals = 0;
   private suppressPause = false;
@@ -319,6 +321,8 @@ export class Game {
       }
       this.player.lookTarget = null;
       this.dialogueSpeakers = {};
+      if (this.talkId) this.doneConversations.add(this.talkId);
+      this.talkId = null;
       if (this.mode === 'dialogue') this.mode = 'play';
       this.save();
     };
@@ -660,6 +664,8 @@ export class Game {
   /** Write the progress to local storage. */
   save(): void {
     if (this.mode === 'start' || this.mode === 'ending' || this.world.get('ending') !== 'none') return;
+    // Not in the middle of a conversation: a reload then plays the whole conversation again, from the start.
+    if (this.dialogue.active) return;
     writeSave({
       facts: this.world.snapshot(),
       timeline: this.timeline.active ? this.timeline.from : this.timeline.current,
@@ -698,7 +704,8 @@ export class Game {
   }
 
   private pause(): void {
-    if (this.dialogue.active) this.dialogue.end();
+    // Keep the conversation: if it ends here, its last steps (an item, a fact) never happen, and the story stops.
+    if (this.dialogue.active) this.dialogue.suspend();
     this.ui.show('#reader', false);
     this.ui.show('#journal', false);
     this.mode = 'pause';
@@ -708,7 +715,8 @@ export class Game {
 
   private resume(): void {
     this.ui.show('#pause', false);
-    this.mode = 'play';
+    this.mode = this.dialogue.active ? 'dialogue' : 'play';
+    this.dialogue.redraw();
     this.audio.setMuted(false);
     this.input.lock();
   }
@@ -719,6 +727,7 @@ export class Game {
     this.ui.show('#decision', false);
     this.ui.fade(false);
     this.ui.show('#hud', true);
+    this.talkId = null;
     if (this.dialogue.active) this.dialogue.end();
     clearSave();
     this.resetWorld();
@@ -773,7 +782,7 @@ export class Game {
       who === 'bella'
         ? pickConversation(f, d, this.doneConversations)
         : pickFrom(who === 'dosh' ? DOSH_CONVERSATIONS : ROURKE_CONVERSATIONS, f, d, this.doneConversations);
-    if (!conv.repeat) this.doneConversations.add(conv.id);
+    this.talkId = conv.repeat ? null : conv.id;
     const speaker: Speaker = who === 'bella' ? this.bella : who === 'dosh' ? this.dosh : this.rourke;
     speaker.anim.engaged = true;
     this.dialogueSpeakers = { [who]: speaker };
@@ -785,6 +794,7 @@ export class Game {
 
   playRecording(steps: Step[]): void {
     this.bella.holoEngaged = true;
+    this.talkId = null;
     this.dialogueSpeakers = { rec: this.bella.holoSpeaker };
     this.player.lookTarget = this.bella.holoPosition(new THREE.Vector3()).setY(1.9);
     this.mode = 'dialogue';

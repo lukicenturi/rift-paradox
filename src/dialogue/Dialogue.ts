@@ -207,6 +207,22 @@ export class DialogueRunner {
     return s ? c(s.f, s.d) : true;
   }
 
+  /** Pause: hide the conversation, but keep its place. */
+  suspend(): void {
+    this.view.hide();
+  }
+
+  /** After a pause: show the conversation again, where it stopped. */
+  redraw(): void {
+    if (!this.active) return;
+    this.review = -1;
+    if (this.choices) this.view.showChoices(this.shown.map((c) => c.text), this.seen.length > 0);
+    else if (this.current) {
+      this.lineTime = 999;
+      this.view.showLine(this.current, { full: true, canBack: this.seen.length > 1 });
+    }
+  }
+
   end(): void {
     this.active = false;
     this.current = null;

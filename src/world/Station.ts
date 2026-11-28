@@ -230,7 +230,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
         if (c.timeline === 'past') return 'sapling';
         if (c.timeline === 'present') return c.d.burned ? 'charred' : c.d.gardenAlive ? 'big' : 'dead';
         const fl = c.d.futureLook;
-        if (fl === 'overgrown') return c.d.gardenAlive ? 'giant' : 'big';
+        if (fl === 'overgrown') return c.d.gardenAlive ? 'giant' : 'dead';
         return { frozen: 'ice', ash: 'charred', seam: 'crystal' }[fl] ?? 'dead';
       },
       ANCHORS.planter.clone(),
