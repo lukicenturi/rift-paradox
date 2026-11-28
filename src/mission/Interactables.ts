@@ -319,7 +319,7 @@ export function registerInteractables(g: Game): void {
       if (c.timeline === 'past')
         return g.read({
           title: 'A brass plate',
-          body: ['"M. VENN · GARDEN. Seeds from Tessaly."', 'Under it, small and new: "From Dad. Do not let them die."'],
+          body: ['"M. VENN · TREE. A seed from Tessaly."', 'Under it, small and new: "From Dad. Do not let them die."'],
           style: 'paper',
         });
       if (c.timeline === 'present')
@@ -328,9 +328,9 @@ export function registerInteractables(g: Game): void {
           body: c.d.gardenAlive
             ? [
                 'A huge tree, right beside the workshop door. It grew up through the broken dome. One thick, low branch pushes up under the fallen piece of dome.',
-                'The brass plate is green with age: "M. VENN · GARDEN. Seeds from Tessaly."',
+                'The brass plate is green with age: "M. VENN · TREE. A seed from Tessaly."',
               ]
-            : ['A dead tree in dry soil. Nobody kept the air clean for it.', 'The brass plate is green with age: "M. VENN · GARDEN. Seeds from Tessaly."'],
+            : ['A dead tree in dry soil. Nobody kept the air clean for it.', 'The brass plate is green with age: "M. VENN · TREE. A seed from Tessaly."'],
           style: 'paper',
         });
       g.toast('Plants cover the whole hall now. They all came from one planter.');
@@ -344,7 +344,7 @@ export function registerInteractables(g: Game): void {
     use: (c) => {
       W.set('seenFallenDome', true, 'present');
       if (c.d.treeHoldsDome)
-        return g.toast('A piece of the dome fell on the door. A thick branch of the garden tree lifts one edge. The gap under it is low: crouch (C) to get through.', '', 7);
+        return g.toast("A piece of the dome fell on the door. A thick branch of Mara's tree lifts one edge. The gap under it is low: crouch (C) to get through.", '', 7);
       g.read({
         title: 'The fallen dome',
         body: [

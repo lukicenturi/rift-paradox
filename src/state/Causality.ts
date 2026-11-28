@@ -163,14 +163,14 @@ export const CAUSAL_LINKS: CausalLink[] = [
   {
     id: 'garden',
     cause: 'You helped Mara restart the recycler (Past).',
-    effect: 'The garden tree survived for 300 years (Present).',
+    effect: "Mara's tree survived for 300 years (Present).",
     observeIn: 'present',
     holds: (c) => c.d.gardenAlive,
     area: { x: 3, z: 12, r: 6 },
   },
   {
     id: 'tree-dome',
-    cause: "You fixed Mara's air machine, and the garden lived (Past).",
+    cause: "You fixed Mara's air machine, and her tree lived (Past).",
     effect: 'The tree grew beside the workshop door. Its branch lifts the fallen dome, so you can crouch through (Present).',
     observeIn: 'present',
     holds: (c) => c.d.treeHoldsDome && c.facts.seenFallenDome,

@@ -9,11 +9,12 @@ import type { Timeline } from '../state/types';
 import { PropSystem } from './TimelineProps';
 import { CollisionWorld } from './Colliders';
 import { BuildContext, ROOMS, RoomName, buildHall, buildRooms, domeGeometry, HALL_HEIGHT, ROOM_HEIGHT } from './Layout';
-import { buildTerrain, buildExterior, buildRadiator, setRadiator, makeTree } from './Exterior';
+import { buildTerrain, buildExterior, buildRadiator, setRadiator } from './Exterior';
 import { materials, mat, glow, tinted, PALETTE } from './Materials';
 import { rbox, mesh, group, labelPlane, pipeBetween, rockGeo, wobble } from './Geo';
 import { dressRoom, DressingKind, particleField, trackField, fieldMaterials, rng, Rect } from './Dressing';
 import { Screen, drawReadout } from './Screen';
+import { makeMaraTree } from './MaraTree';
 import { coolingReadings, PRESSURE_LIMIT, TEMP_LIMIT } from '../dialogue/readables';
 import { buildSigns, buildMapBoard } from './Signs';
 import { buildHangar, HANGAR_HEIGHT } from './Hangar';
@@ -32,10 +33,12 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const ANCHORS = {
   spawn: LANDER_ANCHORS.wake.clone(),
   collapse: V(0, 1.4, 25.2),
-  breaker: V(9.75, 1.4, 5.2),
-  recycler: V(5, 1.2, -0.6),
+  /** On the short hall wall between the workshop door and the control room door (about 8 m from the fan). */
+  breaker: V(-3.0, 1.4, -1.7),
+  /** In front of Mara's air machine, on the west wall of the hall, next to her tree. */
+  recycler: V(-8.6, 1.2, 2.4),
   /** The garden planter: in the hall corner, next to the workshop door. */
-  planter: V(-6.6, 1, 3.4),
+  planter: V(-5.9, 1, 3.6),
   generator: V(-17, 1.4, 8),
   coupler: V(-14.75, 1.5, 8),
   genTerminal: V(-13, 1.3, 2.75),
@@ -204,14 +207,16 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   mesh(wobble(new THREE.CylinderGeometry(1.3, 1.4, 0.6, 14), 0.05, 2), m.trim, 0, 0.3, 0, planter);
   mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.1, 14), mat(0x4a3324), 0, 0.58, 0, planter);
   col.circle(ANCHORS.planter.x, ANCHORS.planter.z, 1.45);
+  // Mara's tree (from Tessaly): its own model, one look for each time and history. The same seed every time,
+  // so the young tree of 2614 and the big tree of 2914 have the same shape of trunk.
   const treeVariants: Record<string, THREE.Object3D> = {
-    sapling: makeTree('alive', 21, 0.55),
-    dead: makeTree('dead', 21, 0.7),
-    big: makeTree('giant', 21, 1.0),
-    giant: makeTree('giant', 21, 1.5),
-    ice: makeTree('ice', 21, 0.8),
-    charred: makeTree('charred', 21, 0.8),
-    crystal: makeTree('crystal', 21, 1.0),
+    sapling: makeMaraTree('young', 21),
+    dead: makeMaraTree('dead', 21),
+    big: makeMaraTree('big', 21),
+    giant: makeMaraTree('huge', 21),
+    ice: makeMaraTree('ice', 21),
+    charred: makeMaraTree('burned', 21),
+    crystal: makeMaraTree('crystal', 21),
   };
   for (const t of Object.values(treeVariants)) t.position.y = 0.6;
   props
@@ -230,7 +235,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     .root.position.set(ANCHORS.planter.x, 0, ANCHORS.planter.z);
 
   // A small brass plate on the planter (all times).
-  const plate = labelPlane(['M. VENN · GARDEN', 'Seeds from Tessaly'], 0.5, 0.2, { bg: '#b08a4a', color: '#2a1e10', font: 40 });
+  const plate = labelPlane(['M. VENN · TREE', 'A seed from Tessaly'], 0.5, 0.2, { bg: '#b08a4a', color: '#2a1e10', font: 40 });
   plate.position.set(0, 0.38, 1.36);
   planter.add(plate);
 
@@ -338,7 +343,9 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   });
 
   // ---------- Hall: the air recycler (Mara's first machine) and its breaker panel ----------
-  const rec = group(scene, 5, 0, -1.1);
+  // The air machine, the tree and the workshop door are one corner of the hall: Mara's corner.
+  const rec = group(scene, -9.35, 0, 2.4);
+  rec.rotation.y = Math.PI / 2; // The fan faces into the hall (+x).
   mesh(rbox(2.2, 2.3, 1.2, 0.15), mat(PALETTE.dustyTeal), 0, 1.15, 0, rec);
   mesh(rbox(2.3, 0.25, 1.3, 0.08), m.trim, 0, 2.35, 0, rec);
   const fanHousing = mesh(new THREE.TorusGeometry(0.62, 0.08, 8, 20), m.metal, 0, 1.25, 0.62, rec);
@@ -355,8 +362,9 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   const recLampOk = glow(0x7aff9a, 2);
   const recLampBad = glow(0xff4030, 2);
   const recLampOff = mat(0x333333);
-  col.box(5, -1.1, 2.3, 1.3);
-  const breaker = group(scene, 9.78, 0, 5.2); // Between two wall pillars.
+  col.box(-9.35, 2.4, 1.3, 2.3);
+  const breaker = group(scene, -3.0, 0, -1.76); // On the hall wall, between the workshop and the control room doors.
+  breaker.rotation.y = Math.PI / 2; // It faces into the hall (+z).
   mesh(rbox(0.12, 0.9, 0.7, 0.04), m.hullDark, 0, 1.4, 0, breaker);
   const breakerHandle = group(breaker, -0.1, 1.4, 0);
   mesh(rbox(0.12, 0.35, 0.1, 0.03), mat(0xd0402a), -0.05, 0.12, 0, breakerHandle);
@@ -387,7 +395,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     fan.rotation.z += dt * (fanSpeed + held + (!running && c.timeline === 'past' ? Math.sin(_t * 3) * 0.3 : 0));
     recLamp.material = c.timeline !== 'past' ? recLampOff : running && fanSpeed > 4 ? recLampOk : recLampBad;
   });
-  emitters.push({ pos: V(5, 1.25, -0.4), kind: 'sparks', rate: 2.5, active: (c) => c.timeline === 'past' && !c.facts.recyclerFixed });
+  emitters.push({ pos: V(-8.65, 1.25, 2.4), kind: 'sparks', rate: 2.5, active: (c) => c.timeline === 'past' && !c.facts.recyclerFixed });
 
   // ---------- Generator room ----------
   const gen = group(scene, -17, 0, 8);

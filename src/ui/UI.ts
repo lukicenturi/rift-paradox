@@ -250,9 +250,10 @@ export class UI implements DialogueView {
     const big = photos[sel.card.id];
     if (big) html += `<img class="log-photo" src="${big}" alt="">`;
     if (!sel.facts.length) html += '<p class="empty">I only have questions about this.</p>';
-    html += sel.facts.map((t) => `<p>${escapeHtml(t)}</p>`).join('');
-    html += sel.open.map((t) => `<p class="q">${escapeHtml(t)}</p>`).join('');
-    html += sel.solved.map((t) => `<p class="q done">${escapeHtml(t)}</p>`).join('');
+    // Names, places, years and numbers stand out, so that the important words are easy to find.
+    html += sel.facts.map((t) => `<p>${highlight(t, t.length, true)}</p>`).join('');
+    html += sel.open.map((t) => `<p class="q">${highlight(t, t.length, true)}</p>`).join('');
+    html += sel.solved.map((t) => `<p class="q done">${highlight(t, t.length, true)}</p>`).join('');
     detail.innerHTML = html;
     detail.scrollTop = 0;
     requestAnimationFrame(() => this.refreshScroll());

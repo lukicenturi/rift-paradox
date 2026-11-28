@@ -92,7 +92,7 @@ export class LogCamera {
 
 /** Before and after photos for each cause and effect. The cause photo is taken in the cause's time. */
 const S = (time: Timeline, from: [number, number, number], to: [number, number, number], fov?: number): Shot => ({ time, from, to, fov });
-const RECYCLER = S('past', [5, 1.8, 2.6], [5, 1.3, -0.8]);
+const RECYCLER = S('past', [-5.6, 1.8, 2.0], [-9.2, 1.3, 2.4]);
 const COUPLER = S('past', [-12, 1.9, 9.8], [-14.75, 1.5, 8]);
 const GEN_ROOM_PAST = S('past', [-12, 2, 4.4], [-17, 1.4, 8]);
 const GEN_ROOM_NOW = S('present', [-12, 2, 4.4], [-17, 1.4, 8]);

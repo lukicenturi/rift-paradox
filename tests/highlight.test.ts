@@ -20,3 +20,21 @@ describe('names in dialogue', () => {
     expect(highlight('Daddy and our dad.')).toBe('Daddy and our dad.');
   });
 });
+
+describe('years and numbers in the field log', () => {
+  it('colors the three years, and marks other years, numbers and codes', () => {
+    const h = highlight('In 2614 the code is 4-1-1-2. Power is 40% since 2608.', undefined, true);
+    expect(h).toContain('<span class="hl-past">2614</span>');
+    expect(h).toContain('<span class="hl-num">4-1-1-2</span>');
+    expect(h).toContain('<span class="hl-num">40%</span>');
+    expect(h).toContain('<span class="hl-year">2608</span>');
+  });
+
+  it('dialogue does not mark numbers unless asked', () => {
+    expect(highlight('In 2914.')).toBe('In 2914.');
+  });
+
+  it('marks the number in a name like RIFT-7 or GEN-1', () => {
+    expect(highlight('RIFT-7 and GEN-1', undefined, true)).toBe('RIFT-7 and GEN-1'.replace('7', '<span class="hl-num">7</span>').replace('1', '<span class="hl-num">1</span>'));
+  });
+});

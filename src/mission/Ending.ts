@@ -40,8 +40,8 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
         ? { text: 'Some changes stay. The comm array still gave her the letter from her father. She died knowing the truth.', wait: 3800 }
         : { text: 'Her father\'s letter stayed in a broken relay. She never read it.', wait: 3400 },
       e.garden
-        ? { text: 'The tree she kept alive still grows through the dome, 300 years later. Seeds from Tessaly.', wait: 3800 }
-        : { text: 'Her garden died with the air machine. Nothing grows in the hall.', wait: 3400 },
+        ? { text: 'The tree she kept alive still grows through the dome, 300 years later. A seed from Tessaly.', wait: 3800 }
+        : { text: 'Her tree died with the air machine. Nothing grows in the hall.', wait: 3400 },
       { text: '', cls: 'clear' },
       { text: 'Your office sends the recording to Tessaly. Somebody there still has the name Venn.', wait: 3600 },
       { text: 'The Rift is closed. Three worlds never know how close the danger was.', cls: 'small', wait: 2400 },
@@ -64,7 +64,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       e.toldTruth
         ? { text: 'She knows the price, and she tells him. They carry it together.', wait: 3800 }
         : { text: 'She never learns why the sky behind her broke open.', wait: 3800 },
-      ...(e.garden ? [{ text: 'She left her garden behind. It grew anyway, until the Rift reached it.', wait: 3600 }] : []),
+      ...(e.garden ? [{ text: 'She left her tree behind. It grew anyway, until the Rift reached it.', wait: 3600 }] : []),
       { text: '', cls: 'clear' },
       { text: 'The Rift does not close. In 200 years it reaches Kesh, then Oro Station, then a third world.' },
       { text: 'Most people leave in time. Not all. Your office still counts them.', wait: 3400 },
@@ -86,7 +86,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
         ? { text: 'Dosh died with his good wrench in his pocket. You gave it back to him. It was the last kind thing anybody did for him.', wait: 4600 }
         : { text: 'Nobody found Dosh\'s good wrench. He looked for it until the end.', wait: 3800 },
       { text: '', cls: 'clear' },
-      ...(e.garden ? [{ text: 'On the last night, Dosh watered her garden. Then he sat down at the console.', wait: 3800 }] : []),
+      ...(e.garden ? [{ text: 'On the last night, Dosh watered her tree. Then he sat down at the console.', wait: 3800 }] : []),
       { text: 'Every year, on the night Halden fell, Mara lights one lamp for Dosh. She does not make a speech. He hated speeches.', wait: 4200 },
       { text: 'The Rift is closed. Mara lives. Dosh paid the price.', cls: 'small', wait: 2400 },
       BEACON,
@@ -113,7 +113,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
     e.toldTruth
       ? { text: 'She tells him about a stranger who came from another time, and stayed. He does not believe her. She does not mind.', wait: 4400 }
       : { text: 'She never learns who the stranger was. Every year, on the night Halden fell, she lights one lamp for them.', wait: 4200 },
-    ...(e.garden ? [{ text: "She took one seed from her garden. On Tessaly, she plants it next to Elias's door. It grows.", wait: 3800 }] : []),
+    ...(e.garden ? [{ text: "She took one seed from her tree. On Tessaly, she plants it next to Elias's door. It grows.", wait: 3800 }] : []),
     { text: '', cls: 'clear' },
     { text: 'The Rift is closed. Everybody lives. Except you.', cls: 'small', wait: 2800 },
     { text: 'Your office finds the record years later. Somebody writes next to it: "Hard won."', cls: 'small', wait: 3000 },

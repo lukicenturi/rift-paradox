@@ -2195,3 +2195,22 @@ body {
   color: rgba(243, 234, 216, 0.7);
   font-style: italic;
 }
+
+/* Years in the three times (the same colors as the tracker), other years, and numbers. */
+.hl-past {
+  color: #f0a848;
+  font-weight: 700;
+}
+.hl-present {
+  color: #8fb8e0;
+  font-weight: 700;
+}
+.hl-future {
+  color: #b99cff;
+  font-weight: 700;
+}
+.hl-year,
+.hl-num {
+  color: #fff6e2;
+  font-weight: 700;
+}
