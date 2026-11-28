@@ -8,13 +8,15 @@ import type { Facts } from '../state/WorldState';
 import type { Derived } from '../state/Causality';
 
 const KEY_HANDOVER: Step[] = [
-  { who: 'mara', text: 'Here. Take my torque key. It opens tight bolts.', emo: 'smirk', pose: 'point' },
+  // Why the generator matters: it feeds the shield, and the shield must run long after the crew leaves.
+  { who: 'mara', text: 'The generator gives the station its power. It runs at only 40% now, and at 40% it shakes itself apart. I give it a few weeks.', emo: 'neutral', pose: 'gesture' },
+  { who: 'mara', text: 'It also powers the shield over the Rift. That is a tear in space, under this station. Without the shield, the Rift grows.', emo: 'sad', pose: 'arms', cue: 'dread' },
+  { who: 'mara', text: 'The crew leaves soon. The shield must run for years after that. So the generator must run at full power, not at 40%.', emo: 'frown', pose: 'arms' },
+  { who: 'mara', text: 'I know the fault. The coupler is on the wrong way. But it only turns when the generator stops, and then the shield runs on backup cells. For one minute.', emo: 'frown', pose: 'gesture' },
+  { who: 'mara', text: 'One minute to stop it, turn the coupler, and start it again. Alone, I am too slow. And nobody here dares to try.', emo: 'sad', pose: 'arms' },
+  { who: 'mara', text: 'Here. Take my torque key. It opens the bolts on the coupler.', emo: 'smirk', pose: 'point' },
   { set: { hasTorqueKey: true } },
-  { who: 'mara', text: 'The generator is in the generator room. West door of the main hall. It only gives 40% power.', emo: 'neutral', pose: 'point' },
-  { who: 'mara', text: 'And at 40% it shakes itself apart. I give it a few more weeks. When it dies, the shield has no power. Then somebody holds the Rift by hand.', emo: 'sad', pose: 'arms', cue: 'dread' },
-  { who: 'mara', text: 'I think the coupler is on the wrong way. But it only turns when the generator stops.', emo: 'frown', pose: 'gesture' },
-  { who: 'mara', text: 'And the generator powers the shield over the Rift, the tear in space under this station. The shield has backup cells, but only for one minute. Nobody dares.', emo: 'sad', pose: 'arms' },
-  { who: 'mara', text: 'If you are braver than me, I can finish my project. I will be here in the workshop.', emo: 'smile', pose: 'idle' },
+  { who: 'mara', text: 'The generator room is the west door of the main hall. If it works, I can finish my own project too. I will be in my workshop.', emo: 'smile', pose: 'point' },
 ];
 
 export const MARA_CONVERSATIONS: Conversation[] = [
@@ -122,8 +124,17 @@ export const MARA_CONVERSATIONS: Conversation[] = [
       { who: 'mara', text: 'If the air stops, the tree dies. It is the last thing he gave me.', emo: 'sad', pose: 'arms' },
       { who: 'mara', text: 'The rotor is jammed. To start it, somebody holds the rotor free, and somebody pulls the breaker at the same moment. A job for two people.', emo: 'neutral', pose: 'work' },
       { who: 'mara', text: 'I called Dosh an hour ago. He is in the hangar with his ship. He is in love with his ship.', emo: 'frown', pose: 'arms' },
-      { who: 'mara', text: 'Not today. Today I have a bigger problem. And you look like somebody who can help.', emo: 'smirk', pose: 'hips' },
+      { who: 'mara', text: 'But the tree can wait a day. The generator cannot.', emo: 'frown', pose: 'arms' },
       { set: { metMara: true } },
+      {
+        choice: [
+          { text: 'What is wrong with the generator?', then: [] },
+          {
+            text: 'Why tell me?',
+            then: [{ who: 'mara', text: 'Because you are here, and you are not packing a box. Everybody else is. The station closes in nine days.', emo: 'smirk', pose: 'hips' }],
+          },
+        ],
+      },
       ...KEY_HANDOVER,
     ],
   },

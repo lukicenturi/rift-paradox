@@ -106,15 +106,18 @@ describe('character state', () => {
 });
 
 describe('mission objectives', () => {
-  it('send the player to the tree first: its roots open the way to the control room in 2914', () => {
+  it('follow what Mara asks: the generator first, then the tree when the workshop is needed', () => {
     const base = { hatchOpen: true, hasChronometer: true, chronoPowered: true, pastUnlocked: true, enteredStation: true, metMara: true, hasTorqueKey: true } as const;
-    const blocked = f({ ...base, seenFallenDome: true });
+    const met = f({ ...base, seenFallenDome: true });
+    expect(currentObjective(met, derive(met)).text).toMatch(/generator/i);
+    const act3 = { ...base, readGeneratorLog: true, generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, lantern1: true, commsRepaired: true, letterTalk: true, knowTessaly: true, seenFallenDome: true } as const;
+    const blocked = f(act3);
     expect(currentObjective(blocked, derive(blocked)).text).toMatch(/Talk to Mara/);
-    const asked = f({ ...base, seenFallenDome: true, fanAsked: true });
+    const asked = f({ ...act3, fanAsked: true });
     expect(currentObjective(asked, derive(asked)).text).toMatch(/air machine/);
-    const grown = f({ ...base, seenFallenDome: true, fanAsked: true, recyclerFixed: true });
+    const grown = f({ ...act3, fanAsked: true, recyclerFixed: true });
     expect(derive(grown).treeHoldsDome).toBe(true);
-    expect(currentObjective(grown, derive(grown)).text).toMatch(/Crouch \(C\).*control room door/);
+    expect(currentObjective(grown, derive(grown)).text).toMatch(/Crouch \(C\).*workshop/);
   });
 
   it('follow the world state', () => {

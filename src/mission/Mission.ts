@@ -47,14 +47,6 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!f.metMara && !f.seenFallenDome) return o('Find the signal. Go to the control room: the north-east door of the main hall.');
   if (!f.metMara) return o('In this time, rocks block the doors on the north wall of the hall. Press 1 and look at the hall in the past.');
   if (!f.hasTorqueKey) return o('Talk to Mara (past, main hall).');
-  // The way to the control room in 2914 goes through the roots of Mara's tree.
-  if (!d.treeHoldsDome && !f.recyclerFixed) {
-    if (!f.seenFallenDome) return o('Go to the present (2). Look at the north wall of the main hall.');
-    if (!f.fanAsked) return o("In 2914, rocks block the control room door and the workshop door. In front of them, Mara's tree is dead. Talk to Mara in the past (1).");
-    return o('Help Mara with the air machine (past, main hall). Wait for her call of "now". Then pull the red handle on the wall, at the left of the machine.');
-  }
-  if (!f.seenControlDoor && !f.generatorRepaired) return o("Go to the present (2). Crouch (C) under the tree's roots into the corridor. Find the control room door.");
-  if (!f.seenGenerator && !f.generatorRepaired) return o('The control room has no power. Go to the generator room: west door of the main hall.');
   if (!f.generatorRepaired) {
     if (!f.readGeneratorLog) return o('Why is the generator weak? Read its terminal in the generator room, in the present (2).');
     return o('In the past (1): put the shield on its backup cells (control room). Then you have 60 seconds: stop the generator, turn the coupler, start it again.');
@@ -82,6 +74,12 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!d.lanternTuned && !d.lanternCoreRemoved) {
     if (!f.knowTessaly) return o("Read Tessaly's address at the comms desk in the hangar, in the past.");
     if (!f.knowResonance) {
+      // The workshop in 2914 is behind the fallen dome: the way in goes through the roots of Mara's tree.
+      if (!d.treeHoldsDome) {
+        if (!f.seenFallenDome) return o("Find the Rift's symbol. Mara's survey machine kept measuring for 300 years. Read it in her workshop, in the present (2).");
+        if (!f.fanAsked) return o("Find the Rift's symbol. Mara's survey machine in her workshop kept measuring for 300 years. But in 2914, rocks block the workshop door, and her tree is dead. Talk to Mara in the past (1).");
+        return o('Help Mara with the air machine (past, main hall). Wait for her call of "now". Then pull the red handle on the wall, at the left of the machine.');
+      }
       return o("Find the Rift's symbol. Mara's survey machine kept measuring for 300 years. Crouch (C) under the roots into her workshop, in the present (2), and read it.");
     }
     return o('In the past, in the workshop: set ring 2 and ring 3 of the Lantern to the two symbols.');
