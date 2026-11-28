@@ -1459,7 +1459,8 @@ export class Game {
   private updateTracker(dt: number): void {
     const f = this.world.snapshot();
     const tm = this.timeline;
-    const visible = f.hasChronometer && (this.mode === 'play' || this.mode === 'journal') && this.introTime < 0;
+    // Not tied to the wake-up intro: a fast player can pick up the tracker before the intro's last radio call.
+    const visible = f.hasChronometer && (this.mode === 'play' || this.mode === 'journal');
     let screen: TrackerScreen;
     if (!f.chronoPowered) screen = { kind: 'dead' };
     else if (!f.pastUnlocked) screen = { kind: 'search', reception: this.signal.reception, distance: this.signal.distance };
