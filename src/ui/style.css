@@ -2094,3 +2094,13 @@ body {
 #surge.fade {
   transition: opacity 1.6s ease-out;
 }
+
+/* Names in dialogue: people in warm gold, places in teal (see ui/Highlight.ts). */
+.hl-person {
+  color: #f0b850;
+  font-weight: 700;
+}
+.hl-place {
+  color: #7fd4c8;
+  font-weight: 700;
+}

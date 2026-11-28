@@ -1,5 +1,6 @@
 /** The DOM overlay: timeline indicator, objective, prompts, dialogue, readers, journal, menus. */
 import { segSvg } from './SevenSeg';
+import { highlight } from './Highlight';
 import type { Timeline } from '../state/types';
 import type { DialogueView, Line } from '../dialogue/Dialogue';
 import { SPEAKER_NAME } from '../dialogue/Dialogue';
@@ -281,7 +282,7 @@ export class UI implements DialogueView {
 
   bark(who: string, text: string, seconds = 3.6): void {
     const el = $('#bark');
-    el.innerHTML = (who ? `<span class="who">${escapeHtml(who)}</span>` : '') + escapeHtml(text);
+    el.innerHTML = (who ? `<span class="who">${escapeHtml(who)}</span>` : '') + highlight(text);
     el.classList.add('show');
     this.barkTimer = seconds;
   }
@@ -303,7 +304,7 @@ export class UI implements DialogueView {
     const n = Math.min(this.fullText.length, Math.floor(typedChars));
     if (n !== this.shownChars) {
       this.shownChars = n;
-      this.dlgText.textContent = this.fullText.slice(0, n);
+      this.dlgText.innerHTML = highlight(this.fullText, n);
       this.dlgMore.style.opacity = n >= this.fullText.length && !this.choicesOn ? '0.6' : '0';
     }
   }
@@ -329,7 +330,7 @@ export class UI implements DialogueView {
     this.fullText = '';
     this.dlgText.textContent = '';
     this.dlgMore.style.opacity = '0';
-    this.dlgChoices.innerHTML = options.map((o, i) => `<div><b>${i + 1}</b>${escapeHtml(o)}</div>`).join('');
+    this.dlgChoices.innerHTML = options.map((o, i) => `<div><b>${i + 1}</b>${highlight(o)}</div>`).join('');
   }
 
   hide(): void {
