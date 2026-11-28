@@ -35,7 +35,7 @@ describe('years and numbers in the field log', () => {
   });
 
   it('marks the number in a name like RIFT-7 or GEN-1', () => {
-    expect(highlight('RIFT-7 and GEN-1', undefined, true)).toBe('RIFT-7 and GEN-1'.replace('7', '<span class="hl-num">7</span>').replace('1', '<span class="hl-num">1</span>'));
+    expect(highlight('RIFT-7 and GEN-1', undefined, true)).toBe('<span class="hl-rift">RIFT</span>-<span class="hl-num">7</span> and GEN-<span class="hl-num">1</span>');
   });
 });
 
