@@ -47,7 +47,6 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!f.metMara && !f.seenControlDoor) return o('Find the signal. Go to the control room: north door of the main hall.');
   if (!f.metMara && !f.seenGenerator) return o('The control room has no power. Go to the generator room: west door of the main hall.');
   if (!f.metMara) return o('The generator is dead. Stand near it and press 1 to see it in the past.');
-  if (!f.recyclerFixed) return o('Help Mara. In the past, wait in the main hall for her call of "now". Then pull the red handle on the east wall.');
   if (!f.hasTorqueKey) return o('Talk to Mara (past, main hall).');
   if (!f.generatorRepaired) {
     if (!f.readGeneratorLog) return o('Why is the generator weak? Read its terminal in the generator room, in the present (2).');
@@ -75,7 +74,12 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   // ---------- Act III: the Lantern ----------
   if (!d.lanternTuned && !d.lanternCoreRemoved) {
     if (!f.knowTessaly) return o("Read Tessaly's address at the comms desk in the hangar, in the past.");
-    if (!f.knowResonance) return o("Find the Seam's symbol: read the archive in the control room, in the present (2).");
+    if (!f.knowResonance) {
+      if (!f.seenFallenDome && !d.treeHoldsDome) return o("Find the Seam's symbol. Mara's survey machine kept measuring for 300 years. Read it in her workshop, in the present (2).");
+      if (!d.treeHoldsDome && !f.fanAsked) return o('The workshop door is blocked in 2914. Beside it, Mara\'s tree is dead. Talk to Mara in the past (1).');
+      if (!d.treeHoldsDome) return o('Help Mara with the air machine (past, main hall). Wait for her call of "now". Then pull the red handle on the east wall.');
+      return o("Crouch (C) under the fallen dome into the workshop, in the present (2). Read Mara's survey machine.");
+    }
     return o('In the past, in the workshop: set ring 2 and ring 3 of the Lantern to the two symbols.');
   }
   if (!f.lantern2 && !d.lanternCoreRemoved) return o('The Lantern is ready. Talk to Mara.');

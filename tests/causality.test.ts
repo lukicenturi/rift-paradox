@@ -94,7 +94,7 @@ describe('the governor (act 4)', () => {
 
 describe('character state', () => {
   it('Mara is alive only in the past, and a hologram in the future only if she survived', () => {
-    const facts = f({ generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, recyclerFixed: true, ring2: RESONANCE, ring3: TESSALY });
+    const facts = f({ generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, metMara: true, recyclerFixed: true, ring2: RESONANCE, ring3: TESSALY });
     const d = derive(facts);
     expect(maraState({ timeline: 'past', facts, d }).form).toBe('alive');
     expect(maraState({ timeline: 'past', facts, d }).spot).toBe('lantern');

@@ -276,6 +276,13 @@ export function registerInteractables(g: Game): void {
     label: (c) => (c.timeline === 'past' && !c.facts.recyclerFixed ? 'Pull the red breaker' : null),
     use: () => {
       const met = W.get('metMara');
+      if (!W.get('fanAsked')) {
+        // Nobody holds the rotor: the motor stalls and the breaker trips at once.
+        recyclerCall.kick = 1;
+        g.audio.breaker();
+        g.audio.sparks(0.4);
+        return g.toast('The breaker trips back at once. The rotor is jammed. Somebody must hold it free at the same moment.', '', 5);
+      }
       if (!recyclerCall.open) {
         // The rotor is still jammed: the motor stalls and the breaker trips at once.
         recyclerCall.kick = 1;
@@ -527,10 +534,16 @@ export function registerInteractables(g: Game): void {
   add({
     id: 'survey',
     position: ANCHORS.survey,
-    label: (c) => (c.timeline === 'past' ? 'Read the Seam survey' : c.timeline === 'present' ? 'Read the old survey brief' : null),
+    label: (c) => (c.timeline === 'past' ? 'Read the Seam survey' : c.timeline === 'present' ? (c.d.presentPowered ? 'Read the survey machine' : 'Look at the dark survey machine') : null),
     use: (c) => {
-      if (c.timeline === 'past') W.set('readSeamBrief', true, 'past');
-      g.read(R.seamBrief(c));
+      if (c.timeline === 'past') {
+        W.set('readSeamBrief', true, 'past');
+        return g.read(R.seamBrief(c));
+      }
+      // 2914: Mara's survey kept measuring for 300 years. It found the Seam's symbol (ring 2).
+      if (!c.d.presentPowered) return g.toast('The survey machine is dark. The station has no power in this history.', '', 5);
+      W.set('knowResonance', true);
+      g.read(R.surveyRecord());
     },
   });
 
@@ -769,7 +782,6 @@ export function registerInteractables(g: Game): void {
     label: (c) => (c.timeline === 'present' && c.d.presentPowered ? 'Read the shield archive' : c.timeline === 'past' ? 'Read the survey terminal' : null),
     use: (c) => {
       if (c.timeline === 'past') return g.toast('THE SEAM\'S SYMBOL: unknown. 5 years of data, only noise. "We need much more time."');
-      W.set('knowResonance', true);
       g.read(R.archiveRecord());
     },
   });

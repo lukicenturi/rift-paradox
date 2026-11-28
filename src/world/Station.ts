@@ -836,6 +836,14 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   mesh(rbox(0.1, 0.95, 1.55, 0.04), m.trim, -3.15, 1.8, -7, scene);
   props.animators.push((_dt, time, ctxOf, t) => {
     const c = ctxOf(t);
+    if (c.timeline === 'present' && c.d.presentPowered)
+      // 300 years later, the survey still runs: it found the Seam's symbol.
+      return drawReadout(survey, {
+        title: 'SEAM-7 SURVEY',
+        rows: [{ label: 'YEARS', value: '300', tone: 'violet' }],
+        foot: Math.sin(time * 3) > 0 ? 'SYMBOL FOUND · READ' : 'SYMBOL FOUND',
+        footTone: 'good',
+      });
     if (c.timeline !== 'past') return survey.set({ lines: [], color: '#000', bg: '#080a0c' });
     const rising = c.d.coolingRerouted && c.facts.heardRecording;
     const v = c.d.coolingRerouted ? (rising ? 0.82 : 0.55) : 0.31;

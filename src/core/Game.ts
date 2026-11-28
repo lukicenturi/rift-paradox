@@ -1280,7 +1280,7 @@ export class Game {
   private updateRecyclerCall(dt: number): void {
     const f = this.world.snapshot();
     const tm = this.timeline;
-    if (tm.current !== 'past' || tm.active || f.recyclerFixed || this.mode !== 'play') {
+    if (tm.current !== 'past' || tm.active || f.recyclerFixed || !f.fanAsked || this.mode !== 'play') {
       // Talking, reading or away: no window. After a talk, the next call comes soon.
       recyclerCall.open = false;
       recyclerCall.t = Math.min(recyclerCall.t, CALL_READY - 2.5);

@@ -163,7 +163,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'v6', text: 'I told her what her message does. She knows.', when: (f) => f.maraKnows },
     ],
     questions: [
-      { id: 'vq1', text: 'Mara needs help with the air machine. What did she ask?', when: (f) => f.metMara, solved: (f) => f.recyclerFixed },
+      { id: 'vq1', text: 'Mara needs help with the air machine. What did she ask?', when: (f) => f.fanAsked, solved: (f) => f.recyclerFixed },
       { id: 'vq2', text: 'Mara must know what her message does. Who will tell her?', when: (f) => f.readAnalysis, solved: (f) => f.maraKnows },
     ],
   },
@@ -215,6 +215,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'l1', text: "Mara's transmitter, in the workshop. She wants to send 3 sentences to her brother.", when: (f) => f.lantern1 },
       { id: 'l2', text: 'It has 3 rings. Each ring needs the right symbol. Ring 1 is set.', when: (f) => f.lantern1 },
       { id: 'l3', text: `Ring 3 needs Tessaly's address: ${GLYPHS[TESSALY]}`, when: (f) => f.knowTessaly },
+      { id: 'l3b', text: "Mara's survey machine in her workshop measures the Seam. In 2614 it has only 5 years of data. In 2914 it has 300.", when: (f) => f.letterTalk },
       { id: 'l4', text: `Ring 2 needs the Seam's own symbol: ${GLYPHS[RESONANCE]}. 300 years of data found it.`, when: (f) => f.knowResonance },
       { id: 'l5', text: 'The rings are set. The Lantern can reach Tessaly. Mara will send her message tonight.', when: (f) => f.lantern2 },
     ],

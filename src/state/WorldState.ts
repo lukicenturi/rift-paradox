@@ -81,6 +81,8 @@ export interface Facts {
   cellReturned: boolean;
   /** The player read the assignment paper in the lander. */
   readBrief: boolean;
+  /** Mara asked for help with the air machine (only after the player saw the blocked workshop door in 2914). */
+  fanAsked: boolean;
   sawEmptyChair: boolean;
   remainsTalk: boolean;
   // How the tracker works: the pieces the player found.
@@ -164,6 +166,7 @@ export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
   askedArray: false,
   cellReturned: false,
   readBrief: false,
+  fanAsked: false,
   sawEmptyChair: false,
   remainsTalk: false,
   readSeamBrief: false,

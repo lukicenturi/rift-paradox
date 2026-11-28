@@ -119,28 +119,28 @@ export const MARA_CONVERSATIONS: Conversation[] = [
       },
       { who: 'mara', text: 'That garden is from Dad. He sent the seeds from Tessaly, before he died.', emo: 'sad', pose: 'idle' },
       { who: 'mara', text: 'If the air stops, the garden dies. It is the last thing he gave me.', emo: 'sad', pose: 'arms' },
-      { who: 'mara', text: 'The rotor is jammed. When it is jammed, the motor stalls and the breaker trips at once.', emo: 'neutral', pose: 'gesture' },
-      { who: 'mara', text: 'So I hold the rotor free with this bar, and somebody pulls the breaker at the same moment. It is a job for two people.', emo: 'neutral', pose: 'work' },
+      { who: 'mara', text: 'The rotor is jammed. To start it, somebody holds the rotor free, and somebody pulls the breaker at the same moment. A job for two people.', emo: 'neutral', pose: 'work' },
       { who: 'mara', text: 'I called Dosh an hour ago. He is in the hangar with his ship. He is in love with his ship.', emo: 'frown', pose: 'arms' },
-      { who: 'mara', text: 'So. You can help. The red handle on the east wall. When I shout "now", pull it. Not before.', emo: 'neutral', pose: 'point' },
-      { set: { metMara: true } },
-    ],
-  },
-  {
-    id: 'meet-late',
-    when: (f) => !f.metMara && f.recyclerFixed,
-    steps: [
-      { who: 'mara', text: 'So you pulled my breaker. At the right moment, too. I was shouting for Dosh.', emo: 'raise', pose: 'hips' },
-      { who: 'mara', text: 'It is a job for two people. Dosh never comes. You came. I wanted to be angry, but it worked.', emo: 'smirk', pose: 'hips' },
-      { who: 'mara', text: 'You saved my garden. Dad sent the seeds from Tessaly. It is the last thing he gave me.', emo: 'sad', pose: 'idle' },
-      { who: 'mara', text: 'I am Mara Venn, the engineer. You knew the right breaker. There are forty.', emo: 'neutral', pose: 'arms' },
+      { who: 'mara', text: 'Not today. Today I have a bigger problem. And you look like somebody who can help.', emo: 'smirk', pose: 'hips' },
       { set: { metMara: true } },
       ...KEY_HANDOVER,
     ],
   },
   {
-    id: 'after-recycler',
-    when: (f) => f.metMara && f.recyclerFixed && !f.hasTorqueKey,
+    // Only after the player saw the blocked workshop door in 2914 (so that the change can be seen).
+    id: 'fan-ask',
+    when: (f) => f.hasTorqueKey && f.seenFallenDome && !f.fanAsked && !f.recyclerFixed,
+    steps: [
+      { who: 'mara', text: 'Can you help me now? The garden looks bad today. The leaves are brown at the edges.', emo: 'sad', pose: 'arms', cue: 'sad' },
+      { who: 'mara', text: 'The air machine. I tried alone again. I cannot hold the rotor and pull the breaker at the same time.', emo: 'frown', pose: 'gesture' },
+      { who: 'mara', text: 'I hold the rotor with the bar. You pull the red handle on the east wall when I shout "now". Not before.', emo: 'neutral', pose: 'point' },
+      { who: 'mara', text: 'Meet me at the air machine, in the main hall.', emo: 'neutral', pose: 'point' },
+      { set: { fanAsked: true } },
+    ],
+  },
+  {
+    id: 'after-fan',
+    when: (f) => f.recyclerFixed,
     steps: [
       { who: 'mara', text: 'Thank you. That machine needs four hands, and this station gives me two.', emo: 'smirk', pose: 'hips' },
       { who: 'mara', text: 'But how did you know which breaker? There are forty. You did not even look.', emo: 'raise', pose: 'arms' },
@@ -153,7 +153,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
           },
         ],
       },
-      ...KEY_HANDOVER,
+      { who: 'mara', text: "Dad's tree will live now. One day it will be big enough to hold up the roof. Ha.", emo: 'smile', pose: 'idle' },
     ],
   },
   {
@@ -231,7 +231,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
         ],
       },
       { who: 'mara', text: "Now ring 3. Tessaly's address is on the comms desk in the hangar. Go and read it.", emo: 'neutral', pose: 'point' },
-      { who: 'mara', text: "Ring 2 is harder. The Seam's symbol. We measured it for five years and got only noise.", emo: 'sad', pose: 'arms', cue: 'sad' },
+      { who: 'mara', text: "Ring 2 is harder. The Seam's symbol. My survey machine, there on the wall, measured it for five years. Only noise.", emo: 'sad', pose: 'arms', cue: 'sad' },
       { who: 'mara', text: 'Somebody would need to measure for a very long time. Hundreds of years. ...Why are you smiling?', emo: 'raise', pose: 'arms' },
       { set: { letterTalk: true } },
     ],
@@ -357,7 +357,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
   {
     id: 'idle-breaker',
     repeat: true,
-    when: (f) => f.metMara && !f.recyclerFixed,
+    when: (f) => f.fanAsked && !f.recyclerFixed,
     steps: [{ who: 'mara', text: 'The red handle on the east wall. Wait for my "now", then pull. I cannot hold the rotor and be over there.', emo: 'frown', pose: 'work' }],
   },
   {
@@ -398,7 +398,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     steps: [
       {
         who: 'mara',
-        text: "Ring 3: Tessaly's address, from the comms desk in the hangar. Ring 2: the Seam's symbol. Somebody would need hundreds of years of data.",
+        text: "Ring 3: Tessaly's address, from the comms desk in the hangar. Ring 2: the Seam's symbol. My survey machine would need hundreds of years.",
         emo: 'neutral',
         pose: 'gesture',
       },

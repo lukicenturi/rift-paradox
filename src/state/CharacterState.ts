@@ -27,7 +27,9 @@ export function maraState(c: WorldContext): MaraState {
     return { form: c.d.maraSurvived ? 'hologram' : 'absent', spot: 'lantern', mood: 'warm' };
   }
   const f = c.facts;
-  const spot: MaraSpot = !f.recyclerFixed ? 'recycler' : c.d.coolingRerouted ? 'lantern' : 'bench';
+  // At the air machine when you first meet her, and again when she asks for help with it.
+  const atFan = !f.metMara || (f.fanAsked && !f.recyclerFixed);
+  const spot: MaraSpot = atFan ? 'recycler' : c.d.coolingRerouted ? 'lantern' : 'bench';
   let mood: MaraMood = 'busy';
   if (f.hasTorqueKey) mood = 'curious';
   if (f.lantern1) mood = 'warm';

@@ -409,15 +409,30 @@ export function commsDesk(c: WorldContext): Readable {
   };
 }
 
+/** The shield archive (control room, 2914): it keeps the shield data, but the Seam's symbol is found elsewhere. */
 export function archiveRecord(): Readable {
   return {
-    title: 'Shield archive · the Seam',
+    title: 'Shield archive',
     blocks: [
       { kind: 'meter', label: 'Shield data recorded', value: 1, text: '2609-2914', tone: 'good' },
+      { kind: 'text', text: "The archive only keeps the shield's numbers. The Seam itself was measured by another machine." },
+      rows({ label: 'Seam analysis', value: 'SEE SEAM-7 SURVEY', tone: 'warn', note: 'The survey machine on the wall of the workshop.' }),
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+/** Mara's survey machine in the workshop, 300 years later: it never stopped measuring, and it found the symbol. */
+export function surveyRecord(): Readable {
+  return {
+    title: 'SEAM-7 survey · 300 years',
+    blocks: [
+      { kind: 'meter', label: 'Seam data recorded', value: 1, text: '2609-2914', tone: 'good' },
       { kind: 'text', text: 'Under the noise, the Seam has one steady symbol. It only shows after many years of data.' },
       { kind: 'glyph', label: "The Seam's symbol", glyph: GLYPHS[RESONANCE], note: `Symbol ${RESONANCE + 1} of 6.` },
     ],
-    body: [],
+    body: ['A label on the side, in Mara\'s hand: "Let it run. Maybe one day."', 'It never stopped measuring. Nobody came to read it.'],
     style: 'terminal',
   };
 }

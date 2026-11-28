@@ -88,3 +88,21 @@ describe('dialogue continuity', () => {
     expect(npc).not.toMatch(/2914|3207/);
   });
 });
+
+describe('the air machine comes after the blocked door', () => {
+  it('Mara does not ask for the fan at the first meeting, and gives the key', () => {
+    const facts = f({ pastUnlocked: true, enteredStation: true });
+    const conv = pickConversation(facts, derive(facts), new Set());
+    expect(conv.id).toBe('meet');
+    const { lines } = play(conv.steps, facts);
+    expect(lines.join(' ')).not.toMatch(/red handle/);
+    expect(lines.join(' ')).toMatch(/torque key/);
+  });
+
+  it('she asks only after the player saw the blocked workshop door in 2914', () => {
+    const before = f({ metMara: true, hasTorqueKey: true, askedWork: true });
+    expect(pickConversation(before, derive(before), new Set(['meet'])).id).not.toBe('fan-ask');
+    const after = f({ metMara: true, hasTorqueKey: true, askedWork: true, seenFallenDome: true });
+    expect(pickConversation(after, derive(after), new Set(['meet'])).id).toBe('fan-ask');
+  });
+});
