@@ -15,7 +15,7 @@ import { buildTrackerModel } from './TrackerModel';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** The chair in front of the console (the operator's side), a little to the left of centre. */
-export const CHAIR = { x: -0.8, z: -13.3, yaw: 0.3 };
+export const CHAIR = { x: 3.2, z: -13.3, yaw: 0.3 };
 export const REMAINS_POS = V(CHAIR.x, 1.0, CHAIR.z);
 
 /** Who sits in the chair in this context. */
@@ -152,26 +152,31 @@ export function buildRemains(bc: BuildContext): void {
     const b = labelPlane(lines, 0.16, 0.1, { bg: '#d8ccb0', color: '#3a2c20', font: 60 });
     b.rotation.x = -Math.PI / 2;
     b.rotation.z = 0.3;
-    b.position.set(-0.05, deskY, -14.1);
+    b.position.set(3.95, deskY, -14.1);
     return b;
   };
   const maraDesk = new THREE.Group();
   maraDesk.add(badge(['M. VENN', 'ENGINEER']));
-  const mug = mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 12), mat(0xc8b090, { roughness: 0.8 }), -1.5, deskY + 0.05, -14.6, maraDesk);
-  mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 10, Math.PI * 1.4), mat(0xc8b090), -1.45, deskY + 0.05, -14.6, maraDesk).rotation.y = Math.PI / 2;
+  const mug = mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 12), mat(0xc8b090, { roughness: 0.8 }), 2.5, deskY + 0.05, -14.6, maraDesk);
+  mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 10, Math.PI * 1.4), mat(0xc8b090), 2.55, deskY + 0.05, -14.6, maraDesk).rotation.y = Math.PI / 2;
   void mug;
   const doshDesk = new THREE.Group();
   doshDesk.add(badge(['D. OKAFOR', 'MECHANIC']));
   // Your desk: the dead tracker, its screen black, and the office badge.
   const youDesk = new THREE.Group();
   // The same tracker, lying on its back: the screen is black, the antenna tip is dark.
-  const tracker = group(youDesk, -0.35, deskY + 0.02, -14.05);
+  const tracker = group(youDesk, 3.65, deskY + 0.02, -14.05);
   tracker.rotation.y = -0.4;
   const dead = buildTrackerModel(mat(0x07080a, { roughness: 0.2 }), mat(0x3a2a24)).group;
   dead.rotation.x = -Math.PI / 2;
   tracker.add(dead);
+  // The bubble helmet, set down on the desk: the glass is dusty, the neck ring is dull.
+  const helmet = group(youDesk, 2.75, deskY, -14.35);
+  mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 24).rotateX(Math.PI / 2), mat(0x8a8e94, { metalness: 0.5, roughness: 0.6 }), 0, 0.03, 0, helmet);
+  const dusty = new THREE.MeshStandardMaterial({ color: 0xc8c0b0, roughness: 0.6, transparent: true, opacity: 0.35, depthWrite: false });
+  mesh(new THREE.SphereGeometry(0.25, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), dusty, 0, 0.06, 0, helmet).renderOrder = 2;
   const b = badge(['CONTINUITY OFFICE', 'ASSIGNMENT 7']);
-  b.position.x = 0.15;
+  b.position.x = 4.15;
   youDesk.add(b);
   bc.scene.add(maraDesk, doshDesk, youDesk);
   P.animators.push((_dt, _t, ctxOf, t) => {

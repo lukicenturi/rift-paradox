@@ -145,7 +145,7 @@ export class Game {
     // The crew, in the past only.
     const past = (c: WorldContext) => c.timeline === 'past';
     this.dosh = new CrewMember(this.scene, DOSH_STYLE, HANGAR_ANCHORS.dosh.x, HANGAR_ANCHORS.dosh.z, Math.PI / 2, 'work', past);
-    this.rourke = new CrewMember(this.scene, ROURKE_STYLE, -4.2, -13.0, 0.5, 'arms', past);
+    this.rourke = new CrewMember(this.scene, ROURKE_STYLE, -0.2, -13.0, 0.5, 'arms', past);
     this.col.add(this.dosh.collider);
     this.col.add(this.rourke.collider);
     this.player = new Player(this.camera);

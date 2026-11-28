@@ -640,27 +640,28 @@ export class AudioSystem {
    * The emergency hatch: three explosive bolts, a big rush of air as the pressure goes,
    * the heavy hatch swings out and slams into the ground, then debris rattles down.
    */
+  /** Played loud on purpose: the hatch is the first big moment of the game. */
   hatch(): void {
     if (!this.ac || this.muted) return;
     // The bolts: three sharp cracks.
     for (let i = 0; i < 3; i++) {
       const at = i * 0.11;
-      this.burst(2600, 0.35, 0.05, 'bandpass', 1);
-      setTimeout(() => this.burst(1800 + i * 500, 0.32, 0.06, 'bandpass'), at * 1000);
-      this.metal(900 + i * 260, 0.16, 0.35, at);
-      this.toneSweep('sine', 140, 45, 0.3, 0.25, at, 400);
+      this.burst(2600, 0.7, 0.05, 'bandpass', 1);
+      setTimeout(() => this.burst(1800 + i * 500, 0.64, 0.06, 'bandpass'), at * 1000);
+      this.metal(900 + i * 260, 0.32, 0.35, at);
+      this.toneSweep('sine', 140, 45, 0.6, 0.25, at, 400);
     }
     // The pressure goes: a long, loud rush of air, high to low.
-    this.noiseSweep(6000, 500, 0.4, 1.6, 0.3, 'lowpass', 0.7);
-    this.noiseSweep(3500, 900, 0.22, 1.2, 0.32, 'bandpass', 0.8);
+    this.noiseSweep(6000, 500, 0.8, 1.6, 0.3, 'lowpass', 0.7);
+    this.noiseSweep(3500, 900, 0.44, 1.2, 0.32, 'bandpass', 0.8);
     // The hinge groans as the heavy hatch swings out.
     this.creak();
-    this.toneSweep('sawtooth', 190, 70, 0.1, 0.9, 0.45, 700);
+    this.toneSweep('sawtooth', 190, 70, 0.2, 0.9, 0.45, 700);
     // It hits the ground: a deep slam and a low rumble.
-    this.thud(1, 1.3);
-    this.toneSweep('sine', 90, 30, 0.45, 0.9, 1.3, 300);
-    this.noiseSweep(400, 80, 0.3, 1.1, 1.32, 'lowpass', 0.7);
-    this.metal(420, 0.2, 1.2, 1.3);
+    this.thud(1.8, 1.3);
+    this.toneSweep('sine', 90, 30, 0.9, 0.9, 1.3, 300);
+    this.noiseSweep(400, 80, 0.6, 1.1, 1.32, 'lowpass', 0.7);
+    this.metal(420, 0.4, 1.2, 1.3);
     // Dust and small parts rattle down.
     for (let i = 0; i < 9; i++) this.metal(1600 + Math.random() * 2200, 0.04, 0.12, 1.45 + i * 0.09 + Math.random() * 0.08);
   }

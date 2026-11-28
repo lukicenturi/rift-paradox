@@ -113,8 +113,9 @@ export const LOG_CARDS: LogCard[] = [
     y: 60,
     facts: [
       { id: 'm0', text: 'I saw it: under the control room, behind the beacon, a tear of light in the rock. In 2614, three rings of the shield hold it.', when: (f) => f.sawSeam },
-      { id: 'm1', text: 'The Rift: a tear in space, under the station. A signal goes in here and comes out very far away.', when: (f) => f.askedWork || f.metRourke || f.readAnalysis },
-      { id: 'm2', text: 'Energy makes the Rift grow. A shield in the control room keeps it small. Somebody must sit at the shield every night.', when: (f) => f.askedWork || f.metRourke },
+      { id: 'm1', text: 'The Rift: a tear in space, under the station. A signal goes in here and comes out very far away.', when: (f) => f.askedWork || f.metRourke || f.readAnalysis || f.readRiftPoster },
+      { id: 'm2', text: 'Energy makes the Rift grow. A shield in the control room keeps it small. Somebody must sit at the shield every night.', when: (f) => f.askedWork || f.metRourke || f.readRiftPoster },
+      { id: 'm2b', text: 'The poster in the control room: if the Rift opens, it does not stop. It grows until it reaches other worlds.', when: (f) => f.readRiftPoster },
       { id: 'm3', text: "Mara's message gives the Rift a lot of energy. The Rift opens and grows. It reaches 3 worlds.", when: (f) => f.readAnalysis },
       { id: 'm4', text: 'In the first history, Mara stayed at the shield until the station fell. The fall closed the Rift forever.', when: (f) => f.readAnalysis },
     ],

@@ -89,6 +89,8 @@ export interface Facts {
   heardBeacon: boolean;
   /** The player made the link: the generator burned out in 2614, and that is why the control room is dark. */
   thoughtGenerator: boolean;
+  /** The player read the Rift safety poster in the control room. */
+  readRiftPoster: boolean;
   sawEmptyChair: boolean;
   remainsTalk: boolean;
   // How the tracker works: the pieces the player found.
@@ -176,6 +178,7 @@ export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
   knowBeacon: false,
   heardBeacon: false,
   thoughtGenerator: false,
+  readRiftPoster: false,
   sawEmptyChair: false,
   remainsTalk: false,
   readSeamBrief: false,

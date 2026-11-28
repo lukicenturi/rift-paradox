@@ -22,8 +22,8 @@ export const ROOMS = {
   gen: { minX: -22, maxX: -10, minZ: 2, maxZ: 14 },
   pump: { minX: 10, maxX: 22, minZ: 2, maxZ: 14 },
   workshop: { minX: -14, maxX: -3, minZ: -10, maxZ: -2 },
-  corridor: { minX: -2, maxX: 2, minZ: -10, maxZ: -2 },
-  control: { minX: -7, maxX: 7, minZ: -22, maxZ: -10 },
+  corridor: { minX: 2, maxX: 6, minZ: -10, maxZ: -2 },
+  control: { minX: -3, maxX: 11, minZ: -22, maxZ: -10 },
   tunnel: { minX: -2, maxX: 2, minZ: 18, maxZ: 26 },
   hangar: { minX: 12, maxX: 28, minZ: -22, maxZ: -6 },
 } satisfies Record<string, Rect>;
@@ -175,7 +175,7 @@ export function wall(
 
 /** A floor (and optionally a ceiling) for a rect room. */
 /** The hole in the control room floor: the viewing pit over the Seam. */
-export const SEAM_PIT: Rect = { minX: -1.8, maxX: 1.8, minZ: -21.6, maxZ: -19.6 };
+export const SEAM_PIT: Rect = { minX: 2.2, maxX: 5.8, minZ: -21.6, maxZ: -19.6 };
 
 export function floorAndCeiling(bc: BuildContext, r: Rect, height: number, ceiling = true, hole?: Rect): void {
   const m = materials();
@@ -239,7 +239,8 @@ export function buildHall(bc: BuildContext): void {
   wall(bc, 7, 18, 10, 15, { height: H });
   wall(bc, 10, 15, 10, 1, { height: H, gaps: [{ from: 5, to: 9 }] });
   wall(bc, 10, 1, 7, -2, { height: H });
-  wall(bc, 7, -2, -7, -2, { height: H, gaps: [{ from: 5, to: 9 }, { from: 11, to: 13.2 }] });
+  // The corridor door (x 2 to 6, to the control room) and the workshop door (x -4 to -6.2).
+  wall(bc, 7, -2, -7, -2, { height: H, gaps: [{ from: 1, to: 5 }, { from: 11, to: 13.2 }] });
   wall(bc, -7, -2, -10, 1, { height: H });
   wall(bc, -10, 1, -10, 15, { height: H, gaps: [{ from: 5, to: 9 }] });
   wall(bc, -10, 15, -7, 18, { height: H });
@@ -358,21 +359,21 @@ export function buildRooms(bc: BuildContext): void {
   wall(bc, 10, 14, 22, 14);
   floorAndCeiling(bc, R.pump, ROOM_HEIGHT);
   // Workshop (north-west).
-  // The north wall of the workshop from x = -7 to -3 is the south wall of the control room.
-  wall(bc, -14, -10, -7, -10);
+  // The workshop (west) and the control room (east) touch at x = -3.
+  wall(bc, -14, -10, -3, -10);
   wall(bc, -14, -10, -14, -2);
   wall(bc, -14, -2, -7, -2);
   wall(bc, -3, -10, -3, -2);
   floorAndCeiling(bc, R.workshop, ROOM_HEIGHT);
   // Corridor to the control room.
-  wall(bc, -2, -2, -2, -10, { ribs: false });
   wall(bc, 2, -2, 2, -10, { ribs: false });
+  wall(bc, 6, -2, 6, -10, { ribs: false });
   floorAndCeiling(bc, R.corridor, ROOM_HEIGHT);
   // Control room (north). The door gap is closed by a door prop.
-  wall(bc, -7, -10, 7, -10, { gaps: [{ from: 5.5, to: 8.5 }] });
-  wall(bc, -7, -22, 7, -22);
-  wall(bc, -7, -22, -7, -10);
-  wall(bc, 7, -22, 7, -10);
+  wall(bc, -3, -10, 11, -10, { gaps: [{ from: 5.5, to: 8.5 }] });
+  wall(bc, -3, -22, 11, -22);
+  wall(bc, -3, -22, -3, -10);
+  wall(bc, 11, -22, 11, -10);
   floorAndCeiling(bc, R.control, ROOM_HEIGHT, true, SEAM_PIT);
   // Entrance tunnel (south). Its roof is a prop (it collapsed in the present).
   wall(bc, -2, 18, -2, 26, { ribs: false, height: 3.6 });

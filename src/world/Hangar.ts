@@ -116,8 +116,8 @@ export function buildHangar(bc: BuildContext, emitters: Emitter[]): void {
   P.prop('governor-bench', { gov: govBench }, (c) => (c.timeline === 'past' && !c.facts.hasGovernor ? 'gov' : ''), HANGAR_ANCHORS.governor.clone());
   // The governor at the containment console (past, when installed). It stays there in the present.
   const govConsole = gov(true);
-  govConsole.position.set(1.0, 1.11, -14.0);
-  P.prop('governor-console', { gov: govConsole }, (c) => (c.d.governorActive && c.timeline !== 'future' ? 'gov' : ''), V(1, 1.2, -14));
+  govConsole.position.set(5.0, 1.11, -14.0);
+  P.prop('governor-console', { gov: govConsole }, (c) => (c.d.governorActive && c.timeline !== 'future' ? 'gov' : ''), V(5, 1.2, -14));
 
   // In the present, when Dosh stayed: his wrench and a note on the bench.
   const left = new THREE.Group();

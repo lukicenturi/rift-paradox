@@ -15,6 +15,7 @@ import { rbox, mesh, group, labelPlane, pipeBetween, rockGeo, wobble } from './G
 import { dressRoom, DressingKind, particleField, trackField, fieldMaterials, rng, Rect } from './Dressing';
 import { Screen, drawReadout } from './Screen';
 import { makeMaraTree } from './MaraTree';
+import { buildRiftPoster } from './RiftPoster';
 import { coolingReadings, PRESSURE_LIMIT, TEMP_LIMIT } from '../dialogue/readables';
 import { buildSigns, buildMapBoard } from './Signs';
 import { buildHangar, HANGAR_HEIGHT } from './Hangar';
@@ -53,16 +54,16 @@ export const ANCHORS = {
   lantern: V(-6.2, 1.4, -8.6),
   locker: V(-13.6, 1.4, -3.6),
   survey: V(-3.25, 1.6, -8.6),
-  controlDoor: V(0, 1.5, -9.75),
-  maraNote: V(1.05, 1.35, -9.62),
-  console: V(0, 1.2, -14.2),
+  controlDoor: V(4, 1.5, -9.75),
+  maraNote: V(5.05, 1.35, -9.62),
+  console: V(4, 1.2, -14.2),
   /** The generator's control stand (start/stop lever) and the shield's backup switch. */
   genLever: V(-12.9, 1.25, 10.8),
-  backupSwitch: V(-1.15, 1.2, -13.98),
-  beacon: V(0, 2.4, -18),
+  backupSwitch: V(2.85, 1.2, -13.98),
+  beacon: V(4, 2.4, -18),
   memorial: V(8, 0.9, 30.2),
   doshMemorial: V(11.2, 0.9, 30.6),
-  archive: V(4.6, 1.3, -14.3),
+  archive: V(8.6, 1.3, -14.3),
   ring2: V(-6.65, 1.75, -8.15),
   ring3: V(-5.75, 1.75, -8.15),
   lanternScreen: V(-7.4, 1.5, -8.0),
@@ -116,6 +117,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   buildRemains(bc);
   buildSeamPit(bc);
   buildAnchor(bc);
+  buildRiftPoster(bc);
 
   // ---------- Room dressing for each look ----------
   let seed = 1;
@@ -892,14 +894,14 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   props.prop('projector', { projector }, (c) => (c.timeline === 'future' && c.d.maraSurvived ? 'projector' : ''), ANCHORS.lantern.clone());
 
   // ---------- Control room door ----------
-  const door = group(scene, 0, 0, -10);
+  const door = group(scene, 4, 0, -10);
   const doorMat = mat(PALETTE.orange);
   const leftLeaf = mesh(rbox(1.5, 2.7, 0.2, 0.05), doorMat, -0.75, 1.35, 0, door);
   const rightLeaf = mesh(rbox(1.5, 2.7, 0.2, 0.05), doorMat, 0.75, 1.35, 0, door);
   for (const leaf of [leftLeaf, rightLeaf]) mesh(new THREE.BoxGeometry(1.4, 0.12, 0.22), mat(PALETTE.navy), 0, 0.3, 0, leaf);
   const window_ = mesh(new THREE.CircleGeometry(0.25, 16), glow(0xb090ff, 1.5), 0.55, 1.9, 0.11, leftLeaf);
   window_.rotation.y = 0;
-  const doorPanel = group(scene, 1.75, 1.5, -9.2);
+  const doorPanel = group(scene, 5.75, 1.5, -9.2);
   mesh(rbox(0.1, 0.5, 0.35, 0.03), m.hullDark, 0, 0, 0, doorPanel);
   const doorLamp = mesh(new THREE.SphereGeometry(0.06, 8, 6), glow(0xff4030, 2), -0.07, 0.1, 0, doorPanel);
   const doorLampAmber = glow(0xffa030, 2);
@@ -907,7 +909,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   const doorLampRed = glow(0xff4030, 2);
   const doorOpenFor = (c: WorldContext) =>
     c.timeline === 'past' ? true : c.timeline === 'present' ? c.d.controlDoorOpenPresent : c.d.controlDoorOpenFuture;
-  col.box(0, -10, 3.2, 0.5, (c) => !doorOpenFor(c));
+  col.box(4, -10, 3.2, 0.5, (c) => !doorOpenFor(c));
   let doorK = 0;
   props.animators.push((dt, time, ctxOf, t) => {
     const c = ctxOf(t);
@@ -918,7 +920,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     doorLamp.material = open ? doorLampGreen : c.timeline === 'present' && c.d.flooded ? doorLampAmber : doorLampRed;
     (window_.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.8 + Math.max(0, Math.sin(time * 2.2)) * 1.5;
   });
-  emitters.push({ pos: V(1.7, 1.5, -9.2), kind: 'sparks', rate: 3, active: (c) => c.timeline === 'present' && c.d.flooded });
+  emitters.push({ pos: V(5.7, 1.5, -9.2), kind: 'sparks', rate: 3, active: (c) => c.timeline === 'present' && c.d.flooded });
 
   // Mara's note on the door (future, after she survived).
   const note = labelPlane(['For the stranger', 'who keeps showing up.', 'M.'], 0.36, 0.26, { bg: '#f2e6c8', color: '#5a3a26', font: 30 });
@@ -926,7 +928,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   props.prop('mara-note', { note }, (c) => (c.timeline === 'future' && c.d.seamOpen ? 'note' : ''), ANCHORS.maraNote.clone());
 
   // ---------- Control room: containment console, beacon and the Seam ----------
-  const desk = group(scene, 0, 0, -14.4);
+  const desk = group(scene, 4, 0, -14.4);
   desk.rotation.y = Math.PI; // The screen faces the door; the operator sits on the door side.
   mesh(rbox(3.2, 1.0, 0.8, 0.1), m.hullDark, 0, 0.5, 0, desk);
   mesh(rbox(3.3, 0.12, 1.0, 0.05), m.trim, 0, 1.05, 0, desk);
@@ -936,7 +938,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   consoleScreen.mesh.rotation.set(0.35, Math.PI, 0);
   desk.add(consoleScreen.mesh);
   mesh(rbox(1.75, 0.85, 0.08, 0.03), m.trim, 0, 1.55, -0.25, desk).rotation.x = 0.35;
-  col.box(0, -14.4, 3.3, 0.9);
+  col.box(4, -14.4, 3.3, 0.9);
 
   // The shield's backup panel on the desk: a switch and two lamps (MAIN green, BACKUP amber).
   const bk = group(scene, ANCHORS.backupSwitch.x, 1.11, ANCHORS.backupSwitch.z);
@@ -977,16 +979,17 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     else archiveScreen.set({ lines: [], color: '#000', bg: '#080a0c' });
   });
 
-  const beacon = group(scene, 0, 0, -18);
+  const beacon = group(scene, 4, 0, -18);
   mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.5, 14), m.hullDark, 0, 0.25, 0, beacon);
   mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.8, 8), m.metal, 0, 1.3, 0, beacon);
   const orbMat = mat(0xc8b0ff, { emissive: 0x9a70ff, emissiveIntensity: 2, roughness: 0.2 });
   const orb = mesh(new THREE.IcosahedronGeometry(0.32, 2), orbMat, 0, ANCHORS.beacon.y, 0, beacon);
   for (let i = 0; i < 2; i++) mesh(new THREE.TorusGeometry(0.55 + i * 0.12, 0.03, 6, 24), m.pipeOrange, 0, ANCHORS.beacon.y, 0, beacon).rotation.x = Math.PI / 2 + i * 0.4;
-  col.circle(0, -18, 1.2);
+  col.circle(4, -18, 1.2);
   // The Seam: a glowing crack in the floor around the beacon.
   const crackMat = mat(0x8a60ff, { emissive: 0x8a60ff, emissiveIntensity: 1.5 });
   const crack = new THREE.Group();
+  crack.position.x = 4; // The control room's x (its parts are placed around x = 0).
   {
     const cr = rng(99);
     for (let i = 0; i < 14; i++) {
@@ -996,13 +999,14 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
       // Keep the crack out of the viewing pit.
       const mx = Math.cos(a) * (r0 + len / 2);
       const mz = -18 + Math.sin(a) * (r0 + len / 2);
-      if (mz < -18.9 && Math.abs(mx) < 2.6) continue;
+      if (mz < -18.9 && Math.abs(mx) < 2.6) continue; // (mx is relative to the beacon.)
       const seg = mesh(new THREE.BoxGeometry(0.08 + cr() * 0.08, 0.02, len), crackMat, Math.cos(a) * (r0 + len / 2), 0.02, -18 + Math.sin(a) * (r0 + len / 2), crack);
       seg.rotation.y = -a + Math.PI / 2 + (cr() - 0.5) * 0.4;
     }
   }
   scene.add(crack);
   const seamGrowth = new THREE.Group();
+  seamGrowth.position.x = 4;
   seamGrowth.add(dressRoom('crystal', { minX: -6, maxX: 6, minZ: -21, maxZ: -15 }, 77, ROOM_HEIGHT));
   {
     const cm = mat(0xb090ff, { emissive: 0x8050ff, emissiveIntensity: 1.6, roughness: 0.2, transparent: true, opacity: 0.9 });
@@ -1012,9 +1016,10 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
       c.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
     }
   }
-  props.prop('seam-growth', { growth: seamGrowth }, (c) => (c.timeline === 'future' && c.d.seamOpen ? 'growth' : ''), V(0, 1, -18));
+  props.prop('seam-growth', { growth: seamGrowth }, (c) => (c.timeline === 'future' && c.d.seamOpen ? 'growth' : ''), V(4, 1, -18));
   // Rubble that fills the control room in futures where it collapsed and sealed the Seam.
   const collapsedCtrl = new THREE.Group();
+  collapsedCtrl.position.x = 4;
   {
     const cr = rng(55);
     for (let i = 0; i < 30; i++) {
@@ -1023,7 +1028,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     }
     for (let i = 0; i < 6; i++) mesh(rbox(3, 0.3, 1.2, 0.05), m.hull, -5 + cr() * 10, 0.6 + cr(), -20 + cr() * 8, collapsedCtrl).rotation.set(cr() - 0.5, cr() * 3, cr() - 0.5);
   }
-  props.prop('control-collapse', { rubble: collapsedCtrl }, (c) => (c.timeline === 'future' && !c.d.seamOpen ? 'rubble' : ''), V(0, 1, -16));
+  props.prop('control-collapse', { rubble: collapsedCtrl }, (c) => (c.timeline === 'future' && !c.d.seamOpen ? 'rubble' : ''), V(4, 1, -16));
 
   props.animators.push((_dt, time, ctxOf, t) => {
     const c = ctxOf(t);
@@ -1136,7 +1141,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   // The antenna dish on the control room roof.
   const dish = (kind: 'up' | 'bent' | 'crystal') => {
     const g = new THREE.Group();
-    g.position.set(4, ROOM_HEIGHT + 0.35, -18);
+    g.position.set(8, ROOM_HEIGHT + 0.35, -18);
     mesh(new THREE.CylinderGeometry(0.15, 0.25, 2.2, 8), m.metal, 0, 1.1, 0, g);
     const head = group(g, 0, 2.3, 0);
     const bowl = mesh(new THREE.SphereGeometry(1.6, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.35), tinted(PALETTE.cream, { side: THREE.DoubleSide }), 0, 0, 0, head);
@@ -1156,7 +1161,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     'dish',
     { up: dishUp, bent: dish('bent'), crystal: dish('crystal') },
     (c) => (c.timeline === 'past' ? 'up' : c.timeline === 'future' && c.d.seamOpen ? 'crystal' : 'bent'),
-    V(4, 6, -18),
+    V(8, 6, -18),
   );
   props.animators.push((dt) => {
     (dishUp.userData.head as THREE.Object3D).rotation.y += dt * 0.15;
@@ -1256,7 +1261,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   roomLight(-16, 3.6, 8, 14, 1, 0.15);
   roomLight(16, 3.6, 8, 14, 1, 0.1);
   roomLight(-8.5, 3.4, -6, 13);
-  roomLight(0, 3.4, -16, 13);
+  roomLight(4, 3.4, -16, 13);
   roomLight(0, 3.0, 22, 10, 0.7);
   roomLight(16, 5.1, -11, 16, 0.75);
   roomLight(24, 5.1, -18, 16, 0.6);
@@ -1276,7 +1281,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
           : { color: 0x000000, intensity: 0 },
   });
   const beaconLight = new THREE.PointLight(0xb090ff, 0, 12, 1.6);
-  beaconLight.position.set(0, 2.4, -18);
+  beaconLight.position.set(4, 2.4, -18);
   props.light({
     light: beaconLight,
     get: (c) =>

@@ -12,6 +12,7 @@ import { HANGAR_ANCHORS } from '../world/Hangar';
 import { GLYPHS, RESONANCE } from '../state/glyphs';
 import { LANDER_ANCHORS } from '../world/Lander';
 import { REMAINS_POS, remainsOf } from '../world/Remains';
+import { RIFT_POSTER_POS } from '../world/RiftPoster';
 import { SEAM_PIT_POS, seamLook } from '../world/SeamPit';
 import { ANCHOR_USE, anchorVisible } from '../world/Anchor';
 import { genProc, couplerUpright, BACKUP_SECONDS } from '../state/GeneratorProcedure';
@@ -135,7 +136,19 @@ export function registerInteractables(g: Game): void {
     },
   });
 
-  // ---------- The viewing pit over the Seam (control room) ----------
+  // ---------- The Rift safety poster (control room, east wall) ----------
+  add({
+    id: 'rift-poster',
+    position: RIFT_POSTER_POS,
+    range: 2.6,
+    label: (c) => (c.timeline !== 'future' ? 'Read the poster' : null),
+    use: (c) => {
+      W.set('readRiftPoster', true, c.timeline);
+      g.read(R.riftPoster(c));
+    },
+  });
+
+  // ---------- The viewing pit over the Rift (control room) ----------
   add({
     id: 'seam-pit',
     position: SEAM_PIT_POS,
@@ -199,7 +212,7 @@ export function registerInteractables(g: Game): void {
             'A skeleton in a pale flight suit. A brown radio cap with black ear cups is still on the skull. A tan strap crosses the chest.',
             'You know that suit. You saw it in the dark window of your lander. It is your suit.',
             'One hand rests on the controls of the Keeper. The other hand is open, as if it let go of something.',
-            'On the desk: a tracker like yours, its screen black. Next to it, a badge: CONTINUITY OFFICE · ASSIGNMENT 7.',
+            'On the desk: a tracker like yours, its screen black. Next to it, a badge: CONTINUITY OFFICE · ASSIGNMENT 7, and a round glass helmet, grey with dust.',
             'Next to the chair, the beacon plays its 7 seconds. The voice is yours.',
           ],
           style: 'stone',

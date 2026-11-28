@@ -233,7 +233,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
     effect: 'She left the control room unlocked for you (Future).',
     observeIn: 'future',
     holds: (c) => c.d.controlDoorOpenFuture,
-    area: { x: 0, z: -9, r: 5 },
+    area: { x: 4, z: -9, r: 5 },
   },
   {
     id: 'wrench',
@@ -280,7 +280,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
     effect: 'The chair at the shield console is empty (Present).',
     observeIn: 'present',
     holds: (c) => c.facts.seenMaraRemains && c.d.maraSurvived && !c.d.doshStayed && !c.d.youStayed,
-    area: { x: -0.8, z: -13.3, r: 5.5 },
+    area: { x: 3.2, z: -13.3, r: 5.5 },
   },
   {
     id: 'dosh-chair',
@@ -288,7 +288,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
     effect: 'Dosh sits in the chair at the shield console (Present).',
     observeIn: 'present',
     holds: (c) => c.d.doshStayed,
-    area: { x: -0.8, z: -13.3, r: 5.5 },
+    area: { x: 3.2, z: -13.3, r: 5.5 },
   },
   {
     id: 'you-chair',
@@ -296,7 +296,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
     effect: 'You sit in the chair at the shield console. Your tracker is dark on the desk (Present).',
     observeIn: 'present',
     holds: (c) => c.d.youStayed && c.facts.seenOwnRemains,
-    area: { x: -0.8, z: -13.3, r: 5.5 },
+    area: { x: 3.2, z: -13.3, r: 5.5 },
   },
   {
     id: 'memorial',

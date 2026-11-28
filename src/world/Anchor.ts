@@ -12,7 +12,7 @@ import { mat, glow } from './Materials';
 import { rbox, mesh, group, labelPlane } from './Geo';
 import { anchorFx } from '../state/AnchorFx';
 
-export const ANCHOR_POS = new THREE.Vector3(-3.1, 0, -14.8);
+export const ANCHOR_POS = new THREE.Vector3(0.9, 0, -14.8);
 /** The point the player looks at to use it. */
 export const ANCHOR_USE = ANCHOR_POS.clone().setY(1.3);
 

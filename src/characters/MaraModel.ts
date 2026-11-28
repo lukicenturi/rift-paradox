@@ -49,6 +49,8 @@ export interface CharacterStyle {
   commCap?: number;
   /** A leather strap across the chest, for the tracker (the protagonist). */
   trackerStrap?: boolean;
+  /** A round glass helmet with a metal neck ring (the protagonist). */
+  helmet?: boolean;
   /** Width of the torso (1 = Mara). */
   build?: number;
   /** Total height scale (1 = Mara). */
@@ -97,6 +99,7 @@ export const PLAYER_STYLE: CharacterStyle = {
   hair: 'short',
   commCap: 0x5a3e2c,
   trackerStrap: true,
+  helmet: true,
   build: 1.05,
   height: 1.03,
 };
@@ -306,6 +309,17 @@ export function buildMara(style: CharacterStyle = MARA_STYLE): MaraRig {
     s2.rotation.set(0, Math.PI / 2, -0.6);
     s2.scale.set(1, 1.15, 0.78);
     mesh(rbox(0.04, 0.04, 0.015, 0.006), brass, -0.06, 0.3, 0.13, chest);
+  }
+  if (style.helmet) {
+    // The bubble helmet: a clear glass sphere around the head, on a metal ring at the neck.
+    const glass = new THREE.MeshStandardMaterial({ color: 0xd8ecff, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.16, depthWrite: false });
+    const bubble = mesh(new THREE.SphereGeometry(0.27, 24, 18), glass, 0, 0.14, 0.01, head);
+    bubble.renderOrder = 2;
+    // A soft highlight on the glass, so it reads as glass in the reflection.
+    const shine = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false });
+    mesh(new THREE.SphereGeometry(0.05, 8, 6).scale(1, 1.8, 0.3), shine, 0.12, 0.26, 0.21, head).renderOrder = 3;
+    const ringMat = mat(0xb8bcc4, { metalness: 0.6, roughness: 0.35, flat: false });
+    mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 28).rotateX(Math.PI / 2), ringMat, 0, -0.08, 0.0, head);
   }
   if (style.goggles) {
     // Goggles pushed up on the forehead.

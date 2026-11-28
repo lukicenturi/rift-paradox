@@ -459,6 +459,22 @@ export function governorNote(): Readable {
 
 // ---------- The lander and the tracker ----------
 
+/** The safety poster in the control room: what the Rift is, and why it is dangerous. */
+export function riftPoster(c: WorldContext): Readable {
+  return {
+    title: 'RIFT-7 · Know the Rift',
+    body: [
+      ...(c.timeline === 'present' ? ['The poster is yellow and stained. One corner is gone. You can still read it.'] : []),
+      'WHAT IT IS: Under this room there is a rift: a tear in space. A signal that goes in here comes out very far away. Some signals come out in another time.',
+      'WHY THE STATION IS HERE: Through the Rift, a message reaches another world in minutes, not in years.',
+      'WHY IT IS DANGEROUS: Energy makes the Rift grow. A big transmitter or a power spike can open it wide. If it opens, it does not stop. It grows until it reaches other worlds, and everything in its way.',
+      'THE SHIELD: The shield in this room keeps the Rift small. It cannot run alone. Somebody must sit at the console every night.',
+      'At the bottom, in big letters: "READ IT. THEN READ IT AGAIN."',
+    ],
+    style: 'paper',
+  };
+}
+
 /** The paper clipped to the lander wall: why the player is here at all. */
 export function missionBrief(): Readable {
   return {
