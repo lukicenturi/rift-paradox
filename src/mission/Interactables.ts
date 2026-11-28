@@ -339,7 +339,7 @@ export function registerInteractables(g: Game): void {
           title: c.d.gardenAlive ? 'The tree' : 'The planter',
           body: c.d.gardenAlive
             ? [
-                'A huge tree, right beside the workshop door. It grew up through the broken dome. One thick, low branch pushes up under the fallen piece of dome.',
+                'A huge tree in the middle of the hall. It grew up through the broken dome. Its thick roots grew into the fallen rocks, and they hold the rocks back from the two doors.',
                 'The brass plate is green with age: "M. VENN · TREE. A seed from Tessaly."',
               ]
             : ['A dead tree in dry soil. Nobody kept the air clean for it.', 'The brass plate is green with age: "M. VENN · TREE. A seed from Tessaly."'],
@@ -350,19 +350,19 @@ export function registerInteractables(g: Game): void {
   });
   add({
     id: 'fallen-dome',
-    position: new THREE.Vector3(-5.1, 1.3, -0.4),
-    range: 3.4,
+    position: new THREE.Vector3(-1.0, 1.3, -0.3),
+    range: 4.2,
     label: (c) => (c.timeline !== 'present' ? null : c.d.treeHoldsDome ? 'Look up' : 'Look at the fallen dome'),
     use: (c) => {
       W.set('seenFallenDome', true, 'present');
       if (c.d.treeHoldsDome)
-        return g.toast("A piece of the dome fell on the door. A thick branch of Mara's tree lifts one edge. The gap under it is low: crouch (C) to get through.", '', 7);
+        return g.toast("A piece of the dome fell on this wall. The roots of Mara's tree hold the rocks back from the doors. The gaps are low: crouch (C) to get through.", '', 7);
       g.read({
         title: 'The fallen dome',
         body: [
-          'A big piece of the dome fell here, long ago. It blocks the workshop door.',
+          'A big piece of the dome fell here, long ago. It and its rocks block the control room door and the workshop door.',
           'It is far too heavy to move.',
-          'Above it, there is a hole in the dome. Next to the door, a dead tree stands in a planter.',
+          'Above it, there is a hole in the dome. In front of the wall, a dead tree stands in a planter.',
         ],
         style: 'stone',
       });

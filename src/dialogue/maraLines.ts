@@ -128,7 +128,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     ],
   },
   {
-    // Only after the player saw the blocked workshop door in 2914 (so that the change can be seen).
+    // Only after the player saw the blocked doors in 2914 (so that the change can be seen).
     id: 'fan-ask',
     when: (f) => f.hasTorqueKey && f.seenFallenDome && !f.fanAsked && !f.recyclerFixed,
     steps: [

@@ -1096,21 +1096,21 @@ export class Game {
     if (ctx.timeline === 'present' && inside && ctx.d.flooded) W.set('seenFlood', true);
     if (ctx.timeline === 'present' && inside && ctx.d.burned) W.set('seenFire', true);
     if (this.timeline.active) return;
-    // The fallen dome in front of the workshop door (present): first look, and the tree that holds it.
-    if (ctx.timeline === 'present' && Math.hypot(p.x + 5.1, p.z + 0.4) < 5.5) {
+    // The fallen dome on the north wall of the hall (present): first look, and the tree roots that hold it back.
+    if (ctx.timeline === 'present' && insideStation(p.x, p.z) === 'hall' && p.z < 4 && Math.abs(p.x + 0.1) < 7.5) {
       if (!ctx.d.treeHoldsDome && !W.get('seenFallenDome')) {
         W.set('seenFallenDome', true, 'present');
-        this.ui.bark('You', 'The workshop door is blocked. A piece of the dome fell on it.', 4.5);
+        this.ui.bark('You', 'The control room door and the workshop door are blocked. A big piece of the dome fell on this wall.', 5);
       } else if (ctx.d.treeHoldsDome && !W.get('sawTreeHold')) {
-        // The tree beside the door lifted the fallen piece. There is a gap under it, but a low one.
+        // The roots of the tree hold the rocks back. There is a gap at each door, but a low one.
         const changed = W.get('seenFallenDome');
         W.set('sawTreeHold', true, 'present');
         if (changed) this.audio.chime();
         this.ui.bark(
           'You',
           changed
-            ? 'The tree grew beside the door... and its branch lifted the fallen piece. There is a low gap now. I can crouch through it (C).'
-            : 'A piece of the dome fell on the door. A branch of the tree holds it up. The gap is low: I can crouch through it (C).',
+            ? 'The tree grew... and its roots grew into the rocks. They hold the rocks back. There is a low gap at each door now. I can crouch through (C).'
+            : 'A piece of the dome fell on this wall. The roots of the tree hold the rocks back. The gaps at the doors are low: I can crouch through (C).',
           6,
         );
       }

@@ -92,7 +92,7 @@ export class LogCamera {
 
 /** Before and after photos for each cause and effect. The cause photo is taken in the cause's time. */
 const S = (time: Timeline, from: [number, number, number], to: [number, number, number], fov?: number): Shot => ({ time, from, to, fov });
-const RECYCLER = S('past', [-5.6, 1.8, 2.0], [-9.2, 1.3, 2.4]);
+const RECYCLER = S('past', [0.2, 1.8, 6.6], [3.0, 1.3, 3.4]);
 const COUPLER = S('past', [-12, 1.9, 9.8], [-14.75, 1.5, 8]);
 const GEN_ROOM_PAST = S('past', [-12, 2, 4.4], [-17, 1.4, 8]);
 const GEN_ROOM_NOW = S('present', [-12, 2, 4.4], [-17, 1.4, 8]);
@@ -112,8 +112,8 @@ const OUTSIDE_FUTURE = S('future', [7, 3.2, 38], [0, 3.5, 12]);
 const SEAM_FUTURE = S('future', [8, 2.6, -13], [4, 0.5, -20.6]);
 
 export const LINK_SHOTS: Record<string, { cause: Shot; effect: Shot }> = {
-  garden: { cause: RECYCLER, effect: S('present', [-0.5, 1.8, 7.5], [-6.6, 3.4, 2.6]) },
-  'tree-dome': { cause: RECYCLER, effect: S('present', [-5.1, 1.65, 2.6], [-5.1, 1.3, -2], 70) },
+  garden: { cause: RECYCLER, effect: S('present', [-0.8, 1.8, 11.5], [-0.8, 3.4, 3.4]) },
+  'tree-dome': { cause: RECYCLER, effect: S('present', [5.4, 1.6, 4.6], [2.6, 0.8, -1.2], 72) },
   generator: { cause: COUPLER, effect: GEN_ROOM_NOW },
   flood: { cause: VALVES, effect: PUMP_NOW },
   fire: { cause: GEN_ROOM_PAST, effect: GEN_ROOM_NOW },

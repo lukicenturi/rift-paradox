@@ -38,7 +38,7 @@ export interface Derived {
   seamOpen: boolean;
   /** The garden tree lives (the recycler kept it alive). */
   gardenAlive: boolean;
-  /** Present: the giant garden tree holds up the fallen piece of dome, so the workshop door is free. A burned tree cannot. */
+  /** Present: the roots of the big tree hold back the fallen dome and rocks, so the workshop and control room doors are free. A burned tree cannot. */
   treeHoldsDome: boolean;
   /** The Lantern rings point at Tessaly through the Seam. */
   lanternTuned: boolean;
@@ -166,15 +166,15 @@ export const CAUSAL_LINKS: CausalLink[] = [
     effect: "Mara's tree survived for 300 years (Present).",
     observeIn: 'present',
     holds: (c) => c.d.gardenAlive,
-    area: { x: 3, z: 12, r: 6 },
+    area: { x: -0.8, z: 7, r: 6 },
   },
   {
     id: 'tree-dome',
     cause: "You fixed Mara's air machine, and her tree lived (Past).",
-    effect: 'The tree grew beside the workshop door. Its branch lifts the fallen dome, so you can crouch through (Present).',
+    effect: 'The tree grew in the middle of the hall. Its roots hold back the fallen rocks, so you can crouch through to the workshop and the control room (Present).',
     observeIn: 'present',
     holds: (c) => c.d.treeHoldsDome && c.facts.seenFallenDome,
-    area: { x: -5.1, z: 0.5, r: 6 },
+    area: { x: -0.5, z: 0.5, r: 7 },
   },
   {
     id: 'generator',

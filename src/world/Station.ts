@@ -37,10 +37,10 @@ export const ANCHORS = {
   collapse: V(0, 1.4, 25.2),
   /** On the short hall wall between the workshop door and the control room door (about 8 m from the fan). */
   breaker: V(-3.0, 1.4, -1.7),
-  /** In front of Mara's air machine, on the west wall of the hall, next to her tree. */
-  recycler: V(-8.6, 1.2, 2.4),
-  /** The garden planter: in the hall corner, next to the workshop door. */
-  planter: V(-5.9, 1, 3.6),
+  /** In front of Mara's air machine, in the middle of the hall, on the east side of her tree. */
+  recycler: V(2.3, 1.2, 3.4),
+  /** The tree's planter: in the middle of the hall, in front of the wall between the workshop and control room doors. */
+  planter: V(-0.8, 1, 3.4),
   generator: V(-17, 1.4, 8),
   coupler: V(-14.75, 1.5, 8),
   genTerminal: V(-13, 1.3, 2.75),
@@ -242,9 +242,10 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   plate.position.set(0, 0.38, 1.36);
   planter.add(plate);
 
-  // ---------- Hall (present): the fallen piece of dome in front of the workshop door ----------
-  // In the present a big piece of the broken dome lies in front of the workshop door. If the garden tree grew
-  // (Mara's recycler ran in 2614), one of its branches grew under the dome and holds that piece up.
+  // ---------- Hall (present): the fallen dome on the north wall ----------
+  // In the present a long piece of the broken dome lies along the north wall of the hall, with a pile of rocks.
+  // It blocks the workshop door and the control room door. If the tree lived (Mara's air machine ran in 2614),
+  // its roots grew into the rocks and hold them back: a low gap stays open at each door.
   const slabMat = tinted(0xd8ccb0, { side: THREE.DoubleSide });
   const makeSlab = () => {
     // A dome panel: a big plate with a bent rib along its top edge and a broken corner.
@@ -255,61 +256,92 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     mesh(rbox(0.9, 0.9, 0.2, 0.04), slabMat, 1.4, -1.0, 0.12, sl).rotation.z = 0.5;
     return sl;
   };
-  const DX = -5.1;
-  const DZ = -0.4;
+  /** The four panels along the wall (x of each center). The doors: workshop x -6.2 to -4, corridor x 2 to 6. */
+  const PANELS = [-5.2, -1.8, 1.6, 5.0];
+  const WORKSHOP_X = -5.1;
+  const CORRIDOR_X = 4;
+  const rock = (r: () => number, x: number, y: number, z: number, size: number, seed: number, into: THREE.Object3D) =>
+    mesh(rockGeo(size, seed), r() < 0.5 ? m.rubble : m.rockDark, x, y, z, into).rotation.set(r() * 3, r() * 3, 0);
+
   const fallenDown = new THREE.Group();
   {
-    // Leaning against the wall, right over the door.
-    const sl = makeSlab();
-    sl.position.set(DX, 1.25, -1.2);
-    sl.rotation.set(-0.32, 0.05, 0.06);
-    fallenDown.add(sl);
+    // All four panels lean against the wall, low, on a long pile of rocks.
+    PANELS.forEach((x, i) => {
+      const sl = makeSlab();
+      sl.position.set(x, 1.25 + (i % 2) * 0.1, -1.2);
+      sl.rotation.set(-0.32, (i % 2 ? -1 : 1) * 0.04, (i - 1.5) * 0.03);
+      fallenDown.add(sl);
+    });
     const rr = rng(77);
-    for (let i = 0; i < 14; i++) {
-      const sz = 0.2 + rr() * 0.5;
-      mesh(rockGeo(sz, i + 40), rr() < 0.5 ? m.rubble : m.rockDark, DX + (rr() - 0.5) * 3.2, sz * 0.3, DZ + 0.4 + (rr() - 0.5) * 1.6, fallenDown).rotation.set(rr() * 3, rr() * 3, 0);
+    for (let i = 0; i < 34; i++) {
+      const sz = 0.2 + rr() * 0.55;
+      rock(rr, -6.6 + rr() * 13.2, sz * 0.3, -1.4 + rr() * 2.0, sz, i + 40, fallenDown);
     }
   }
+
   const fallenHeld = new THREE.Group();
   {
-    // The tree grew next to the door. A thick low branch pushed under the slab and lifted its hall-side edge.
-    // The far edge still rests on the rubble at the door, about 1 m up: you can only crouch under it.
-    const sl = makeSlab();
-    sl.position.set(DX, 1.5, -0.8);
-    sl.rotation.set(1.18, 0.1, 0.06);
-    fallenHeld.add(sl);
+    // The panels over the doors rest higher, on arches of root. The panel between the doors stays low.
+    PANELS.forEach((x, i) => {
+      const overDoor = i !== 1;
+      const sl = makeSlab();
+      sl.position.set(x, overDoor ? 2.3 : 1.25, -1.2);
+      sl.rotation.set(-0.32, (i % 2 ? -1 : 1) * 0.04, (i - 1.5) * 0.03);
+      fallenHeld.add(sl);
+    });
     const rr = rng(78);
-    for (let i = 0; i < 8; i++) {
-      const sz = 0.2 + rr() * 0.4;
-      // The rubble under the far edge, at the sides of the door (the middle is free to crawl through).
-      const side = i % 2 ? 1 : -1;
-      mesh(rockGeo(sz, i + 60), rr() < 0.5 ? m.rubble : m.rockDark, DX + side * (1.25 + rr() * 0.5), sz * 0.35, -1.6 + rr() * 0.6, fallenHeld).rotation.set(rr() * 3, rr() * 3, 0);
+    // The rocks: between the doors, at the outer sides, and on top of the root arches. The doorways stay free.
+    for (let i = 0; i < 16; i++) {
+      const sz = 0.25 + rr() * 0.5;
+      rock(rr, -3.5 + rr() * 5.0, sz * 0.3, -1.5 + rr() * 1.7, sz, i + 60, fallenHeld);
     }
-    // The branch: out of the trunk at hip height, along the wall, and up under the slab's edge.
+    for (const x of [-6.75, 6.7]) for (let i = 0; i < 4; i++) rock(rr, x + (rr() - 0.5) * 0.5, 0.2 + i * 0.25, -1.3 + rr() * 0.8, 0.3 + rr() * 0.2, i + 80, fallenHeld);
+    for (const [cx, half] of [
+      [WORKSHOP_X, 1.1],
+      [CORRIDOR_X, 2.05],
+    ]) {
+      for (let i = 0; i < 5; i++) {
+        const sz = 0.18 + rr() * 0.2;
+        rock(rr, cx + (rr() - 0.5) * half * 1.6, 1.2 + rr() * 0.15, -0.95 + (rr() - 0.5) * 0.3, sz, i + 90, fallenHeld);
+      }
+    }
+    // The roots: out of the planter, along the floor to the wall, then up and over each door as an arch.
     const T = ANCHORS.planter;
-    const pts = [V(T.x + 0.3, 1.1, T.z - 0.4), V(T.x + 0.9, 1.6, T.z - 1.6), V(DX - 0.2, 1.95, 0.9), V(DX + 0.5, 1.98, 0.25)];
-    const curve = new THREE.CatmullRomCurve3(pts);
     const bark = mat(0x6b4a2e, { flat: true });
-    mesh(wobble(new THREE.TubeGeometry(curve, 24, 0.2, 7, false), 0.04, 9), bark, 0, 0, 0, fallenHeld);
-    // A fork that braces the slab from below.
-    const fork = curve.getPoint(0.7);
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([fork, V(DX - 0.8, 1.85, 0.15)]), 6, 0.11, 6, false), bark, 0, 0, 0, fallenHeld);
-    // A few leaves on the branch.
-    const leaf = mat(0xc7652e, { flat: true });
-    for (const [i, t] of [0.3, 0.55, 0.85].entries()) {
-      const p = curve.getPoint(t);
-      mesh(new THREE.IcosahedronGeometry(0.3 + (i % 2) * 0.1, 0), leaf, p.x, p.y + 0.3, p.z + 0.15, fallenHeld);
-    }
+    const root = (pts: THREE.Vector3[], r: number, seed: number) => {
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      mesh(wobble(new THREE.TubeGeometry(curve, 64, r, 7, false), 0.035, seed), bark, 0, 0, 0, fallenHeld);
+    };
+    const arch = (cx: number, half: number, z: number) => [
+      V(cx + half + 0.15, 0.08, z + 0.15),
+      V(cx + half, 0.75, z),
+      V(cx + half * 0.55, 1.08, z - 0.05),
+      V(cx, 1.13, z - 0.08),
+      V(cx - half * 0.55, 1.08, z - 0.05),
+      V(cx - half, 0.75, z),
+      V(cx - half - 0.15, 0.08, z + 0.15),
+    ];
+    // To the workshop door (west).
+    root([V(T.x - 0.5, 0.55, T.z - 1.2), V(T.x - 1.4, 0.12, T.z - 2.4), V(-3.1, 0.1, 0.0), ...arch(WORKSHOP_X, 1.25, -0.75), V(-7.0, 0.1, -0.2)], 0.2, 11);
+    root([V(T.x - 0.3, 0.5, T.z - 1.3), V(-2.4, 0.1, 0.6), ...arch(WORKSHOP_X, 1.32, -0.55).slice(0, 5)], 0.11, 12);
+    // To the control room corridor (east).
+    root([V(T.x + 0.4, 0.55, T.z - 1.2), V(0.6, 0.12, 1.0), V(1.4, 0.1, -0.2), ...arch(CORRIDOR_X, 2.2, -0.75), V(6.9, 0.1, -0.1)], 0.22, 13);
+    root([V(T.x + 0.2, 0.5, T.z - 1.3), V(1.0, 0.1, 0.4), ...arch(CORRIDOR_X, 2.28, -0.55).slice(0, 5)], 0.12, 14);
+    // A root into the pile between the doors.
+    root([V(T.x, 0.5, T.z - 1.35), V(-1.0, 0.15, 0.4), V(-1.2, 0.5, -0.8), V(-1.5, 0.9, -1.4)], 0.14, 15);
   }
   props.prop(
     'fallen-dome',
     { down: fallenDown, held: fallenHeld },
     (c) => (c.timeline !== 'present' ? '' : c.d.treeHoldsDome ? 'held' : 'down'),
-    V(DX, 0.5, DZ),
+    V(-0.1, 0.5, -0.8),
   );
-  col.box(DX, DZ + 0.2, 3.6, 2.0, (c) => c.timeline === 'present' && !c.d.treeHoldsDome);
-  // Held up: the gap under the slab is low. Crouch (C) to get through the door.
-  col.lowBox(DX, -0.85, 2.6, 2.2, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
+  // Without the roots: the whole wall is blocked.
+  col.box(-0.1, -0.7, 13.8, 2.6, (c) => c.timeline === 'present' && !c.d.treeHoldsDome);
+  // With the roots: the pile between the doors stays solid, and the gaps at the doors are low. Crouch (C) to go through.
+  col.box(-1.0, -0.8, 5.0, 2.4, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
+  col.lowBox(WORKSHOP_X, -0.9, 2.6, 2.2, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
+  col.lowBox(CORRIDOR_X, -0.9, 4.4, 2.2, (c) => c.timeline === 'present' && c.d.treeHoldsDome);
 
   // ---------- Hall: the sign and a few fixtures ----------
   buildSigns(bc);
@@ -346,9 +378,9 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   });
 
   // ---------- Hall: the air recycler (Mara's first machine) and its breaker panel ----------
-  // The air machine, the tree and the workshop door are one corner of the hall: Mara's corner.
-  const rec = group(scene, -9.35, 0, 2.4);
-  rec.rotation.y = Math.PI / 2; // The fan faces into the hall (+x).
+  // The air machine stands next to the tree, in the middle of the hall. Its fan blows clean air at the tree.
+  const rec = group(scene, 3.0, 0, 3.4);
+  rec.rotation.y = -Math.PI / 2; // The fan faces the tree (-x).
   mesh(rbox(2.2, 2.3, 1.2, 0.15), mat(PALETTE.dustyTeal), 0, 1.15, 0, rec);
   mesh(rbox(2.3, 0.25, 1.3, 0.08), m.trim, 0, 2.35, 0, rec);
   const fanHousing = mesh(new THREE.TorusGeometry(0.62, 0.08, 8, 20), m.metal, 0, 1.25, 0.62, rec);
@@ -365,7 +397,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   const recLampOk = glow(0x7aff9a, 2);
   const recLampBad = glow(0xff4030, 2);
   const recLampOff = mat(0x333333);
-  col.box(-9.35, 2.4, 1.3, 2.3);
+  col.box(3.0, 3.4, 1.3, 2.3);
   const breaker = group(scene, -3.0, 0, -1.76); // On the hall wall, between the workshop and the control room doors.
   breaker.rotation.y = Math.PI / 2; // It faces into the hall (+z).
   mesh(rbox(0.12, 0.9, 0.7, 0.04), m.hullDark, 0, 1.4, 0, breaker);
@@ -398,7 +430,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     fan.rotation.z += dt * (fanSpeed + held + (!running && c.timeline === 'past' ? Math.sin(_t * 3) * 0.3 : 0));
     recLamp.material = c.timeline !== 'past' ? recLampOff : running && fanSpeed > 4 ? recLampOk : recLampBad;
   });
-  emitters.push({ pos: V(-8.65, 1.25, 2.4), kind: 'sparks', rate: 2.5, active: (c) => c.timeline === 'past' && !c.facts.recyclerFixed });
+  emitters.push({ pos: V(2.35, 1.25, 3.4), kind: 'sparks', rate: 2.5, active: (c) => c.timeline === 'past' && !c.facts.recyclerFixed });
 
   // ---------- Generator room ----------
   const gen = group(scene, -17, 0, 8);

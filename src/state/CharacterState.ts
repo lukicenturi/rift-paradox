@@ -15,7 +15,7 @@ export interface MaraState {
 }
 
 export const MARA_SPOTS: Record<MaraSpot, { x: number; z: number; face: number }> = {
-  recycler: { x: -8.05, z: 2.4, face: -Math.PI / 2 },
+  recycler: { x: 1.7, z: 3.4, face: Math.PI / 2 },
   bench: { x: -11.6, z: -8.2, face: -Math.PI / 2 },
   lantern: { x: -6.2, z: -7.0, face: Math.PI },
 };
