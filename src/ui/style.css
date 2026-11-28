@@ -1234,9 +1234,6 @@ body {
 #hud > * {
   transition: opacity 1.2s;
 }
-#hud.waking > *:not(#bark):not(#toast) {
-  opacity: 0 !important;
-}
 #timeline.unknown {
   display: none;
 }

@@ -775,7 +775,7 @@ export class Game {
     // The lander alarm keeps going while you read or look at the log.
     if (this.mode === 'play' || this.mode === 'dialogue' || this.mode === 'reader' || this.mode === 'journal') this.updateAlarm(dt);
     const f0 = this.world.snapshot();
-    this.ui.setLocks({ past: f0.pastUnlocked, future: f0.futureUnlocked, tracker: f0.hasChronometer }, this.introTime >= 0 && this.introTime < 9);
+    this.ui.setLocks({ past: f0.pastUnlocked, future: f0.futureUnlocked, tracker: f0.hasChronometer });
     if (this.mode !== 'ending') {
       const obj = currentObjective(this.world.snapshot(), this.causal.get());
       if (this.hintTimer > 0) this.hintTimer -= dt;

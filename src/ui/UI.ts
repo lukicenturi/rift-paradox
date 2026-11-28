@@ -104,11 +104,10 @@ export class UI implements DialogueView {
    * The time strip shows only what the player knows: nothing before the first jump,
    * then the past and the present, then the future. `hide` hides the whole HUD (during the wake-up).
    */
-  setLocks(l: { past: boolean; future: boolean; tracker: boolean }, hide: boolean): void {
-    const key = `${l.past}${l.future}${l.tracker}${hide}`;
+  setLocks(l: { past: boolean; future: boolean; tracker: boolean }): void {
+    const key = `${l.past}${l.future}${l.tracker}`;
     if (key === this.locksKey) return;
     this.locksKey = key;
-    $('#hud').classList.toggle('waking', hide);
     $('#hud').classList.toggle('has-tracker', l.tracker);
     $('#timeline').classList.toggle('unknown', !l.past);
     document.querySelector<HTMLElement>('.tl-node[data-t="future"]')!.classList.toggle('unknown', !l.future);
