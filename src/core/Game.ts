@@ -499,7 +499,7 @@ export class Game {
    * How well the tracker hears a signal source, 0..1: like a radio, it is loud only when you aim at it
    * (a narrow cone around the view direction), and louder when you are closer.
    */
-  private receptionOf(x: number, z: number): number {
+  private receptionOf(x: number, z: number, loudFrom = 0, fade = 70): number {
     const p = this.player.position;
     const bx = x - p.x;
     const bz = z - p.z;
@@ -507,7 +507,8 @@ export class Game {
     const yaw = this.player.yaw;
     const along = (-Math.sin(yaw) * bx - Math.cos(yaw) * bz) / Math.max(0.001, d);
     const aim = Math.pow(Math.max(0, along), 8); // About 25 degrees each side.
-    const near = THREE.MathUtils.clamp(1 - d / 70, 0.25, 1);
+    // Full volume within `loudFrom` meters, then quieter over `fade` meters.
+    const near = THREE.MathUtils.clamp(1 - Math.max(0, d - loudFrom) / fade, 0.25, 1);
     return d < 2.5 ? 1 : aim * near;
   }
 
@@ -516,10 +517,15 @@ export class Game {
     const f = this.world.snapshot();
     const tuning = f.chronoPowered && !f.pastUnlocked && this.timeline.current === 'present' && this.mode === 'play';
     if (!tuning) return;
-    const d = Math.hypot(ANCHORS.collapse.x - this.player.position.x, ANCHORS.collapse.z - this.player.position.z);
-    this.signal = { reception: this.receptionOf(ANCHORS.collapse.x, ANCHORS.collapse.z), distance: d };
+    // The source is the beacon in the control room. It is a very strong signal (it pulled a lander down),
+    // so it is loud from far away. The closest the player can get in 2914 is the blocked entrance:
+    // there it is as loud as it gets, and the tracker locks on.
+    const b = ANCHORS.beacon;
+    const toBeacon = Math.hypot(b.x - this.player.position.x, b.z - this.player.position.z);
+    this.signal = { reception: this.receptionOf(b.x, b.z, 44, 80), distance: toBeacon };
     void dt;
-    if (d < 3.8 && this.surgeT < 0) {
+    const atEntrance = Math.hypot(ANCHORS.collapse.x - this.player.position.x, ANCHORS.collapse.z - this.player.position.z);
+    if (atEntrance < 3.8 && this.surgeT < 0) {
       // The first jump: the tracker locks on and throws the player into 2614. Nobody expected that.
       this.world.set('pastUnlocked', true, 'present');
       this.trackerRaised = true;

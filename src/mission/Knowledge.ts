@@ -85,7 +85,7 @@ export const LOG_CARDS: LogCard[] = [
     facts: [
       { id: 'e1', text: 'In my time (the present), the entrance tunnel is closed. The roof fell down long ago.', when: (f) => f.seenCollapse },
       { id: 'e2', text: 'In the past (2614), the tunnel was still open. I can walk in there, then come back to my time.', when: (f) => f.enteredStation },
-      { id: 'e3', text: 'The signal is strongest here. Here the tracker threw me into the past.', when: (f) => f.pastUnlocked },
+      { id: 'e3', text: 'At the blocked entrance, as close as I could get to the beacon, the signal locked on. It threw me into the past.', when: (f) => f.pastUnlocked },
     ],
     questions: [{ id: 'eq1', text: 'Was the tunnel always closed?', when: (f) => f.seenCollapse, solved: (f) => f.enteredStation }],
   },

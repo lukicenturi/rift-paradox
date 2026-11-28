@@ -151,8 +151,9 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
   const chrono = group(bc.scene, LANDER_ANCHORS.chronometer.x, LANDER_ANCHORS.chronometer.y, LANDER_ANCHORS.chronometer.z);
   chrono.scale.setScalar(1.3);
   chrono.rotation.set(0.08, 0.6, -0.06);
-  const faceMat = glow(0x6080a0, 0.6);
-  const parts = buildTrackerModel(faceMat);
+  // It has no power: a black screen and a dark antenna tip.
+  const faceMat = mat(0x07090c, { roughness: 0.12, metalness: 0.4 });
+  const parts = buildTrackerModel(faceMat, mat(0x3a2a24));
   parts.group.rotation.x = -Math.PI / 2;
   parts.group.position.y = 0.02;
   chrono.add(parts.group);
@@ -160,15 +161,25 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
   // The broken strap, still on one grip.
   mesh(new THREE.BoxGeometry(0.22, 0.008, 0.025), mat(0xb08a5a), 0.16, 0.012, 0.03, chrono).rotation.y = 0.5;
   // A faint blue glint that pulses, so the player can find the tracker in the dark.
-  const glint = new THREE.PointLight(0x7aa8ff, 0, 3.5, 1.6);
+  // The glass catches the red flashes of the lander's alarm: a small red glint on the pad, in time with the siren.
+  const glintSpot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.018, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xff3a28, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  glintSpot.position.set(0.02, 0.06, 0.02);
+  chrono.add(glintSpot);
+  const glint = new THREE.PointLight(0xff4a30, 0, 2.2, 1.6);
   glint.position.set(LANDER_ANCHORS.chronometer.x, LANDER_ANCHORS.chronometer.y + 0.35, LANDER_ANCHORS.chronometer.z);
   bc.scene.add(glint);
   P.animators.push((_dt, time, ctxOf, t) => {
     const c = ctxOf(t);
     chrono.visible = c.timeline === 'present' && !c.facts.hasChronometer;
-    const pulse = Math.max(0, Math.sin(time * 2));
-    (face.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + pulse * 2.2;
-    glint.intensity = chrono.visible ? 0.4 + pulse * 2.2 : 0;
+    // The alarm runs while the beacon has power (the tracker lies here before you take the cell).
+    const flash = chrono.visible && !c.facts.chronoPowered ? alarmLight(time) : 0;
+    (glintSpot.material as THREE.MeshBasicMaterial).opacity = flash * 0.8;
+    glintSpot.scale.setScalar(0.7 + flash * 0.5);
+    glint.intensity = flash * 1.6;
+    void face;
   });
 
   // ---------- Lights: a red alarm in the cabin while the beacon has power ----------
