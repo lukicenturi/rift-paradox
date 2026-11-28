@@ -34,6 +34,7 @@ export class AudioSystem {
   private layers: Record<string, Layer> = {};
   private windFilter!: BiquadFilterNode;
   private music: Music | null = null;
+  private nextGrind = 0;
   private nextDrip = 0;
   private nextCrackle = 0;
   private lastSignal = -1;
@@ -245,6 +246,13 @@ export class AudioSystem {
     // Music: the theme for this time. It steps back during a time jump and in quiet moments.
     const jumping = mix.k > 0.02 && mix.k < 0.98;
     this.music?.update(pickPiece(main.timeline, mix.act ?? 1, !!mix.ending), jumping ? 1 : mix.quiet ? 0.85 : 0);
+    // The worn generator (2614, coupler upside down): a rough, uneven grinding and knocks, near the machine.
+    if (main.timeline === 'past' && !main.facts.generatorRepaired && mix.generatorDist < 12 && ac.currentTime > this.nextGrind) {
+      const v = Math.min(1, 3 / Math.max(1, mix.generatorDist));
+      this.noiseSweep(260 + Math.random() * 120, 140, 0.05 * v, 0.35 + Math.random() * 0.3, 0, 'bandpass', 3);
+      if (Math.random() < 0.55) this.metal(150 + Math.random() * 90, 0.05 * v, 0.25);
+      this.nextGrind = ac.currentTime + 0.45 + Math.random() * 1.1;
+    }
     if (main.timeline === 'present' && main.d.flooded && mix.inside && ac.currentTime > this.nextDrip) {
       this.drip();
       this.nextDrip = ac.currentTime + 0.3 + Math.random() * 1.4;

@@ -519,6 +519,10 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     // The rotor spins down slowly when the generator stops, and up again when it starts.
     genSpeed += (speed - genSpeed) * Math.min(1, dt * (speed < genSpeed ? 0.9 : 1.6));
     rotor.rotation.y += dt * genSpeed;
+    // With the coupler upside down, the generator shakes: it is wearing itself out.
+    const wearing = c.timeline === 'past' && !rep && genSpeed > 0.5;
+    gen.position.x = -17 + (wearing ? (Math.random() - 0.5) * 0.014 : 0);
+    gen.position.z = 8 + (wearing ? (Math.random() - 0.5) * 0.01 : 0);
     // The coupler: reversed (arrow down) or correct (arrow up). During a stop it shows the turn at once.
     const target = (c.timeline === 'past' ? couplerUpright(rep) : rep) ? 0 : Math.PI;
     coupler.rotation.x += (target - coupler.rotation.x) * Math.min(1, dt * 4);
@@ -541,8 +545,25 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
       drawReadout(
         genScreen,
         c.facts.generatorRepaired
-          ? { title: 'GEN-1', rows: [{ label: 'OUTPUT', value: '100', unit: '%', tone: 'good' }], foot: 'COUPLER OK', footTone: 'good' }
-          : { title: 'GEN-1', rows: [{ label: 'OUTPUT', value: ' 40', unit: '%', tone: 'warn' }], foot: 'COUPLER WRONG?', footTone: 'warn' },
+          ? {
+              title: 'GEN-1',
+              rows: [
+                { label: 'OUTPUT', value: '100', unit: '%', tone: 'good' },
+                { label: 'WEAR', value: ' 12', unit: '%', tone: 'good' },
+              ],
+              foot: 'COUPLER OK',
+              footTone: 'good',
+            }
+          : {
+              title: 'GEN-1',
+              rows: [
+                { label: 'OUTPUT', value: ' 40', unit: '%', tone: 'warn' },
+                { label: 'WEAR', value: ' 87', unit: '%', tone: 'bad' },
+              ],
+              foot: 'BEARINGS HOT · COUPLER WRONG?',
+              footTone: 'bad',
+              blinkOn: Math.sin(time * 4) > 0,
+            },
       );
     } else if (c.timeline === 'present') {
       const blink = Math.sin(time * 4) > 0;

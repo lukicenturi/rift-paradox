@@ -176,6 +176,7 @@ export const LOG_CARDS: LogCard[] = [
     y: 205,
     facts: [
       { id: 'g1', text: 'In the generator room (west door of the main hall). In my time it is dead. In 2614 it gives only 40% power.', when: (f) => f.seenGenerator || f.readGeneratorLog || f.metMara },
+      { id: 'g1b', text: 'At 40% the generator is wearing itself out: the coupler is upside down. In the first history it burns out in 2614. Then the shield has no power.', when: (f) => f.readGeneratorLog || f.hasTorqueKey },
       { id: 'g2', text: 'The coupler on its side is upside down. Its arrow points down, but the label says UP. Nobody fixed it.', when: (f) => f.readGeneratorLog },
       { id: 'g6', text: 'The coupler only turns while the generator is stopped. But the generator powers the Rift shield. That is why nobody fixed it.', when: (f) => f.knowCouplerRule || (f.hasTorqueKey && f.metMara) },
       { id: 'g7', text: 'The shield has backup cells in the control room. They last 60 seconds.', when: (f) => f.knowBackup || f.hasTorqueKey },

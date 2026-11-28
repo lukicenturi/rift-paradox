@@ -467,6 +467,11 @@ export function registerInteractables(g: Game): void {
     use: (c) => {
       if (c.timeline === 'present') W.set('readGeneratorLog', true);
       g.read(R.generatorLog(c));
+      // The first history: the generator burned out in 2614. Say the link out loud, once.
+      if (c.timeline === 'present' && !c.d.presentPowered && !c.d.burned && !W.get('thoughtGenerator')) {
+        W.set('thoughtGenerator', true, 'present');
+        setTimeout(() => g.ui.bark('You', '(It burned out in 2614. If somebody had turned that coupler then, it might still run. And the control room door would open.)', 7), 700);
+      }
     },
   });
 

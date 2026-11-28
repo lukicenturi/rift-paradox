@@ -57,6 +57,8 @@ export function generatorLog(c: WorldContext): Readable {
       title: 'GENERATOR · Maintenance',
       blocks: [
         { kind: 'meter', label: 'Power', value: fixed ? 1 : 0.4, text: fixed ? '100%' : '40%', tone: fixed ? 'good' : 'warn', mark: 1, markLabel: 'design' },
+        { kind: 'meter', label: 'Wear', value: fixed ? 0.12 : 0.87, text: fixed ? '12%' : '87%', tone: fixed ? 'good' : 'bad', mark: 0.9, markLabel: 'fails' },
+        ...(fixed ? [] : [{ kind: 'alert', text: 'THE COUPLER IS UPSIDE DOWN. THE GENERATOR RUNS HOT AND SHAKES. IT WILL NOT LAST LONG.', tone: 'bad' } as Block]),
         rows(
           { label: 'Coupler', value: fixed ? 'OK' : 'NOT CHECKED', tone: fixed ? 'good' : 'warn' },
           {

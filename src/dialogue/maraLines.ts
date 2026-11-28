@@ -11,6 +11,7 @@ const KEY_HANDOVER: Step[] = [
   { who: 'mara', text: 'Here. Take my torque key. It opens tight bolts.', emo: 'smirk', pose: 'point' },
   { set: { hasTorqueKey: true } },
   { who: 'mara', text: 'The generator is in the generator room. West door of the main hall. It only gives 40% power.', emo: 'neutral', pose: 'point' },
+  { who: 'mara', text: 'And at 40% it shakes itself apart. I give it a few more weeks. When it dies, the shield has no power. Then somebody holds the Rift by hand.', emo: 'sad', pose: 'arms', cue: 'dread' },
   { who: 'mara', text: 'I think the coupler is on the wrong way. But it only turns when the generator stops.', emo: 'frown', pose: 'gesture' },
   { who: 'mara', text: 'And the generator powers the shield over the Rift, the tear in space under this station. The shield has backup cells, but only for one minute. Nobody dares.', emo: 'sad', pose: 'arms' },
   { who: 'mara', text: 'If you are braver than me, I can finish my project. I will be here in the workshop.', emo: 'smile', pose: 'idle' },
