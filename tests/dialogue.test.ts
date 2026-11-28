@@ -1,0 +1,90 @@
+import { describe, it, expect } from 'vitest';
+import { derive } from '../src/state/Causality';
+import { DEFAULT_FACTS, type Facts } from '../src/state/WorldState';
+import { DialogueRunner, type Line, type Step } from '../src/dialogue/Dialogue';
+import { MARA_CONVERSATIONS, pickConversation } from '../src/dialogue/maraLines';
+import { DOSH_CONVERSATIONS, ROURKE_CONVERSATIONS, pickFrom } from '../src/dialogue/crewLines';
+
+const f = (p: Partial<Facts>): Facts => ({ ...DEFAULT_FACTS, ...p });
+
+/** Run a conversation and collect what the player sees: lines, and the options of the first choice. */
+function play(steps: Step[], facts: Facts, pick = 0): { lines: string[]; options: string[][] } {
+  const lines: string[] = [];
+  const options: string[][] = [];
+  const r = new DialogueRunner({
+    showLine: (l: Line) => lines.push(l.text),
+    showChoices: (o) => options.push(o),
+    hide: () => {},
+  });
+  let state = facts;
+  r.state = () => ({ f: state, d: derive(state) });
+  r.onSet = (p) => (state = { ...state, ...p });
+  r.start(steps);
+  for (let i = 0; i < 200 && r.active; i++) {
+    if (r.choices) r.choose(pick);
+    else {
+      r.lineTime = 999;
+      r.advance();
+    }
+  }
+  return { lines, options };
+}
+
+const all = (list: { steps: Step[] }[]): string => JSON.stringify(list.map((c) => c.steps));
+
+describe('dialogue continuity', () => {
+  it('Rourke at the very start: no option about things the player does not know', () => {
+    const facts = f({ pastUnlocked: true });
+    const conv = pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set());
+    expect(conv.id).toBe('rourke-meet');
+    const { options } = play(conv.steps, facts);
+    const shown = options.flat().join(' | ');
+    expect(shown).not.toMatch(/comm array|shield|Keeper|Seam/i);
+  });
+
+  it('Rourke: the comm array option shows once Mara asked for it', () => {
+    const facts = f({ pastUnlocked: true, lantern1: true });
+    const { options } = play(pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set()).steps, facts);
+    expect(options[0]).toContain('Mara needs the comm array.');
+  });
+
+  it('Rourke: the first talk after the cooling fix still introduces her', () => {
+    const facts = f({ generatorRepaired: true, valveRadiatorOpen: true, shutterOpen: true, valveReservoirOpen: false });
+    const conv = pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set());
+    expect(conv.id).toBe('rourke-approve-meet');
+    expect(play(conv.steps, facts).lines[0]).toMatch(/Commander Ilse Rourke/);
+  });
+
+  it('Dosh at the start: no comm array option', () => {
+    const facts = f({ pastUnlocked: true });
+    const { options } = play(pickFrom(DOSH_CONVERSATIONS, facts, derive(facts), new Set()).steps, facts);
+    expect(options.flat().join(' | ')).not.toMatch(/comm array/i);
+  });
+
+  it('Dosh: the wrench before the first meeting still introduces him', () => {
+    const facts = f({ hasWrench: true });
+    const conv = pickFrom(DOSH_CONVERSATIONS, facts, derive(facts), new Set());
+    expect(conv.id).toBe('dosh-wrench');
+    expect(play(conv.steps, facts).lines.join(' ')).toMatch(/Dosh Okafor/);
+  });
+
+  it('after Mara tells the player about the Keeper, Dosh talks about it', () => {
+    const facts = f({ heardRecording: true, readAnalysis: true, metDosh: true });
+    const conv = pickConversation(facts, derive(facts), new Set());
+    expect(conv.id).toBe('confront');
+    let after = facts;
+    const r = new DialogueRunner({ showLine: () => {}, showChoices: () => {}, hide: () => {} });
+    r.onSet = (p) => (after = { ...after, ...p });
+    r.start(conv.steps);
+    for (let i = 0; i < 100 && r.active; i++) r.choices ? r.choose(0) : ((r.lineTime = 999), r.advance());
+    expect(pickFrom(DOSH_CONVERSATIONS, after, derive(after), new Set()).id).toBe('dosh-governor');
+  });
+
+  it('nobody in 2614 knows the Anchor or the year 2914', () => {
+    const text = all(MARA_CONVERSATIONS) + all(DOSH_CONVERSATIONS) + all(ROURKE_CONVERSATIONS);
+    // Only the player's own thoughts (in brackets) may name 2914.
+    const npc = text.replace(/\(Tonight[^)]*\)/g, '');
+    expect(npc).not.toMatch(/Anchor/);
+    expect(npc).not.toMatch(/2914|3207/);
+  });
+});

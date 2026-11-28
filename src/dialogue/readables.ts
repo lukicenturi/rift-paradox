@@ -1,0 +1,475 @@
+/**
+ * Terminals, notes and signs. Their content depends on the world context.
+ * Terminals use widgets (blocks): meters, status rows, alerts, event logs, symbol tiles and the station map,
+ * so that a console looks and reads like a console, not like a page of text.
+ * Keep the English simple: short sentences and common words.
+ */
+import type { WorldContext } from '../state/Causality';
+import { GLYPHS, RESONANCE, TESSALY } from '../state/glyphs';
+
+export type Tone = 'bad' | 'warn' | 'good';
+
+export interface StatusRow {
+  label: string;
+  value: string;
+  tone?: Tone;
+  /** A short second line under the value. */
+  note?: string;
+}
+
+/** The widgets of a console screen. */
+export type Block =
+  | { kind: 'rows'; rows: StatusRow[] }
+  /** A bar from 0 to 1. Above 1 means "over the limit": the bar is full and blinks. mark: a limit line (0..1). */
+  | { kind: 'meter'; label: string; value: number; text: string; tone?: Tone; mark?: number; markLabel?: string }
+  | { kind: 'alert'; text: string; tone: Tone }
+  | { kind: 'log'; entries: { time: string; text: string; tone?: Tone }[] }
+  | { kind: 'glyph'; label: string; glyph: string; note?: string }
+  | { kind: 'text'; text: string }
+  /** Three short pulses and a pause: the signal. */
+  | { kind: 'pulse'; label: string }
+  /** A seven-segment readout, with an optional LED bar (level and limit on a scale to max). */
+  | { kind: 'seg'; label: string; value: string; unit?: string; tone?: Tone; level?: number; limit?: number; max?: number }
+  /** Indicator lamps with engraved labels. */
+  | { kind: 'lamps'; rows: StatusRow[] }
+  /** The station map, with a "you are here" marker at a world position. */
+  | { kind: 'map'; you: { x: number; z: number } };
+
+export interface Readable {
+  title: string;
+  body: string[];
+  style?: 'terminal' | 'paper' | 'stone' | 'gauge';
+  /** A picture that the game draws (see ui/Illustrations.ts), shown above the text. */
+  image?: 'family-photo';
+  /** Console widgets, shown above the text. */
+  blocks?: Block[];
+}
+
+const rows = (...r: StatusRow[]): Block => ({ kind: 'rows', rows: r });
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+// ---------- Generator ----------
+
+export function generatorLog(c: WorldContext): Readable {
+  if (c.timeline === 'past') {
+    const fixed = c.facts.generatorRepaired;
+    return {
+      title: 'GENERATOR · Maintenance',
+      blocks: [
+        { kind: 'meter', label: 'Power', value: fixed ? 1 : 0.4, text: fixed ? '100%' : '40%', tone: fixed ? 'good' : 'warn', mark: 1, markLabel: 'design' },
+        rows(
+          { label: 'Coupler', value: fixed ? 'OK' : 'NOT CHECKED', tone: fixed ? 'good' : 'warn' },
+          {
+            label: 'Ticket 212',
+            value: fixed ? 'CLOSED' : 'OPEN',
+            tone: fixed ? 'good' : 'warn',
+            note: '"Is the coupler on the wrong way? To check, we must stop the generator. But the shield cannot lose power." M. Venn (again).',
+          },
+        ),
+      ],
+      body: [],
+      style: 'terminal',
+    };
+  }
+  if (c.d.burned)
+    return {
+      title: 'GENERATOR · Emergency log',
+      blocks: [
+        { kind: 'alert', text: '2627: FIRE IN THE GENERATOR ROOM', tone: 'bad' },
+        rows(
+          { label: 'Pipe A (radiator)', value: 'NO FLOW', tone: 'bad' },
+          { label: 'Pipe B (ice tank)', value: 'CLOSED', tone: 'warn' },
+          { label: 'Generator', value: 'DESTROYED', tone: 'bad' },
+          { label: 'Main power', value: 'NONE', tone: 'bad' },
+        ),
+        { kind: 'text', text: 'The cooling boiled away. The heat had nowhere to go.' },
+      ],
+      body: [],
+      style: 'terminal',
+    };
+  if (c.d.presentPowered)
+    return {
+      title: 'GENERATOR · Emergency log',
+      blocks: [
+        { kind: 'meter', label: 'Power since 2614', value: 1, text: 'FULL', tone: 'good' },
+        { kind: 'meter', label: 'Emergency cells', value: 0.61, text: '61%', tone: 'warn' },
+        rows(
+          { label: 'Coupler', value: 'RIGHT WAY UP', tone: 'good', note: 'Last service: 2614.' },
+          c.d.flooded ? { label: 'Main power line', value: 'BROKEN', tone: 'bad', note: 'Water in the cables.' } : { label: 'Main power line', value: 'OK', tone: 'good' },
+        ),
+      ],
+      body: [],
+      style: 'terminal',
+    };
+  return {
+    title: 'GENERATOR · Emergency log',
+    blocks: [
+      { kind: 'alert', text: 'COUPLER PUT ON UPSIDE DOWN', tone: 'warn' },
+      { kind: 'meter', label: 'Highest power', value: 0.4, text: '40%', tone: 'warn', mark: 1, markLabel: 'design' },
+      {
+        kind: 'log',
+        entries: [
+          { time: 'BUILD', text: 'The coupler was put on upside down.', tone: 'warn' },
+          { time: '2610', text: 'Ticket 212. To fix it, the generator must stop. The shield cannot lose power. Nobody fixed it.' },
+          { time: '2614', text: 'The generator burned out. Main power: none.', tone: 'bad' },
+        ],
+      },
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+// ---------- Cooling ----------
+
+/** Pipe A (to the radiator outside): flow, blocked by the shutters, or valve closed. */
+function pipeA(c: WorldContext): StatusRow {
+  if (!c.facts.valveRadiatorOpen) return { label: 'Pipe A (radiator)', value: 'VALVE CLOSED', tone: 'warn' };
+  if (!c.facts.shutterOpen) return { label: 'Pipe A (radiator)', value: 'NO FLOW', tone: 'bad', note: 'The radiator shutters are closed.' };
+  return { label: 'Pipe A (radiator)', value: 'FLOW', tone: 'good' };
+}
+
+export function coolingLog(c: WorldContext): Readable {
+  if (c.d.flooded)
+    return {
+      title: 'COOLING · Log',
+      blocks: [
+        { kind: 'meter', label: 'Power since 2614', value: 1, text: '100%', tone: 'warn' },
+        { kind: 'meter', label: 'Ice tank pressure', value: 1.8, text: '180%', tone: 'bad', mark: 0.55, markLabel: 'limit' },
+        rows(pipeA(c), { label: 'Pipe B (ice tank)', value: 'ALL HEAT', tone: 'bad', note: 'Pipe B is only for 40% power.' }),
+        {
+          kind: 'log',
+          entries: [
+            { time: '2614', text: 'Full power. All heat goes into the ice tank.', tone: 'warn' },
+            { time: '2627', text: 'Too much pressure. The tank broke. Water filled the station.', tone: 'bad' },
+          ],
+        },
+      ],
+      body: [],
+      style: 'terminal',
+    };
+  if (c.d.burned)
+    return {
+      title: 'COOLING · Log',
+      blocks: [
+        { kind: 'meter', label: 'Temperature', value: 1.6, text: 'OVERHEAT', tone: 'bad', mark: 0.6, markLabel: 'limit' },
+        rows(pipeA(c), { label: 'Pipe B (ice tank)', value: 'CLOSED', tone: 'warn' }),
+        { kind: 'log', entries: [{ time: '2627', text: 'The heat had nowhere to go. Fire in the generator room.', tone: 'bad' }] },
+      ],
+      body: [],
+      style: 'terminal',
+    };
+  if (c.d.coolingRerouted)
+    return {
+      title: 'COOLING · Log',
+      blocks: [
+        { kind: 'meter', label: 'Power', value: 1, text: '100%', tone: 'good' },
+        { kind: 'meter', label: 'Temperature', value: 0.45, text: 'NORMAL', tone: 'good', mark: 0.6, markLabel: 'limit' },
+        rows(pipeA(c), { label: 'Pipe B (ice tank)', value: 'CLOSED', tone: 'good' }, { label: 'Ice tank', value: 'OK', tone: 'good' }),
+        { kind: 'text', text: 'No faults recorded since 2614.' },
+      ],
+      body: [],
+      style: 'terminal',
+    };
+  return {
+    title: 'COOLING · Log',
+    blocks: [
+      { kind: 'meter', label: 'Power', value: 0.4, text: '40%', tone: 'good' },
+      rows({ label: 'Pipe B (ice tank)', value: 'ALL HEAT', tone: 'good', note: 'No problem at 40% power.' }, pipeA(c)),
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+/** The cooling gauge in the pump room (past): live readings. */
+/** The cooling numbers. The gauge on the wall and the gauge panel show the same values. */
+export function coolingReadings(c: WorldContext): { power: number; pressure: number; tempC: number } {
+  const s = c.d.coolingStatus;
+  return {
+    power: s === 'idle' ? 40 : 100,
+    pressure: { idle: 30, overpressure: 180, overheat: 10, stable: 30 }[s],
+    tempC: { idle: 18, overpressure: 31, overheat: 84, stable: 24 }[s],
+  };
+}
+export const PRESSURE_LIMIT = 100;
+export const TEMP_LIMIT = 60;
+
+export function coolingGauge(c: WorldContext): Readable {
+  const s = c.d.coolingStatus;
+  const r = coolingReadings(c);
+  const alert: Block | null =
+    s === 'overpressure'
+      ? { kind: 'alert', text: 'ICE TANK PRESSURE TOO HIGH. IT WILL BREAK ONE DAY.', tone: 'bad' }
+      : s === 'overheat'
+        ? { kind: 'alert', text: 'NO COOLING. THE HEAT HAS NOWHERE TO GO.', tone: 'bad' }
+        : s === 'stable'
+          ? { kind: 'alert', text: 'ALL LIGHTS GREEN', tone: 'good' }
+          : null;
+  const pipeB: StatusRow = c.facts.valveReservoirOpen
+    ? { label: 'Pipe B · ice tank', value: 'OPEN', tone: r.power === 100 ? 'bad' : 'good' }
+    : { label: 'Pipe B · ice tank', value: 'CLOSED', tone: 'good' };
+  return {
+    title: 'COOLING',
+    blocks: [
+      ...(alert ? [alert] : []),
+      { kind: 'seg', label: 'Power', value: String(r.power), unit: '%', tone: r.power === 100 ? 'warn' : 'good', level: r.power, max: 100 },
+      { kind: 'seg', label: 'Ice tank pressure', value: String(r.pressure), unit: '%', tone: r.pressure > PRESSURE_LIMIT ? 'bad' : 'good', level: r.pressure, limit: PRESSURE_LIMIT, max: 200 },
+      { kind: 'seg', label: 'Temperature', value: String(r.tempC), unit: '°C', tone: r.tempC > TEMP_LIMIT ? 'bad' : r.tempC > 30 ? 'warn' : 'good', level: r.tempC, limit: TEMP_LIMIT, max: 100 },
+      { kind: 'lamps', rows: [{ ...pipeA(c), label: 'Pipe A · radiator' }, pipeB] },
+    ],
+    body: [],
+    style: 'gauge',
+  };
+}
+
+// ---------- Notes, stones and objects: not consoles, so plain text on paper or stone ----------
+
+export function lockerNote(c: WorldContext): Readable {
+  if (c.d.maraSentMessage) return { title: 'In the locker', image: 'family-photo', body: ['Taped under the photo, a note: "Sent. M."'], style: 'paper' };
+  return {
+    title: 'In the locker',
+    image: 'family-photo',
+    body: ['Under the photo, many pages. Each one starts the same way:', '"Elias..." (crossed out)   "Elias, I was wrong..." (crossed out)   "Try 31."'],
+    style: 'paper',
+  };
+}
+
+export function maraNote(): Readable {
+  return {
+    title: 'A note on the door',
+    body: ['"For the stranger who always comes back.', 'I left it open. Everybody is gone. I leave now too.', 'If this is because of you, thank you. If not, thank you anyway. M."'],
+    style: 'paper',
+  };
+}
+
+export function memorial(): Readable {
+  return { title: 'A stone', body: ['MARA VENN · 2586-2614', 'Engineer. She stayed and held the door.', 'Somebody keeps small lights here.'], style: 'stone' };
+}
+
+export function lanternInspect(c: WorldContext): Readable {
+  return {
+    title: "Mara's transmitter",
+    body: c.d.coolingRerouted
+      ? ['Three brass rings turn around a warm core. It hums. You feel it in your teeth.', 'A label: "LANTERN. Do not touch. Yes, you, Dosh."']
+      : ['Rings and wires around a dark core. A note: "Needs 90% power. We have 40%. Ha."'],
+    style: 'paper',
+  };
+}
+
+export function presentGenerator(c: WorldContext): Readable {
+  if (c.d.burned) return { title: 'Generator', body: ['Black and burned. The metal melted.'], style: 'paper' };
+  if (c.d.presentPowered) return { title: 'Generator', body: ['It runs. After 300 years, it still runs.'], style: 'paper' };
+  return {
+    title: 'Generator',
+    body: ['Dead. The coupler on its side has an arrow. The arrow points DOWN, but the label says UP.', 'A terminal stands near the north wall.'],
+    style: 'paper',
+  };
+}
+
+// ---------- Control room ----------
+
+export function analysis(): Readable {
+  return {
+    title: 'Anchor record · Continuity Office',
+    blocks: [
+      { kind: 'text', text: 'This Anchor watches SEAM-7 for the Continuity Office. It compares the histories of this place.' },
+      { kind: 'alert', text: 'SEAM: OPEN', tone: 'bad' },
+      rows(
+        { label: 'First history', value: 'CLOSED', tone: 'good', note: 'M. Venn stayed at the shield until the station fell. The fall closed the Seam forever.' },
+        { label: 'This history', value: 'OPEN', tone: 'bad' },
+      ),
+      {
+        kind: 'log',
+        entries: [
+          { time: '20:12', text: 'A message went into the Seam. It gave the Seam energy.', tone: 'warn' },
+          { time: '21:40', text: 'Everybody left. Nobody was at the shield.', tone: 'warn' },
+          { time: '21:41', text: 'The Seam opened.', tone: 'bad' },
+        ],
+      },
+      { kind: 'meter', label: 'Worlds reached in 200 years', value: 1, text: '3 WORLDS', tone: 'bad' },
+      { kind: 'text', text: "SEE ALSO: Dosh Okafor's \"Keeper\", a machine that holds the shield with no person. Rejected. It is still in the hangar." },
+      { kind: 'text', text: 'An Anchor can lock one history forever. A lock point waits in this room, in the year 2914.' },
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+export function controlDoor(c: WorldContext): Readable {
+  if (c.d.flooded)
+    return {
+      title: 'Control room door',
+      blocks: [rows({ label: 'Power', value: 'YES', tone: 'good' }, { label: 'Cables', value: 'WATER', tone: 'bad' }), { kind: 'alert', text: 'The door cannot open while the station is under water.', tone: 'bad' }],
+      body: [],
+      style: 'terminal',
+    };
+  if (c.d.burned) return { title: 'Control room door', blocks: [rows({ label: 'Power', value: 'NONE', tone: 'bad' })], body: ['The generator room smells of old smoke.'], style: 'terminal' };
+  return {
+    title: 'Control room door',
+    blocks: [
+      rows({ label: 'Main power', value: 'OFF', tone: 'bad' }),
+      { kind: 'pulse', label: 'Behind the door, something pulses' },
+      { kind: 'alert', text: 'This door needs power from the generator.', tone: 'warn' },
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+/** The survey brief: what the Seam is and why the control room holds it. */
+export function seamBrief(c: WorldContext): Readable {
+  const shield = c.timeline === 'past' ? (c.d.coolingRerouted ? (c.facts.heardRecording ? 0.82 : 0.55) : 0.31) : -1;
+  const now: Block[] =
+    shield >= 0
+      ? [{ kind: 'meter', label: 'Shield load now', value: shield, text: pct(shield), tone: shield > 0.7 ? 'bad' : shield > 0.45 ? 'warn' : 'good', mark: 0.7, markLabel: 'not safe' }]
+      : [];
+  if (shield > 0.7) now.push({ kind: 'alert', text: 'UP 12% AFTER A TEST FROM THE WORKSHOP. NOT SAFE.', tone: 'bad' });
+  return {
+    title: 'About the Seam',
+    blocks: [
+      ...now,
+      { kind: 'text', text: 'WHAT: The Seam is a crack in space (maybe in time too) under the north part of the station. Found in 2609.' },
+      { kind: 'text', text: 'WHY WE ARE HERE: A signal that goes into the Seam comes out very far away.' },
+      { kind: 'alert', text: 'NOTE: Some signals also come out at another time. Our test pulses came back 3 days before we sent them.', tone: 'warn' },
+      { kind: 'alert', text: 'DANGER: Energy makes the Seam grow. If it opens, it does not stop.', tone: 'bad' },
+      { kind: 'text', text: 'THE SHIELD: The shield in the control room keeps the Seam small. It does not work alone. A person must sit at the console.' },
+    ],
+    body: c.timeline === 'past' ? [] : ['The paper is yellow and old. Somebody underlined one sentence two times.'],
+    style: 'terminal',
+  };
+}
+
+export function stationMap(): Readable {
+  return { title: 'Station map', blocks: [{ kind: 'map', you: { x: -5.2, z: 16.6 } }], body: [], style: 'terminal' };
+}
+
+export function containmentConsolePast(c: WorldContext): Readable {
+  const v = c.d.coolingRerouted ? 0.55 : 0.31;
+  return {
+    title: 'Shield console · the Seam',
+    blocks: [
+      { kind: 'meter', label: 'Shield load', value: v, text: pct(v), tone: v > 0.45 ? 'warn' : 'good', mark: 0.7, markLabel: 'not safe' },
+      rows(
+        { label: 'Person on duty', value: 'M. VENN', tone: 'warn', note: 'Circled two times.' },
+        { label: 'Backup cells', value: 'READY · 60 s', tone: 'good', note: 'The switch is on the desk. For emergencies only.' },
+      ),
+      { kind: 'alert', text: 'If the shield drops, do NOT leave the console.', tone: 'bad' },
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+// ---------- Hangar and comms ----------
+
+export function commsDesk(c: WorldContext): Readable {
+  if (c.timeline === 'past') {
+    if (!c.facts.commsRepaired)
+      return {
+        title: 'Comm array · status',
+        blocks: [
+          { kind: 'alert', text: 'RELAY BROKEN SINCE THE DUST STORM OF 2608', tone: 'bad' },
+          { kind: 'meter', label: 'Messages waiting', value: 1, text: '214', tone: 'warn' },
+          rows({ label: 'Relay core', value: 'CRACKED', tone: 'bad' }, { label: 'New relay core', value: 'ASK D. OKAFOR', tone: 'warn', note: 'Hangar stores.' }),
+        ],
+        body: [],
+        style: 'terminal',
+      };
+    return {
+      title: 'Comm array · working',
+      blocks: [
+        rows(
+          { label: 'Relay core', value: 'NEW', tone: 'good' },
+          { label: 'Old messages', value: '214 DELIVERED', tone: 'good' },
+          { label: 'Personal', value: 'DELIVERED', tone: 'good', note: 'To M. Venn, from her father, A. Venn. Written in 2608.' },
+        ),
+        { kind: 'glyph', label: 'Address of Tessaly', glyph: GLYPHS[TESSALY], note: `Symbol ${TESSALY + 1} of 6.` },
+      ],
+      body: [],
+      style: 'terminal',
+    };
+  }
+  if (c.d.letterDelivered)
+    return {
+      title: 'Comm archive',
+      blocks: [rows({ label: 'Old messages', value: '214 DELIVERED', tone: 'good', note: 'In 2614.' }, { label: 'Personal', value: 'DELIVERED', tone: 'good', note: 'A. Venn to M. Venn (2608). Six years late. But delivered.' })],
+      body: [],
+      style: 'terminal',
+    };
+  return {
+    title: 'Comm archive · never delivered',
+    blocks: [
+      { kind: 'alert', text: '214 MESSAGES STUCK SINCE 2608. NEVER DELIVERED.', tone: 'bad' },
+      { kind: 'meter', label: 'Personal message, A. Venn to M. Venn: data left', value: 0.12, text: '12%', tone: 'bad' },
+      { kind: 'text', text: '"...stop it, Mara. I chose to stay for the treatment. Me. Not you, not your brother. I ch..."' },
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+export function archiveRecord(): Readable {
+  return {
+    title: 'Shield archive · the Seam',
+    blocks: [
+      { kind: 'meter', label: 'Shield data recorded', value: 1, text: '2609-2914', tone: 'good' },
+      { kind: 'text', text: 'Under the noise, the Seam has one steady symbol. It only shows after many years of data.' },
+      { kind: 'glyph', label: "The Seam's symbol", glyph: GLYPHS[RESONANCE], note: `Symbol ${RESONANCE + 1} of 6.` },
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+export function governorNote(): Readable {
+  return {
+    title: 'Rejected ideas',
+    blocks: [
+      rows(
+        { label: 'Idea 2611-04', value: 'THE KEEPER', note: 'By D. Okafor. A machine that holds the shield. No person needed.' },
+        { label: 'Status', value: 'REJECTED', tone: 'bad', note: 'Commander Rourke: "No power cell here lasts long enough. And we do not know the Seam\'s symbol."' },
+      ),
+      { kind: 'text', text: "The Keeper stayed on Okafor's bench in the hangar." },
+    ],
+    body: [],
+    style: 'terminal',
+  };
+}
+
+// ---------- The lander and the tracker ----------
+
+export function landerStatus(c: WorldContext): Readable {
+  const powered = c.facts.chronoPowered;
+  const blocks: Block[] = [];
+  if (!powered) blocks.push({ kind: 'alert', text: 'CRASH LANDING. EMERGENCY BEACON ON.', tone: 'bad' });
+  blocks.push(
+    { kind: 'meter', label: 'Hull', value: 0.18, text: '18%', tone: 'bad' },
+    { kind: 'meter', label: 'Beacon power', value: powered ? 0 : 0.92, text: powered ? 'NO POWER' : '92%', tone: powered ? 'bad' : 'good' },
+    rows(
+      { label: 'Engine', value: 'DEAD', tone: 'bad' },
+      { label: 'Navigation', value: 'NO SIGNAL', tone: 'warn' },
+      { label: 'Cause of crash', value: 'STRONG SIGNAL', tone: 'warn', note: 'From the station below. It pulled the lander down.' },
+      c.facts.hasChronometer ? { label: 'Signal tracker', value: 'FOUND', tone: 'good' } : { label: 'Signal tracker', value: 'NOT FOUND', tone: 'warn', note: 'Thrown out in the crash.' },
+    ),
+  );
+  return {
+    title: 'Lander · status',
+    blocks,
+    body: powered ? ['Nobody can find this lander now.'] : ['Rescue can find the beacon. Do not remove its cell.'],
+    style: 'terminal',
+  };
+}
+
+export function trackerLabel(): Readable {
+  return {
+    title: 'Your signal tracker',
+    blocks: [
+      { kind: 'meter', label: 'Power', value: 0, text: 'NO CELL', tone: 'bad' },
+      rows({ label: 'Glass', value: 'CRACKED', tone: 'warn' }, { label: 'Model', value: 'FIELD TRACKER MK II', note: 'Continuity Office. Listens for signals that cross the Seam.' }),
+      { kind: 'alert', text: 'WARNING: Do not hold a full lock.', tone: 'bad' },
+    ],
+    body: ['In 6 years of work, you never got a full lock. Nobody ever told you what it does.'],
+    style: 'terminal',
+  };
+}

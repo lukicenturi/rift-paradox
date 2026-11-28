@@ -1,0 +1,208 @@
+/**
+ * The prologue: the player's crashed lander, south-east of the landing pad.
+ * The player wakes up inside it (present, 2914). The hatch is jammed until the player pulls the release.
+ * The chronometer lies in the debris. The only power cell nearby is in the lander's emergency beacon.
+ * The lander exists in the present and the future (as an old wreck), not in the past.
+ */
+import * as THREE from 'three';
+import type { BuildContext } from './Layout';
+import type { WorldContext } from '../state/Causality';
+import { materials, mat, glow } from './Materials';
+import { rbox, mesh, group, labelPlane } from './Geo';
+import type { Emitter } from './Station';
+import { buildTrackerModel } from './TrackerModel';
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** The cabin centre. The cabin is 4.4 m long (x) and 2.8 m wide (z). The hatch is in the north wall. */
+const LX = 6;
+const LZ = 40.6;
+const HALF_X = 2.2;
+const HALF_Z = 1.4;
+const HATCH_HALF = 0.75;
+
+export const LANDER_ANCHORS = {
+  wake: V(LX + 0.2, 0, LZ + 0.4),
+  release: V(LX + 1.25, 1.25, LZ - HALF_Z + 0.2),
+  hatch: V(LX, 1.1, LZ - HALF_Z),
+  console: V(LX - HALF_X + 0.35, 1.2, LZ + 0.2),
+  beacon: V(LX + 1.2, 1.2, LZ + HALF_Z + 0.5),
+  /** On the landing pad: the pad top is 0.3 m above the ground. */
+  chronometer: V(2.6, 0.31, 35.4),
+};
+
+const notPast = (c: WorldContext) => c.timeline !== 'past';
+
+export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
+  const m = materials();
+  const P = bc.props;
+  const hull = mat(0x3b5c7a, { roughness: 0.6, metalness: 0.3 });
+  const hullDark = mat(0x22344a, { roughness: 0.7, metalness: 0.3 });
+  const scorch = mat(0x15110e, { roughness: 1 });
+  const warn = mat(0xe8a23a);
+
+  // ---------- The wreck (present and future) ----------
+  const wreck = new THREE.Group();
+  const body = group(wreck, LX, 0, LZ);
+  body.rotation.z = 0.035; // It came down a little crooked.
+  // Floor, roof, walls (the north wall has the hatch opening).
+  mesh(rbox(HALF_X * 2 + 0.2, 0.14, HALF_Z * 2 + 0.2, 0.05), hullDark, 0, 0.07, 0, body);
+  mesh(rbox(HALF_X * 2 + 0.3, 0.2, HALF_Z * 2 + 0.3, 0.08), hull, 0, 2.5, 0, body);
+  mesh(rbox(HALF_X * 2 + 0.2, 2.4, 0.14, 0.05), hull, 0, 1.25, HALF_Z, body);
+  mesh(rbox(0.14, 2.4, HALF_Z * 2, 0.05), hull, -HALF_X, 1.25, 0, body);
+  mesh(rbox(0.14, 2.4, HALF_Z * 2, 0.05), hull, HALF_X, 1.25, 0, body);
+  const side = HALF_X - HATCH_HALF;
+  mesh(rbox(side, 2.4, 0.14, 0.05), hull, -HATCH_HALF - side / 2, 1.25, -HALF_Z, body);
+  mesh(rbox(side, 2.4, 0.14, 0.05), hull, HATCH_HALF + side / 2, 1.25, -HALF_Z, body);
+  mesh(rbox(HATCH_HALF * 2, 0.4, 0.14, 0.05), hull, 0, 2.25, -HALF_Z, body);
+  // Warning stripes round the hatch.
+  for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.08, 2.0, 0.16), warn, s * (HATCH_HALF + 0.04), 1.0, -HALF_Z, body);
+  // The nose: a cracked cockpit window at the west end.
+  mesh(new THREE.SphereGeometry(1.25, 14, 10, 0, Math.PI).rotateY(-Math.PI / 2).scale(0.9, 0.9, 1), hull, -HALF_X - 0.05, 1.3, 0, body);
+  const glass = mesh(new THREE.CircleGeometry(0.55, 16).rotateY(-Math.PI / 2), mat(0x203040, { emissive: 0x101820, roughness: 0.1 }), -HALF_X - 0.95, 1.5, 0, body);
+  glass.scale.set(1, 0.7, 1.2);
+  // The engine at the east end, broken and smoking.
+  mesh(new THREE.CylinderGeometry(0.7, 0.95, 1.0, 12).rotateZ(Math.PI / 2), hullDark, HALF_X + 0.6, 1.0, 0, body);
+  mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.2, 12).rotateZ(Math.PI / 2), scorch, HALF_X + 1.15, 1.0, 0, body);
+  // A bent fin and a broken landing leg.
+  const fin = mesh(rbox(1.4, 0.08, 0.9, 0.03), hull, 0.6, 2.7, 0.9, body);
+  fin.rotation.set(0.5, 0, 0.3);
+  const leg = mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), m.metal, 1.6, 0.4, -1.6, body);
+  leg.rotation.set(1.1, 0, 0.4);
+  // Inside: the crash seat (facing the hatch), the console with a cracked screen, loose cables.
+  const seat = group(body, 0.2, 0, 1.05);
+  mesh(rbox(0.7, 0.12, 0.6, 0.04), hullDark, 0, 0.55, 0, seat);
+  mesh(rbox(0.7, 0.9, 0.12, 0.04), hullDark, 0, 1.0, 0.28, seat);
+  mesh(new THREE.BoxGeometry(0.05, 0.8, 0.05), warn, -0.22, 1.0, 0.2, seat).rotation.z = 0.3; // A harness strap, cut.
+  mesh(rbox(0.5, 1.1, 1.6, 0.05), hullDark, -HALF_X + 0.32, 0.75, 0.2, body);
+  // The status screen: one version while the beacon is on, one after its cell is gone.
+  const screenOn = labelPlane(['HULL: BROKEN', 'NAV: NO SIGNAL', 'BEACON: ON'], 0.9, 0.6, { bg: '#2a0c0c', color: '#ff8a6a', font: 40 });
+  const screenOff = labelPlane(['HULL: BROKEN', 'NAV: NO SIGNAL', 'BEACON: OFF'], 0.9, 0.6, { bg: '#1a0808', color: '#a04a3a', font: 40 });
+  for (const sc of [screenOn, screenOff]) {
+    sc.position.set(-HALF_X + 0.585, 1.5, 0.2);
+    sc.rotation.set(0, Math.PI / 2, 0);
+    body.add(sc);
+  }
+  for (let i = 0; i < 3; i++) {
+    const cable = mesh(new THREE.TorusGeometry(0.18 + i * 0.06, 0.022, 6, 18, Math.PI), m.trim, -0.6 + i * 0.5, 2.42, -0.4 + i * 0.3, body);
+    cable.rotation.x = Math.PI;
+  }
+  // The hatch release on the inside, next to the hatch (a yellow and black handle).
+  mesh(rbox(0.2, 0.34, 0.08, 0.03), warn, 1.25, 1.25, -HALF_Z + 0.12, body);
+  mesh(new THREE.BoxGeometry(0.06, 0.2, 0.12), mat(0x111111), 1.25, 1.2, -HALF_Z + 0.18, body);
+  // The emergency beacon, on the outside of the back (south) wall: a box with a mast and a lamp.
+  const beacon = group(body, 1.2, 0, HALF_Z + 0.25);
+  beacon.rotation.y = -Math.PI / 2;
+  mesh(rbox(0.4, 0.7, 0.6, 0.04), hullDark, 0, 1.0, 0, beacon);
+  mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), m.metal, 0, 2.0, 0, beacon);
+  const tag = labelPlane(['BEACON', 'DO NOT REMOVE'], 0.36, 0.2, { bg: '#e8a23a', color: '#1a1208', font: 44 });
+  tag.position.set(0.21, 1.15, 0);
+  tag.rotation.y = Math.PI / 2;
+  beacon.add(tag);
+  const cellOn = glow(0x9ff0ff, 2.4);
+  const cellOff = mat(0x1a1d24);
+  const cell = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 10), cellOn, 0.21, 0.82, 0, beacon);
+  cell.rotation.z = Math.PI / 2;
+  const lampOn = glow(0xff6a20, 3);
+  const lampOff = mat(0x331a10);
+  const lamp = mesh(new THREE.SphereGeometry(0.09, 8, 6), lampOn, 0, 2.75, 0, beacon);
+
+  // Debris on the ground and a long scorch trail from the east.
+  const trail = mesh(new THREE.PlaneGeometry(16, 2.6).rotateX(-Math.PI / 2), scorch, LX + 9, 0.015, LZ + 0.4, wreck);
+  trail.rotation.y = 0.08;
+  const rand = mulberry(7);
+  for (let i = 0; i < 14; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = 3 + rand() * 4;
+    const x = LX + Math.cos(a) * r;
+    const z = LZ + Math.sin(a) * r * 0.8;
+    const piece = mesh(rbox(0.2 + rand() * 0.6, 0.06 + rand() * 0.15, 0.2 + rand() * 0.5, 0.03), rand() < 0.5 ? hull : hullDark, x, 0.06, z, wreck);
+    piece.rotation.set(rand() * 0.4, rand() * 6, rand() * 0.4);
+  }
+  P.prop('lander', { wreck }, (c) => (c.timeline === 'past' ? '' : 'wreck'), V(LX, 1, LZ));
+
+  // ---------- The hatch (it swings down into a ramp) ----------
+  const hatch = new THREE.Group();
+  hatch.position.set(LX, 0.1, LZ - HALF_Z - 0.02);
+  mesh(rbox(HATCH_HALF * 2 + 0.12, 2.08, 0.12, 0.05), hull, 0, 1.0, 0, hatch); // A little wider than the opening: no gap.
+  mesh(new THREE.BoxGeometry(1.0, 0.08, 0.14), warn, 0, 1.6, 0, hatch);
+  mesh(new THREE.BoxGeometry(1.0, 0.08, 0.14), warn, 0, 0.4, 0, hatch);
+  bc.scene.add(hatch);
+  let hatchAngle = 0;
+  P.animators.push((dt, _time, ctxOf, t) => {
+    const c = ctxOf(t);
+    hatch.visible = c.timeline !== 'past';
+    const target = c.facts.hatchOpen || c.timeline === 'future' ? 1.35 : 0;
+    hatchAngle += (target - hatchAngle) * Math.min(1, dt * 3);
+    hatch.rotation.x = -hatchAngle;
+  });
+
+  // ---------- The chronometer in the debris ----------
+  // The same tracker as in the hand: it lies on its back, a little tilted, the cracked screen up and dark.
+  const chrono = group(bc.scene, LANDER_ANCHORS.chronometer.x, LANDER_ANCHORS.chronometer.y, LANDER_ANCHORS.chronometer.z);
+  chrono.scale.setScalar(1.3);
+  chrono.rotation.set(0.08, 0.6, -0.06);
+  const faceMat = glow(0x6080a0, 0.6);
+  const parts = buildTrackerModel(faceMat);
+  parts.group.rotation.x = -Math.PI / 2;
+  parts.group.position.y = 0.02;
+  chrono.add(parts.group);
+  const face = parts.screen;
+  // The broken strap, still on one grip.
+  mesh(new THREE.BoxGeometry(0.22, 0.008, 0.025), mat(0xb08a5a), 0.16, 0.012, 0.03, chrono).rotation.y = 0.5;
+  // A faint blue glint that pulses, so the player can find the tracker in the dark.
+  const glint = new THREE.PointLight(0x7aa8ff, 0, 3.5, 1.6);
+  glint.position.set(LANDER_ANCHORS.chronometer.x, LANDER_ANCHORS.chronometer.y + 0.35, LANDER_ANCHORS.chronometer.z);
+  bc.scene.add(glint);
+  P.animators.push((_dt, time, ctxOf, t) => {
+    const c = ctxOf(t);
+    chrono.visible = c.timeline === 'present' && !c.facts.hasChronometer;
+    const pulse = Math.max(0, Math.sin(time * 2));
+    (face.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6 + pulse * 2.2;
+    glint.intensity = chrono.visible ? 0.4 + pulse * 2.2 : 0;
+  });
+
+  // ---------- Lights: a red alarm in the cabin while the beacon has power ----------
+  const alarm = new THREE.PointLight(0xff3020, 0, 7, 1.5);
+  alarm.position.set(LX, 2.1, LZ);
+  bc.scene.add(alarm);
+  P.animators.push((_dt, time, ctxOf, t) => {
+    const c = ctxOf(t);
+    const live = c.timeline === 'present' && !c.facts.chronoPowered;
+    alarm.intensity = live ? 3 + Math.max(0, Math.sin(time * 4)) * 9 : 0;
+    lamp.material = live && Math.sin(time * 5) > 0 ? lampOn : lampOff;
+    cell.visible = c.timeline !== 'past' && !c.facts.chronoPowered;
+    screenOn.visible = !c.facts.chronoPowered;
+    screenOff.visible = c.facts.chronoPowered;
+    cell.material = c.timeline === 'present' ? cellOn : cellOff;
+  });
+  emitters.push({ pos: V(LX + HALF_X + 1.2, 1.2, LZ), kind: 'steam', rate: 3, active: (c: WorldContext) => c.timeline === 'present' });
+
+  // ---------- Colliders (not in the past) ----------
+  const col = bc.col;
+  col.segment(LX - HALF_X, LZ + HALF_Z, LX + HALF_X, LZ + HALF_Z, 0.12, notPast);
+  col.segment(LX - HALF_X, LZ - HALF_Z, LX - HALF_X, LZ + HALF_Z, 0.12, notPast);
+  col.segment(LX + HALF_X, LZ - HALF_Z, LX + HALF_X, LZ + HALF_Z, 0.12, notPast);
+  col.segment(LX - HALF_X, LZ - HALF_Z, LX - HATCH_HALF, LZ - HALF_Z, 0.12, notPast);
+  col.segment(LX + HATCH_HALF, LZ - HALF_Z, LX + HALF_X, LZ - HALF_Z, 0.12, notPast);
+  // The closed hatch.
+  col.segment(LX - HATCH_HALF, LZ - HALF_Z, LX + HATCH_HALF, LZ - HALF_Z, 0.12, (c) => c.timeline === 'present' && !c.facts.hatchOpen);
+  // The nose, the engine and the beacon on the outside.
+  col.circle(LX - HALF_X - 0.6, LZ, 1.0, notPast);
+  col.circle(LX + HALF_X + 0.8, LZ, 0.9, notPast);
+  col.circle(LX + 1.2, LZ + HALF_Z + 0.25, 0.35, notPast);
+  // Furniture inside.
+  col.box(LX - HALF_X + 0.32, LZ + 0.2, 0.5, 1.6, notPast);
+  col.box(LX + 0.2, LZ + 1.1, 0.7, 0.4, notPast);
+}
+
+function mulberry(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

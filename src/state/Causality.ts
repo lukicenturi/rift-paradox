@@ -1,0 +1,309 @@
+/**
+ * The causal model. It derives the consequences of the history (facts).
+ * All scene objects read this model. They do not read the facts directly,
+ * so one rule here changes every object that depends on it.
+ */
+import type { Facts } from './WorldState';
+import type { Timeline } from './types';
+import { RESONANCE, TESSALY } from './glyphs';
+
+export type FutureLook = 'overgrown' | 'frozen' | 'ash' | 'seam';
+export type PresentLook = 'dark' | 'flooded' | 'burned' | 'powered';
+export type CoolingStatus = 'idle' | 'overpressure' | 'overheat' | 'stable';
+
+export interface Derived {
+  /** The radiator loop carries heat only when its valve and the exterior shutter are both open. */
+  radiatorLoopWorks: boolean;
+  /** The past: the status of the cooling at the current generator load. */
+  coolingStatus: CoolingStatus;
+  /** Full load and the reservoir loop open: the reservoir ruptures over the years. */
+  flooded: boolean;
+  /** Full load and no working loop: the generator room burns. */
+  burned: boolean;
+  /** Full load and only the radiator loop: the station is stable. */
+  coolingRerouted: boolean;
+  /** The present: the generator still gives power. */
+  presentPowered: boolean;
+  presentLook: PresentLook;
+  futureLook: FutureLook;
+  /** The present control room door opens. */
+  controlDoorOpenPresent: boolean;
+  /** The future control room door opens (Mara left it unlocked). */
+  controlDoorOpenFuture: boolean;
+  /** Mara completes the Lantern and sends her message. */
+  maraSentMessage: boolean;
+  /** Mara survives the disaster (she leaves on the last shuttle). */
+  maraSurvived: boolean;
+  /** The Seam (the temporal anomaly) stays open and spreads. */
+  seamOpen: boolean;
+  /** The garden tree lives (the recycler kept it alive). */
+  gardenAlive: boolean;
+  /** Present: the giant garden tree holds up the fallen piece of dome, so the workshop door is free. A burned tree cannot. */
+  treeHoldsDome: boolean;
+  /** The Lantern rings point at Tessaly through the Seam. */
+  lanternTuned: boolean;
+  /** Mara's father's letter reached her in 2614 (the comm array delivered its buffer). */
+  letterDelivered: boolean;
+  /** Dosh's governor holds the containment with a long-life cell. */
+  governorActive: boolean;
+  /** Dosh stayed aboard (the Wren's cell went into the governor; the Wren lifts only one person). */
+  doshStayed: boolean;
+  /** The Lantern's core went into the Keeper: the stranger stayed to start it (and gave the tracker's cell). */
+  youStayed: boolean;
+  /** The Lantern's core is out of the Lantern (carried or in the governor). */
+  lanternCoreRemoved: boolean;
+}
+
+export function derive(f: Readonly<Facts>): Derived {
+  const fullLoad = f.generatorRepaired;
+  const radiatorLoopWorks = f.valveRadiatorOpen && f.shutterOpen;
+
+  let coolingStatus: CoolingStatus = 'idle';
+  if (fullLoad) {
+    if (f.valveReservoirOpen) coolingStatus = 'overpressure';
+    else if (!radiatorLoopWorks) coolingStatus = 'overheat';
+    else coolingStatus = 'stable';
+  }
+
+  const flooded = coolingStatus === 'overpressure';
+  const burned = coolingStatus === 'overheat';
+  const coolingRerouted = coolingStatus === 'stable';
+  const presentPowered = fullLoad && !burned;
+
+  const presentLook: PresentLook = burned ? 'burned' : flooded ? 'flooded' : presentPowered ? 'powered' : 'dark';
+
+  const lanternTuned = f.ring2 === RESONANCE && f.ring3 === TESSALY;
+  const governorActive = f.governorCell !== 'none';
+  const lanternCoreRemoved = f.governorCell === 'lantern' || f.carriedCell === 'lantern';
+  // Mara sends her message when the Lantern has stable full power, is tuned, and still has its core.
+  const maraSentMessage = coolingRerouted && lanternTuned && !lanternCoreRemoved;
+  // The transmission feeds the Seam. Only a person or the governor can hold it after that.
+  const seamOpen = maraSentMessage && !governorActive;
+  // Mara survives if she leaves early (message sent) or if the governor takes her place.
+  const maraSurvived = maraSentMessage || governorActive;
+  const futureLook: FutureLook = seamOpen ? 'seam' : flooded ? 'frozen' : burned ? 'ash' : 'overgrown';
+
+  return {
+    radiatorLoopWorks,
+    coolingStatus,
+    flooded,
+    burned,
+    coolingRerouted,
+    presentPowered,
+    presentLook,
+    futureLook,
+    controlDoorOpenPresent: presentPowered && !flooded,
+    controlDoorOpenFuture: seamOpen,
+    maraSentMessage,
+    maraSurvived,
+    seamOpen,
+    gardenAlive: f.recyclerFixed,
+    treeHoldsDome: f.recyclerFixed && !burned,
+    lanternTuned,
+    letterDelivered: f.commsRepaired,
+    governorActive,
+    doshStayed: f.governorCell === 'wren',
+    youStayed: f.governorCell === 'lantern',
+    lanternCoreRemoved,
+  };
+}
+
+/** The context that each timeline object uses to select its look. */
+export interface WorldContext {
+  timeline: Timeline;
+  facts: Readonly<Facts>;
+  d: Derived;
+}
+
+export class CausalModel {
+  private cacheVersion = -1;
+  private cache!: Derived;
+
+  constructor(private readonly source: { snapshot(): Readonly<Facts>; getVersion(): number }) {}
+
+  get(): Derived {
+    const v = this.source.getVersion();
+    if (v !== this.cacheVersion) {
+      this.cache = derive(this.source.snapshot());
+      this.cacheVersion = v;
+    }
+    return this.cache;
+  }
+
+  context(timeline: Timeline): WorldContext {
+    return { timeline, facts: this.source.snapshot(), d: this.get() };
+  }
+}
+
+/**
+ * A causal link is a cause and effect that the player can see.
+ * When the player sees the effect, the link goes into the journal.
+ */
+export interface CausalLink {
+  id: string;
+  cause: string;
+  effect: string;
+  /** The timeline in which the player sees the effect. */
+  observeIn: Timeline;
+  /** The effect exists now. */
+  holds: (c: WorldContext) => boolean;
+  /** Optional: the area where the player must be to see the effect. */
+  area?: { x: number; z: number; r: number };
+}
+
+/** The time of a cause or an effect, read from its "(Past)" mark, and the text without the mark. */
+export function splitTime(text: string): { time: Timeline; text: string } {
+  const m = text.match(/\s*\((Past|Present|Future)\)\.?$/);
+  const time = (m ? m[1].toLowerCase() : 'past') as Timeline;
+  const clean = m ? text.slice(0, m.index) + '.' : text;
+  return { time, text: clean };
+}
+
+export const CAUSAL_LINKS: CausalLink[] = [
+  {
+    id: 'garden',
+    cause: 'You helped Mara restart the recycler (Past).',
+    effect: 'The garden tree survived for 300 years (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.gardenAlive,
+    area: { x: 3, z: 12, r: 6 },
+  },
+  {
+    id: 'tree-dome',
+    cause: "You fixed Mara's air machine, and the garden lived (Past).",
+    effect: 'The tree grew huge. A branch holds up the fallen dome. The workshop door is free (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.treeHoldsDome && c.facts.seenFallenDome,
+    area: { x: -4, z: 1, r: 7 },
+  },
+  {
+    id: 'generator',
+    cause: 'You turned the coupler of the generator (Past).',
+    effect: 'The generator still runs after 300 years (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.presentPowered,
+    area: { x: -16, z: 8, r: 8 },
+  },
+  {
+    id: 'flood',
+    cause: 'Full power sent all heat to the ice tank (Past).',
+    effect: 'The ice tank broke and water filled the station (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.flooded,
+  },
+  {
+    id: 'fire',
+    cause: 'Full power ran with no working cooling (Past).',
+    effect: 'The generator room burned (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.burned,
+  },
+  {
+    id: 'ice',
+    cause: 'The flood water stayed in the station (Present).',
+    effect: 'The water froze. The station is a block of ice (Future).',
+    observeIn: 'future',
+    holds: (c) => c.d.futureLook === 'frozen',
+  },
+  {
+    id: 'shutter',
+    cause: 'You opened the radiator shutters (Past).',
+    effect: 'The radiator is open and has no ice (Present).',
+    observeIn: 'present',
+    holds: (c) => c.facts.shutterOpen,
+    area: { x: 25, z: 8, r: 7 },
+  },
+  {
+    id: 'dry',
+    cause: 'You sent the heat out through the radiator (Past).',
+    effect: 'The station is dry and the control room has power (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.coolingRerouted,
+  },
+  {
+    id: 'seam',
+    cause: 'Mara sent her message through the Seam (Past).',
+    effect: 'The Seam opened and grew through the station (Future).',
+    observeIn: 'future',
+    holds: (c) => c.d.seamOpen,
+  },
+  {
+    id: 'note',
+    cause: 'Mara survived and left before the disaster (Past).',
+    effect: 'She left the control room unlocked for you (Future).',
+    observeIn: 'future',
+    holds: (c) => c.d.controlDoorOpenFuture,
+    area: { x: 0, z: -9, r: 5 },
+  },
+  {
+    id: 'wrench',
+    cause: 'You gave Dosh his wrench back (Past).',
+    effect: 'It is no longer on the hangar floor. He took it with him (Present).',
+    observeIn: 'present',
+    holds: (c) => c.facts.wrenchReturned && !c.d.doshStayed,
+    area: { x: 21, z: -16, r: 7 },
+  },
+  {
+    id: 'letter',
+    cause: 'You repaired the comm array (Past).',
+    effect: "Her father's letter was delivered in 2614, not lost (Present).",
+    observeIn: 'present',
+    holds: (c) => c.d.letterDelivered,
+    area: { x: 25, z: -11, r: 5 },
+  },
+  {
+    id: 'tower',
+    cause: 'You installed the relay core (Past).',
+    effect: 'The comms tower still points at the sky (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.letterDelivered,
+    area: { x: 30, z: -14, r: 8 },
+  },
+  {
+    id: 'sealed',
+    cause: "Dosh's Keeper held the shield (Past).",
+    effect: 'The Seam is sealed, and Mara still left (Future).',
+    observeIn: 'future',
+    holds: (c) => c.d.governorActive,
+  },
+  {
+    id: 'dosh',
+    cause: "The Wren's cell went into the Keeper (Past).",
+    effect: 'Dosh stayed on the station. His bench is still ready for work (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.doshStayed,
+    area: { x: 14, z: -10, r: 5 },
+  },
+  {
+    id: 'chair',
+    cause: 'Mara survived the last night (Past).',
+    effect: 'The chair at the shield console is empty (Present).',
+    observeIn: 'present',
+    holds: (c) => c.facts.seenMaraRemains && c.d.maraSurvived && !c.d.doshStayed && !c.d.youStayed,
+    area: { x: -0.8, z: -13.3, r: 5.5 },
+  },
+  {
+    id: 'dosh-chair',
+    cause: "The Wren's cell went into the Keeper (Past).",
+    effect: 'Dosh sits in the chair at the shield console (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.doshStayed,
+    area: { x: -0.8, z: -13.3, r: 5.5 },
+  },
+  {
+    id: 'you-chair',
+    cause: "The Lantern's core went into the Keeper (Past).",
+    effect: 'You sit in the chair at the shield console. Your tracker is dark on the desk (Present).',
+    observeIn: 'present',
+    holds: (c) => c.d.youStayed && c.facts.seenOwnRemains,
+    area: { x: -0.8, z: -13.3, r: 5.5 },
+  },
+  {
+    id: 'memorial',
+    cause: 'In the first history, Mara stayed on the station (Past).',
+    effect: 'Somebody put a stone for her outside (Future).',
+    observeIn: 'future',
+    holds: (c) => !c.d.maraSurvived,
+    area: { x: 8, z: 30, r: 5 },
+  },
+];

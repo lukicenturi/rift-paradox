@@ -1,0 +1,1370 @@
+/**
+ * The game: it owns all systems and runs the main loop.
+ * Data flow: player actions -> WorldState (facts) -> CausalModel (derived) -> props, lights, Mara, audio, UI.
+ */
+import * as THREE from 'three';
+import { Input } from './Input';
+import { TimelineManager, WAVE_RANGE } from './TimelineManager';
+import { WorldState, type FactKey, type Facts } from '../state/WorldState';
+import { CausalModel, CAUSAL_LINKS, splitTime, type WorldContext, type CausalLink } from '../state/Causality';
+import type { Timeline } from '../state/types';
+import { PropSystem } from '../world/TimelineProps';
+import { CollisionWorld } from '../world/Colliders';
+import { buildStation, ANCHORS, type StationRefs } from '../world/Station';
+import { AtmosphereSystem } from '../world/Atmosphere';
+import { insideStation } from '../world/Layout';
+import { ROOM_NAMES } from '../world/Signs';
+import { Mara } from '../characters/Mara';
+import { CrewMember, type Speaker } from '../characters/Character';
+import { DOSH_STYLE, ROURKE_STYLE } from '../characters/MaraModel';
+import { DOSH_CONVERSATIONS, ROURKE_CONVERSATIONS, pickFrom } from '../dialogue/crewLines';
+import { HANGAR_ANCHORS } from '../world/Hangar';
+import { Player, PLAYER_RADIUS } from '../player/Player';
+import { InteractionSystem } from '../interaction/Interaction';
+import { DialogueRunner, type Step } from '../dialogue/Dialogue';
+import { pickConversation, ARRIVAL_BARKS, ARRIVAL_BARKS_FIRST } from '../dialogue/maraLines';
+import type { Readable } from '../dialogue/readables';
+import { currentObjective, currentAct, ACT_TITLES } from '../mission/Mission';
+import { registerInteractables } from '../mission/Interactables';
+import { AudioSystem, type Surface } from '../audio/Audio';
+import { UI, TIMELINE_COLOR } from '../ui/UI';
+import { Particles } from '../fx/Particles';
+import { PostFX } from '../fx/PostFX';
+import { endingLines, preserveDescription, type EndingKind } from '../mission/Ending';
+import { clearSave, loadSave, writeSave, loadPhotos, writePhotos } from './Save';
+import { LogCamera, LOG_SHOTS, LINK_SHOTS, type Shot } from '../mission/LogPhotos';
+import type { LinkView } from '../ui/UI';
+
+const YEAR = { past: '2614', present: '2914', future: '3207' } as const;
+import { PlayerBody } from '../player/PlayerBody';
+import { mat } from '../world/Materials';
+import { Mirror } from '../world/Mirror';
+import { LANDER_ANCHORS } from '../world/Lander';
+import { loadQuality, nextQuality, type QualitySettings } from './Quality';
+import { setScatterDensity } from '../world/Scatter';
+import { TrackerView, type TrackerScreen } from '../fx/Tracker';
+import { CHAIR, remainsOf } from '../world/Remains';
+import { seamView } from '../state/SeamView';
+import { anchorFx } from '../state/AnchorFx';
+import { ANCHOR_POS } from '../world/Anchor';
+import { genProc, resetGenProc, BACKUP_SECONDS, RECHARGE_SECONDS } from '../state/GeneratorProcedure';
+import { recyclerCall, resetRecyclerCall, CALL_READY, CALL_NOW, CALL_END } from '../state/RecyclerCall';
+
+/** Labels that do not count as time echoes: reading and looking, and actions that undo your own progress. */
+const UNDO_OR_READ = /^(Read|Look|Inspect|Listen|Play|Close|Turn the coupler back|Take the Keeper off|Relay cabinet)/;
+import { LOG_CARDS, LOG_LINKS, logView, visibleNow, cardIds, cardTitle } from '../mission/Knowledge';
+
+type Mode = 'start' | 'play' | 'dialogue' | 'reader' | 'journal' | 'pause' | 'decision' | 'ending';
+
+export class Game {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 1200);
+  readonly input: Input;
+  readonly world = new WorldState();
+  readonly causal = new CausalModel(this.world);
+  readonly timeline = new TimelineManager();
+  readonly props: PropSystem;
+  readonly col = new CollisionWorld();
+  readonly station: StationRefs;
+  readonly atmos: AtmosphereSystem;
+  readonly mara: Mara;
+  readonly dosh: CrewMember;
+  readonly rourke: CrewMember;
+  readonly player: Player;
+  readonly interaction = new InteractionSystem();
+  readonly ui = new UI();
+  readonly dialogue: DialogueRunner;
+  readonly audio = new AudioSystem();
+  readonly particles: Particles;
+  readonly post: PostFX;
+
+  private mode: Mode = 'start';
+  private time = 0;
+  private clock = new THREE.Clock();
+  private waveOrigin = new THREE.Vector3();
+  private wave: THREE.Mesh;
+  private waveMat: THREE.ShaderMaterial;
+  private seenLinks = new Set<string>();
+  private doneConversations = new Set<string>();
+  private barkCooldown = 0;
+  private arrivals = 0;
+  private suppressPause = false;
+  private dialogueSpeakers: Partial<Record<string, Speaker>> = {};
+  private shownAct = 1;
+  private saveTimer = 0;
+  private endingStarted = false;
+  private lastCooling = 'idle';
+  // The field log: every fact and question id the player learned, and the ids the player looked at.
+  private known = new Set<string>();
+  private seenLog = new Set<string>();
+  /** The field log photos, by card id. */
+  private photos: Record<string, string> = loadPhotos();
+  private logCam!: LogCamera;
+  private body!: PlayerBody;
+  private mirror!: Mirror;
+  private photoReadyAt = 0;
+  private photoTimeline: string | null = null;
+  private logSelected: string | null = null;
+  private logPage: 'knowledge' | 'changes' = 'knowledge';
+  private logVersion = -1;
+  private hintTimer = 0;
+  // The prologue: the wake-up scene (-1 when it does not run) and the chronometer tuning.
+  private introTime = -1;
+  private introStep = 0;
+  private alarmTimer = 0;
+  private damageTimer = 2;
+  private tuneTimer = 0;
+  /** The first jump into the past is running: show the discovery when it ends. */
+  private firstJump = false;
+  /** No new big moment before this time (after finding the remains). */
+  private quietUntil = 0;
+  private signal2 = { strength: 0, angle: 0, active: false };
+  private signal2Tick = 0;
+  /** No act title before this time (so that it does not cover the first-jump moment). */
+  private actHoldUntil = 0;
+  private quality: QualitySettings = loadQuality();
+  // The tracker in the hand.
+  private readonly tracker = new TrackerView();
+  private trackerRaised = false;
+  private signal = { strength: 0, angle: 0 };
+  private echoTimer = 0;
+  private echoes: { pos: THREE.Vector3; t: Timeline }[] = [];
+
+  constructor(container: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(this.renderer.domElement);
+
+    this.input = new Input(this.renderer.domElement);
+    this.props = new PropSystem(this.scene, this.causal);
+    this.atmos = new AtmosphereSystem(this.scene, this.renderer);
+    this.station = buildStation(this.scene, this.props, this.col);
+    this.mara = new Mara(this.scene);
+    this.col.add(this.mara.collider);
+    // The crew, in the past only.
+    const past = (c: WorldContext) => c.timeline === 'past';
+    this.dosh = new CrewMember(this.scene, DOSH_STYLE, HANGAR_ANCHORS.dosh.x, HANGAR_ANCHORS.dosh.z, Math.PI / 2, 'work', past);
+    this.rourke = new CrewMember(this.scene, ROURKE_STYLE, -4.2, -13.0, 0.5, 'arms', past);
+    this.col.add(this.dosh.collider);
+    this.col.add(this.rourke.collider);
+    this.player = new Player(this.camera);
+    this.particles = new Particles(this.scene);
+    this.post = new PostFX(this.renderer, this.scene, this.camera);
+    this.logCam = new LogCamera(this.renderer, this.scene);
+    // Your own body, seen only as a reflection in the dark window of the lander (east wall).
+    this.body = new PlayerBody(this.scene);
+    this.mirror = new Mirror(this.scene, this.body, new THREE.Vector3(8.04, 1.5, 40.9), -Math.PI / 2, 0.55, 0.75, mat(0x3b5c7a, { metalness: 0.3, roughness: 0.6 }));
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.setupShadowCasters();
+    this.post.addOverlay(this.tracker.scene, this.tracker.camera);
+    this.player.onLand = (speed) => {
+      if (speed < 2.5) return;
+      const s = this.surfaceUnderfoot(false);
+      this.audio.footstep(s, true);
+      setTimeout(() => this.audio.footstep(s, true), 60);
+    };
+    this.player.onStep = (inWater) => this.audio.footstep(this.surfaceUnderfoot(inWater), Math.hypot(this.player.vel.x, this.player.vel.y) > 4.5);
+    this.applyQuality();
+    this.dialogue = new DialogueRunner(this.ui);
+
+    // The time wave: a shell that grows out from the player.
+    this.waveMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { color: { value: new THREE.Color() }, alpha: { value: 0 } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix*vec4(position,1.0);
+        vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform vec3 color; uniform float alpha; varying vec3 vN; varying vec3 vV;
+        void main(){ float f = pow(1.0-abs(dot(vN,vV)), 3.0); gl_FragColor = vec4(color*(0.15+f*1.4), alpha*(0.2+f)); }`,
+    });
+    this.wave = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), this.waveMat);
+    this.wave.visible = false;
+    this.wave.renderOrder = 5;
+    this.scene.add(this.wave);
+
+    registerInteractables(this);
+    this.wireEvents();
+    this.resetWorld();
+    window.addEventListener('resize', () => this.onResize());
+    // The mouse wheel scrolls the open log or reader card (the mouse is locked, so the scrollbar cannot be dragged).
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.mode === 'journal' || this.mode === 'reader') this.ui.scrollActive(e.deltaY);
+      },
+      { passive: true },
+    );
+  }
+
+  // ---------- Setup ----------
+
+  private wireEvents(): void {
+    this.input.onLockChange = (locked) => {
+      if (!locked && !this.suppressPause && (this.mode === 'play' || this.mode === 'dialogue' || this.mode === 'reader' || this.mode === 'journal')) this.pause();
+    };
+    document.getElementById('btn-start')!.addEventListener('click', () => this.begin(false));
+    document.getElementById('btn-continue')!.addEventListener('click', () => this.begin(true));
+    document.getElementById('btn-continue')!.classList.toggle('hidden', !loadSave());
+    document.getElementById('btn-resume')!.addEventListener('click', () => this.resume());
+    document.getElementById('btn-restart')!.addEventListener('click', () => this.restart());
+    document.getElementById('btn-quality')!.addEventListener('click', () => {
+      this.quality = nextQuality(this.quality);
+      this.applyQuality();
+    });
+    document.getElementById('btn-again')!.addEventListener('click', () => this.restart());
+    document.querySelectorAll<HTMLElement>('#decision .opt').forEach((b) =>
+      b.addEventListener('click', () => this.decide(b.dataset.c as 'restore' | 'preserve')),
+    );
+    this.renderer.domElement.addEventListener('click', () => {
+      if (this.mode === 'play' && !this.input.locked) this.input.lock();
+      if (this.mode === 'dialogue') this.dialogue.advance();
+    });
+
+    this.timeline.on((e, _from, to) => {
+      if (e === 'start' || e === 'reverse') this.audio.timeShift(e);
+      if (e === 'complete') {
+        this.audio.timeShift('complete');
+        this.wave.visible = false;
+        if (to === 'past') this.onArrivePast();
+        if (to === 'future') this.world.set('visitedFuture', true);
+        this.saveTimer = 0.3;
+      }
+    });
+
+    this.props.onSwap = (p, during) => {
+      if (!during) return;
+      const c = new THREE.Color(TIMELINE_COLOR[this.timeline.forward ? this.timeline.to : this.timeline.from]);
+      this.particles.spawn('time', p.anchor, 10, c);
+    };
+
+    this.dialogue.state = () => ({ f: this.world.snapshot(), d: this.causal.get() });
+    this.dialogue.onSet = (p) => {
+      for (const [k, v] of Object.entries(p)) this.world.set(k as FactKey, v as Facts[FactKey], 'past');
+    };
+    this.dialogue.onLine = (l) => {
+      if (l.cue) this.audio.cue(l.cue);
+      const s = this.dialogueSpeakers[l.who];
+      if (s) {
+        s.anim.emotion = l.emo ?? 'neutral';
+        if (l.pose) s.pose = l.pose;
+      }
+    };
+    this.dialogue.onEnd = () => {
+      for (const s of [this.mara, this.mara.holoSpeaker, this.dosh, this.rourke]) {
+        s.anim.engaged = false;
+        s.anim.talking = 0;
+      }
+      this.player.lookTarget = null;
+      this.dialogueSpeakers = {};
+      if (this.mode === 'dialogue') this.mode = 'play';
+      this.save();
+    };
+
+    // Reactions to history changes.
+    this.world.on((e) => {
+      if (e.fact === 'generatorRepaired' && e.value === true && this.timeline.playerTimeline === 'past') {
+        if (this.distToMara() > 8) this.maraBark('Hello, person in the generator room! I see full power on my screen!', true);
+      }
+      if (e.fact === 'hasTorqueKey' && e.value) this.tracker.showItem('key');
+      if (e.fact === 'hasRelayCore' && e.value) this.tracker.showItem('relay');
+      if (e.fact === 'hasGovernor' && e.value) this.tracker.showItem('keeper');
+      if (e.fact === 'hasWrench' && e.value) this.tracker.showItem('wrench');
+      if (e.fact === 'carriedCell' && e.value !== 'none') this.tracker.showItem(e.value === 'lantern' ? 'lantern-core' : 'wren-cell');
+      if (e.fact === 'hasTorqueKey' && e.value) this.toast('Mara gave you her torque key. It opens tight bolts.', 'Item');
+      if (e.fact === 'hasRelayCore' && e.value) this.toast('Dosh gave you a new relay core for the comm array.', 'Item');
+      if (e.fact === 'hasGovernor' && e.value) this.toast("Dosh gave you the Keeper. It is heavy.", 'Item');
+      if (e.fact === 'carriedCell' && e.value !== 'none') this.toast(e.value === 'lantern' ? "You carry the Lantern's core. It is warm." : "You carry the Wren's power cell. It hums.", 'Item');
+      if (e.fact === 'commsRepaired' && e.value && this.timeline.playerTimeline === 'past' && this.distToMara() > 8)
+        setTimeout(() => this.maraBark("The comm array works?! Stranger, come to the workshop. Please!", true), 3500);
+      this.saveTimer = 0.5;
+      // Mara notices the cooling status from the workshop.
+      const status = this.causal.get().coolingStatus;
+      if (status !== this.lastCooling && this.timeline.playerTimeline === 'past' && this.mode !== 'ending') {
+        if (status === 'overheat')
+          this.maraBark("It is getting hot! Stranger, pipe A needs the radiator shutters open. They are outside. Sorry.", true);
+        if (status === 'stable' && this.lastCooling !== 'idle')
+          this.maraBark('Full power, and all lights green? Come to the workshop, please!', true);
+      }
+      this.lastCooling = status;
+    });
+  }
+
+  private resetWorld(): void {
+    this.world.reset();
+    this.shownAct = -1;
+    this.timeline.jump('present');
+    this.player.reset(ANCHORS.spawn.x, ANCHORS.spawn.z, 0);
+    this.introTime = -1;
+    this.quietUntil = 0;
+    resetGenProc();
+    this.renderer.domElement.style.filter = '';
+    this.mara.reset(this.causal.context('past'));
+    this.props.snapAll('present');
+    this.particles.clear();
+    this.seenLinks.clear();
+    this.doneConversations.clear();
+    this.arrivals = 0;
+    this.endingStarted = false;
+    this.lastCooling = 'idle';
+    this.ui.setJournal([]);
+    this.known.clear();
+    this.photos = {};
+    this.seenLog.clear();
+    this.logSelected = null;
+    this.hintTimer = 0;
+    this.updateLog(true);
+  }
+
+  // ---------- Mode changes ----------
+
+  private begin(fromSave = false): void {
+    if (fromSave) this.loadGame();
+    else clearSave();
+    this.audio.init();
+    this.ui.show('#start', false);
+    this.ui.show('#hud', true);
+    this.mode = 'play';
+    this.input.lock();
+    if (fromSave) this.toast('Welcome back to Halden.', 'Continue', 3);
+    else this.startIntro();
+  }
+
+  // ---------- The prologue ----------
+
+  /** The wake-up: black screen, heartbeat, a slow blurry eye opening, the alarm, a broken radio call. */
+  private startIntro(): void {
+    this.introTime = 0;
+    this.introStep = 0;
+    this.player.pitch = -0.35;
+    this.player.yaw = 0.5;
+    this.renderer.domElement.style.filter = 'brightness(0)';
+  }
+
+  private updateIntro(dt: number): void {
+    if (this.introTime < 0) return;
+    const t = (this.introTime += dt);
+    // The eyes open: from black and blurred to clear, in three slow blinks.
+    const open = THREE.MathUtils.smoothstep(t, 2.5, 11);
+    const blink = t < 11 ? 0.55 + 0.45 * Math.max(0, Math.sin(t * 1.3 - 2)) : 1;
+    const bright = Math.min(1, open * blink + (t > 11 ? 1 : 0));
+    const blur = (1 - open) * 9;
+    this.renderer.domElement.style.filter = t > 12 ? '' : `brightness(${bright.toFixed(3)}) blur(${blur.toFixed(2)}px) saturate(${(0.3 + open * 0.7).toFixed(2)})`;
+    this.player.canMove = t > 9;
+    const steps: [number, () => void][] = [
+      [0.3, () => this.audio.heartbeat(0.6)],
+      [1.4, () => this.audio.heartbeat(0.55)],
+      [2.5, () => this.audio.heartbeat(0.5)],
+      [3.2, () => {
+        this.audio.radioStatic(0.8);
+        this.ui.bark('Radio', '...gent? Agent, do you hear me? Your lander is down.', 4);
+      }],
+      [3.6, () => this.audio.heartbeat(0.4)],
+      [4.8, () => this.audio.heartbeat(0.35)],
+      [7.6, () => {
+        this.audio.radioStatic(0.6);
+        this.ui.bark('Radio', 'That signal from the station... it pulled you out of the sky. We are losing y...', 4.5);
+      }],
+      [12.2, () => {
+        this.audio.radioStatic(1.2);
+        this.ui.bark('Radio', 'Keep your beacon on. Whatever happens, keep the beacon on. We will come for y...', 5);
+      }],
+      [17.5, () => this.audio.radioStatic(1.6)],
+      [21, () => {
+        this.toast('Halden Station, planet Ostra. Year 2914. Tab: your log. H: a hint when you are stuck.', 'Awake', 7);
+        this.introTime = -1;
+      }],
+    ];
+    while (this.introStep < steps.length && t >= steps[this.introStep][0]) steps[this.introStep++][1]();
+  }
+
+  /**
+   * Can the tracker reach this time now? The player does not know about time travel at the start,
+   * so a locked time does nothing at all: no sound, no message.
+   */
+  private timelineLocked(t: Timeline): boolean {
+    const f = this.world.snapshot();
+    if (t === 'present') return false;
+    if (t === 'past') return !f.pastUnlocked;
+    return !f.futureUnlocked;
+  }
+
+  /** While the chronometer has power but no lock: the signal from the station gets stronger near the entrance. */
+  private updateTuning(dt: number): void {
+    const f = this.world.snapshot();
+    const tuning = f.chronoPowered && !f.pastUnlocked && this.timeline.current === 'present' && this.mode === 'play';
+    if (!tuning) return;
+    const bx = ANCHORS.collapse.x - this.player.position.x;
+    const bz = ANCHORS.collapse.z - this.player.position.z;
+    const d = Math.hypot(bx, bz);
+    const strength = THREE.MathUtils.clamp(1 - (d - 3.5) / 18, 0, 1);
+    // The needle: the angle from the view direction to the signal (positive is to the right).
+    const yaw = this.player.yaw;
+    const fwd = -Math.sin(yaw) * bx - Math.cos(yaw) * bz;
+    const right = Math.cos(yaw) * bx - Math.sin(yaw) * bz;
+    this.signal = { strength, angle: Math.atan2(right, fwd) };
+    this.tuneTimer -= dt;
+    if (this.tuneTimer <= 0) {
+      this.audio.tick(strength);
+      this.tuneTimer = 1.1 - strength * 0.95;
+    }
+    if (d < 3.8) {
+      // The first jump: the tracker locks on and throws the player into 2614. Nobody expected that.
+      this.world.set('pastUnlocked', true, 'present');
+      this.trackerRaised = true;
+      this.audio.powerUp();
+      this.toast('SIGNAL LOCKED. The tracker gets hot in your hand. Very hot...', 'Tracker', 3);
+      this.firstJump = true;
+      setTimeout(() => this.requestTimeline('past'), 1300);
+    }
+  }
+
+  /** The red alarm in the lander, until the beacon goes dark. */
+  /**
+   * The lander in danger: a klaxon, sparks, metal groans and air leaks, until the beacon goes dark.
+   * Loud in the cabin, quieter outside. During the wake-up the klaxon is muffled, then clears as the eyes open.
+   */
+  private updateAlarm(dt: number): void {
+    const f = this.world.snapshot();
+    const p = this.player.position;
+    const d = Math.hypot(p.x - LANDER_ANCHORS.wake.x, p.z - LANDER_ANCHORS.wake.z);
+    if (this.timeline.current !== 'present' || f.chronoPowered || d > 22) return;
+    if (this.introTime >= 0 && this.introTime < 1.2) return; // Black screen: only the heartbeat at first.
+    const inCabin = !f.hatchOpen || d < 2.2;
+    const vol = inCabin ? 1 : THREE.MathUtils.clamp(1 - (d - 2) / 20, 0.12, 0.75);
+    const muffle = this.introTime >= 0 ? 1 - THREE.MathUtils.smoothstep(this.introTime, 2, 10) : 0;
+    this.alarmTimer -= dt;
+    if (this.alarmTimer <= 0) {
+      this.audio.klaxon(vol, muffle);
+      this.alarmTimer = 1.25;
+    }
+    // Damage sounds, at random, mostly in the cabin.
+    this.damageTimer -= dt;
+    if (this.damageTimer <= 0) {
+      const r = Math.random();
+      const dv = vol * (1 - muffle * 0.7);
+      if (r < 0.45) this.audio.sparks(dv);
+      else if (r < 0.75) this.audio.groan(dv);
+      else this.audio.hiss(dv);
+      this.damageTimer = 1.5 + Math.random() * 3.5;
+    }
+  }
+
+  /** Write the progress to local storage. */
+  save(): void {
+    if (this.mode === 'start' || this.mode === 'ending' || this.world.get('ending') !== 'none') return;
+    writeSave({
+      facts: this.world.snapshot(),
+      timeline: this.timeline.active ? this.timeline.from : this.timeline.current,
+      x: this.player.position.x,
+      z: this.player.position.z,
+      yaw: this.player.yaw,
+      done: [...this.doneConversations],
+      links: [...this.seenLinks],
+      known: [...this.known],
+      seenLog: [...this.seenLog],
+    });
+  }
+
+  private loadGame(): void {
+    const s = loadSave();
+    if (!s) return;
+    // Saves from before the prologue: the player already has a working chronometer.
+    const old = !('pastUnlocked' in s.facts);
+    this.world.load(old ? { ...s.facts, hatchOpen: true, hasChronometer: true, chronoPowered: true, pastUnlocked: true, futureUnlocked: true } : s.facts, true);
+    this.timeline.jump(s.timeline);
+    this.player.reset(s.x, s.z, s.yaw);
+    for (const d of s.done) this.doneConversations.add(d);
+    for (const l of s.links) this.seenLinks.add(l);
+    for (const k of s.known ?? []) this.known.add(k);
+    for (const k of s.seenLog ?? []) this.seenLog.add(k);
+    this.mara.reset(this.causal.context('past'));
+    this.props.snapAll(s.timeline);
+    this.lastCooling = this.causal.get().coolingStatus;
+    resetGenProc();
+    this.shownAct = currentAct(this.world.snapshot(), this.causal.get());
+    this.refreshJournal();
+    this.logVersion = -1;
+    this.updateLog(true);
+  }
+
+  private pause(): void {
+    if (this.dialogue.active) this.dialogue.end();
+    this.ui.show('#reader', false);
+    this.ui.show('#journal', false);
+    this.mode = 'pause';
+    this.ui.show('#pause', true);
+    this.audio.setMuted(true);
+  }
+
+  private resume(): void {
+    this.ui.show('#pause', false);
+    this.mode = 'play';
+    this.audio.setMuted(false);
+    this.input.lock();
+  }
+
+  restart(): void {
+    this.ui.show('#pause', false);
+    this.ui.show('#ending', false);
+    this.ui.show('#decision', false);
+    this.ui.fade(false);
+    this.ui.show('#hud', true);
+    if (this.dialogue.active) this.dialogue.end();
+    clearSave();
+    this.resetWorld();
+    this.mode = 'play';
+    this.suppressPause = false;
+    this.audio.setMuted(false);
+    this.input.lock();
+    this.startIntro();
+  }
+
+  read(r: Readable): void {
+    this.ui.openReader(r);
+    this.mode = 'reader';
+    this.audio.click();
+  }
+
+  toast(text: string, tag = '', seconds = 4.5): void {
+    this.ui.toast(text, tag, seconds);
+  }
+
+  /** The player understands whose remains are in the chair. */
+  recogniseSelf(): void {
+    this.quietUntil = this.time + 10;
+    this.audio.grief();
+    setTimeout(() => this.ui.bark('You', '...That is my suit. That is my tracker.', 4.5), 1500);
+    setTimeout(() => this.ui.bark('You', 'In this history, I never went home.', 4.5), 6500);
+  }
+
+  maraBark(text: string, intercom = false): void {
+    this.ui.bark(intercom ? 'Mara · intercom' : 'Mara', text);
+    this.mara.talking = 0.8;
+    setTimeout(() => {
+      if (!this.mara.engaged) this.mara.talking = 0;
+    }, 1600);
+  }
+
+  talkToMara(): void {
+    this.talkTo('mara');
+  }
+
+  /** Start a conversation with a character. */
+  talkTo(who: 'mara' | 'dosh' | 'rourke'): void {
+    const f = this.world.snapshot();
+    const d = this.causal.get();
+    const conv =
+      who === 'mara'
+        ? pickConversation(f, d, this.doneConversations)
+        : pickFrom(who === 'dosh' ? DOSH_CONVERSATIONS : ROURKE_CONVERSATIONS, f, d, this.doneConversations);
+    if (!conv.repeat) this.doneConversations.add(conv.id);
+    const speaker: Speaker = who === 'mara' ? this.mara : who === 'dosh' ? this.dosh : this.rourke;
+    speaker.anim.engaged = true;
+    this.dialogueSpeakers = { [who]: speaker };
+    this.player.lookTarget = speaker.headPosition(new THREE.Vector3()).setY(speaker.headPosition().y - 0.07);
+    this.mode = 'dialogue';
+    this.dialogue.start(conv.steps);
+  }
+
+  playRecording(steps: Step[]): void {
+    this.mara.holoEngaged = true;
+    this.dialogueSpeakers = { rec: this.mara.holoSpeaker };
+    this.player.lookTarget = this.mara.holoPosition(new THREE.Vector3()).setY(1.9);
+    this.mode = 'dialogue';
+    this.dialogue.start(steps);
+  }
+
+  /** Which history the anchor would lock in now. */
+  private currentHistory(): EndingKind {
+    const d = this.causal.get();
+    if (d.seamOpen) return 'seam';
+    if (d.governorActive) return this.world.get('governorCell') === 'wren' ? 'wren' : 'lantern';
+    return 'restore';
+  }
+
+  openDecision(): void {
+    const pres = preserveDescription(this.currentHistory());
+    const opt = document.querySelector<HTMLElement>('#decision .opt[data-c="preserve"]')!;
+    opt.querySelector<HTMLElement>('.t')!.textContent = pres.title;
+    opt.querySelector<HTMLElement>('.d')!.textContent = pres.text;
+    this.mode = 'decision';
+    this.suppressPause = true;
+    this.input.unlock();
+    this.ui.show('#decision', true);
+    this.audio.chime();
+  }
+
+  private closeDecision(): void {
+    this.ui.show('#decision', false);
+    this.mode = 'play';
+    this.input.lock();
+    setTimeout(() => (this.suppressPause = false), 300);
+  }
+
+  private decide(choice: 'restore' | 'preserve'): void {
+    if (this.mode !== 'decision' || this.endingStarted) return;
+    this.endingStarted = true;
+    this.ui.show('#decision', false);
+    this.mode = 'ending';
+    this.input.lock();
+    const kind: EndingKind = choice === 'restore' ? 'restore' : this.currentHistory();
+    const input = { toldTruth: this.world.get('toldTruth'), letter: this.world.get('commsRepaired'), wrench: this.world.get('wrenchReturned'), garden: this.world.get('recyclerFixed') };
+    clearSave();
+    if (choice === 'restore') {
+      // Undo the changes to the power in the history. Every timeline follows at once.
+      // The comm array has its own small cell, so the repair (and the letter) survives.
+      this.world.set('generatorRepaired', false, 'past');
+      this.world.set('valveReservoirOpen', true, 'past');
+      this.world.set('valveRadiatorOpen', false, 'past');
+      this.world.set('shutterOpen', false, 'past');
+      this.world.set('governorCell', 'none', 'past');
+      this.world.set('carriedCell', 'none', 'past');
+    } else {
+      this.timeline.request('future');
+      this.waveOrigin.copy(this.player.position);
+    }
+    this.world.set('ending', choice);
+    this.audio.ending(choice);
+    setTimeout(() => {
+      this.ui.fade(true);
+      setTimeout(async () => {
+        this.suppressPause = true;
+        this.input.unlock();
+        this.ui.show('#hud', false);
+        await this.ui.playEnding(endingLines(kind, input));
+      }, 1400);
+    }, 4200);
+  }
+
+  private onArrivePast(): void {
+    if (this.firstJump) {
+      this.firstJump = false;
+      this.actHoldUntil = this.time + 18;
+      this.barkCooldown = 30;
+      setTimeout(() => {
+        this.ui.bark('You', '...The station has lights. There is music. Somebody is talking inside.', 5);
+        this.audio.chime();
+      }, 900);
+      setTimeout(
+        () =>
+          this.toast(
+            'Look at your tracker. It shows two years now: 2914 and 2614. It did not track the signal. It followed it, 300 years back. Press 2 to go back to your time. Press 1 to come here again. Hold it up (F): it shows echoes of things in the other year.',
+            'Tracker',
+            12,
+          ),
+        5200,
+      );
+    }
+    if (this.distToMara() < 10 && this.mara.visibleLive && this.barkCooldown <= 0 && !this.dialogue.active) {
+      const pool = this.arrivals === 0 && !this.world.get('metMara') ? ARRIVAL_BARKS_FIRST : ARRIVAL_BARKS;
+      this.maraBark(pool[this.arrivals % pool.length]);
+      this.arrivals++;
+      this.barkCooldown = 25;
+    }
+  }
+
+  private distToMara(): number {
+    return Math.hypot(this.player.position.x - this.mara.position.x, this.player.position.z - this.mara.position.z);
+  }
+
+  // ---------- Time travel ----------
+
+  private requestTimeline(t: Timeline): void {
+    const tm = this.timeline;
+    if (tm.active) {
+      if (tm.request(t)) return;
+      return;
+    }
+    if (t === tm.current) return;
+    if (this.timelineLocked(t)) return;
+    // Safety: do not arrive inside solid matter.
+    const dest = this.causal.context(t);
+    if (this.col.overlaps(this.player.position.x, this.player.position.z, PLAYER_RADIUS, dest)) {
+      this.audio.timeShift('deny');
+      this.toast('Something solid is here in that time. Move a little, then try again.', 'Time travel', 3.5);
+      return;
+    }
+    this.waveOrigin.copy(this.player.position);
+    seamView.flare = 1; // The Seam flares when somebody rides a signal through it.
+    tm.request(t);
+    this.wave.visible = true;
+    this.waveMat.uniforms.color.value.set(TIMELINE_COLOR[t]);
+  }
+
+  // ---------- Main loop ----------
+
+  start(): void {
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  private frame(): void {
+    const dt = Math.min(0.05, this.clock.getDelta());
+    if (this.mode !== 'pause') this.time += dt;
+    const tm = this.timeline;
+    this.handleInput();
+
+    if (this.mode !== 'pause' && this.mode !== 'start') {
+      tm.update(dt);
+      const ctx = this.causal.context(tm.playerTimeline);
+      const inside = insideStation(this.player.position.x, this.player.position.z);
+      const inWater = !!inside && ctx.timeline === 'present' && ctx.d.flooded;
+      this.player.canMove = this.mode === 'play' && (this.introTime < 0 || this.introTime > 9);
+      this.player.update(dt, this.input, this.col, ctx, inWater);
+      this.body.update(dt, this.time, this.player, this.camera, this.tracker.raise);
+      this.mirror.update(ctx.timeline !== 'past', this.player.position);
+      this.checkDiscoveries(ctx, !!inside);
+      if (this.mode === 'play') {
+        this.interaction.update(this.camera, ctx);
+        this.ui.setPrompt(this.interaction.target ? this.interaction.targetLabel : null);
+      } else this.ui.setPrompt(null);
+      if (this.barkCooldown > 0) this.barkCooldown -= dt;
+
+      // Dialogue mouth movement.
+      this.dialogue.update(dt);
+      if (this.dialogue.active && this.dialogue.current) {
+        const typing = !this.dialogue.lineDone ? 1 : 0;
+        for (const [who, s] of Object.entries(this.dialogueSpeakers)) if (s) s.anim.talking = this.dialogue.current.who === who ? typing : 0;
+        if (typing && Math.random() < 0.3) this.audio.type();
+      }
+    }
+    this.ui.update(dt, this.dialogue.lineTime * DialogueRunner.CPS);
+
+    // World presentation.
+    const origin = tm.active ? this.waveOrigin : this.player.position;
+    this.props.update(dt, this.time, tm, origin);
+    const shownForMara = tm.timelineAt(Math.hypot(this.mara.position.x - origin.x, this.mara.position.z - origin.z));
+    this.mara.update(dt, this.time, this.causal.context('past'), this.causal.context('future'), shownForMara, this.camera);
+    for (const crew of [this.dosh, this.rourke]) crew.update(dt, this.time, this.causal.context(tm.timelineAt(Math.hypot(crew.x - origin.x, crew.z - origin.z))), this.camera);
+    this.atmos.update(tm, this.causal, this.camera, this.time);
+    this.particles.update(dt, this.station.emitters, (p) => this.causal.context(tm.timelineAt(p.distanceTo(origin))));
+
+    // The time wave and the lens effect.
+    const pulse = tm.active ? Math.sin(tm.progress * Math.PI) : 0;
+    if (tm.active) {
+      this.wave.position.copy(this.waveOrigin).setY(1.5);
+      this.wave.scale.setScalar(Math.max(0.5, tm.progress * WAVE_RANGE));
+      this.waveMat.uniforms.alpha.value = pulse * 0.8;
+    }
+    const sh = this.post.shift.uniforms;
+    sh.strength.value += (pulse - sh.strength.value) * Math.min(1, dt * 10);
+    sh.time.value = this.time;
+    sh.tint.value.set(TIMELINE_COLOR[tm.active ? (tm.forward ? tm.to : tm.from) : tm.current]);
+    this.camera.fov = 70 + pulse * 8;
+    this.camera.updateProjectionMatrix();
+    this.ui.setTimeline(tm.active ? tm.from : tm.current, tm.active ? tm.to : null, tm.active ? tm.progress : 0);
+    const room = insideStation(this.player.position.x, this.player.position.z);
+    const inLander = tm.current !== 'past' && Math.abs(this.player.position.x - 6) < 2.3 && Math.abs(this.player.position.z - 40.6) < 1.5;
+    const yearTag = this.world.get('pastUnlocked') ? { past: '2614 · Past', present: '2914 · Present', future: '3207 · Future' }[tm.current] : 'Location';
+    this.ui.setLocation(room ? ROOM_NAMES[room] : inLander ? 'Your lander · crashed' : 'Outside · planet Ostra', yearTag);
+    this.updateTracker(dt);
+    if (this.mode === 'play' || this.mode === 'dialogue') {
+      this.updateIntro(dt);
+      this.updateTuning(dt);
+    }
+    if (this.mode === 'play' || this.mode === 'dialogue' || this.mode === 'reader' || this.mode === 'journal') this.updateSecondSignal(dt);
+    // The generator procedure (2614): the backup countdown keeps running while you read or look at the log.
+    if (this.mode === 'play' || this.mode === 'dialogue' || this.mode === 'reader' || this.mode === 'journal') this.updateGenerator(dt);
+    this.updateRecyclerCall(dt);
+    // The lander alarm keeps going while you read or look at the log.
+    if (this.mode === 'play' || this.mode === 'dialogue' || this.mode === 'reader' || this.mode === 'journal') this.updateAlarm(dt);
+    const f0 = this.world.snapshot();
+    this.ui.setLocks({ past: f0.pastUnlocked, future: f0.futureUnlocked, tracker: f0.hasChronometer }, this.introTime >= 0 && this.introTime < 9);
+    if (this.mode !== 'ending') {
+      const obj = currentObjective(this.world.snapshot(), this.causal.get());
+      if (this.hintTimer > 0) this.hintTimer -= dt;
+      this.ui.setObjective(obj.text, this.hintTimer > 0 && (this.mode === 'play' || this.mode === 'journal'));
+      if (this.mode !== 'start') this.updateLog(false);
+      if (obj.act > this.shownAct && this.mode !== 'start' && (this.introTime < 0 || this.introTime > 14) && this.time >= this.actHoldUntil && !this.firstJump) {
+        this.shownAct = obj.act;
+        this.ui.actCard(ACT_TITLES[obj.act].sub, ACT_TITLES[obj.act].title);
+        this.audio.chime();
+      }
+    }
+    if (this.saveTimer > 0) {
+      this.saveTimer -= dt;
+      if (this.saveTimer <= 0) this.save();
+    }
+
+    // Audio.
+    const k = tm.active ? tm.progress : 0;
+    this.audio.update(dt, {
+      ctxA: this.causal.context(tm.active ? tm.from : tm.current),
+      ctxB: this.causal.context(tm.active ? tm.to : tm.current),
+      k,
+      inside: !!insideStation(this.player.position.x, this.player.position.z),
+      beaconDist: this.player.position.distanceTo(ANCHORS.beacon) + (this.causal.get().controlDoorOpenPresent ? 0 : 10),
+      generatorDist: this.player.position.distanceTo(ANCHORS.generator),
+      time: this.time,
+      quiet: this.time < this.quietUntil,
+      act: this.world.snapshot().hatchOpen ? currentAct(this.world.snapshot(), this.causal.get()) : -1,
+      ending: this.mode === 'ending',
+    });
+
+    this.takeLogPhoto();
+    this.post.render(dt);
+    this.input.endFrame();
+  }
+
+  private handleInput(): void {
+    const i = this.input;
+    if (i.wasPressed('KeyM')) this.audio.toggleMute();
+    switch (this.mode) {
+      case 'play': {
+        if (i.wasPressed('Digit1')) this.requestTimeline('past');
+        if (i.wasPressed('Digit2')) this.requestTimeline('present');
+        if (i.wasPressed('Digit3')) this.requestTimeline('future');
+        if (i.wasPressed('KeyE') && !this.timeline.active) {
+          if (this.interaction.use(this.causal.context(this.timeline.playerTimeline))) this.audio.click();
+        }
+        if (i.wasPressed('Tab')) this.openLog();
+        if (i.wasPressed('KeyH')) this.showHint();
+        if (i.wasPressed('KeyF') && this.world.get('hasChronometer')) {
+          this.trackerRaised = !this.trackerRaised;
+          this.audio.trackerMove(this.trackerRaised);
+        }
+        break;
+      }
+      case 'dialogue': {
+        if (i.wasPressed('KeyE') || i.wasPressed('Space') || i.wasPressed('Enter')) this.dialogue.advance();
+        if (this.dialogue.choices) {
+          if (i.wasPressed('Digit1')) this.dialogue.choose(0);
+          if (i.wasPressed('Digit2')) this.dialogue.choose(1);
+          if (i.wasPressed('Digit3')) this.dialogue.choose(2);
+        }
+        break;
+      }
+      case 'reader': {
+        if (i.wasPressed('PageDown') || i.wasPressed('ArrowDown') || i.wasPressed('KeyS')) this.ui.scrollActive(160);
+        if (i.wasPressed('PageUp') || i.wasPressed('ArrowUp') || i.wasPressed('KeyW')) this.ui.scrollActive(-160);
+        if (i.wasPressed('KeyE') || i.wasPressed('Space') || i.wasPressed('Enter')) {
+          this.ui.show('#reader', false);
+          this.mode = 'play';
+        }
+        break;
+      }
+      case 'journal': {
+        if (i.wasPressed('Tab') || i.wasPressed('KeyE')) {
+          this.ui.show('#journal', false);
+          this.mode = 'play';
+          break;
+        }
+        if (i.wasPressed('KeyH')) this.showHint();
+        if (i.wasPressed('PageDown')) this.ui.scrollActive(220);
+        if (i.wasPressed('PageUp')) this.ui.scrollActive(-220);
+        if (i.wasPressed('KeyQ')) {
+          this.logPage = this.logPage === 'knowledge' ? 'changes' : 'knowledge';
+          this.ui.setLogPage(this.logPage);
+        }
+        const dir: [number, number] | null =
+          i.wasPressed('ArrowLeft') || i.wasPressed('KeyA')
+            ? [-1, 0]
+            : i.wasPressed('ArrowRight') || i.wasPressed('KeyD')
+              ? [1, 0]
+              : i.wasPressed('ArrowUp') || i.wasPressed('KeyW')
+                ? [0, -1]
+                : i.wasPressed('ArrowDown') || i.wasPressed('KeyS')
+                  ? [0, 1]
+                  : null;
+        if (dir && this.logPage === 'knowledge') this.moveLogSelection(dir);
+        break;
+      }
+      case 'decision': {
+        if (i.wasPressed('Digit1')) this.decide('restore');
+        else if (i.wasPressed('Digit2')) this.decide('preserve');
+        else if (i.wasPressed('Escape')) this.closeDecision();
+        break;
+      }
+    }
+  }
+
+  // ---------- Discoveries and the causal journal ----------
+
+  private checkDiscoveries(ctx: WorldContext, inside: boolean): void {
+    const p = this.player.position;
+    const W = this.world;
+    if (ctx.timeline === 'present' && Math.hypot(p.x, p.z - 27.5) < 4) W.set('seenCollapse', true);
+    if (inside && insideStation(p.x, p.z) !== 'hangar') W.set('enteredStation', true);
+    if (ctx.timeline === 'future' && ctx.d.governorActive) W.set('seenGovernorFuture', true);
+    if (ctx.timeline === 'present' && p.distanceTo(ANCHORS.beacon) < 12) W.set('heardSignal', true);
+    if (ctx.timeline === 'present' && inside && ctx.d.flooded) W.set('seenFlood', true);
+    if (ctx.timeline === 'present' && inside && ctx.d.burned) W.set('seenFire', true);
+    if (this.timeline.active) return;
+    // The fallen dome in front of the workshop door (present): first look, and the tree that holds it.
+    if (ctx.timeline === 'present' && Math.hypot(p.x + 5.1, p.z + 0.4) < 5.5) {
+      if (!ctx.d.treeHoldsDome && !W.get('seenFallenDome')) {
+        W.set('seenFallenDome', true, 'present');
+        this.ui.bark('You', 'The workshop door is blocked. A piece of the dome fell on it.', 4.5);
+      } else if (ctx.d.treeHoldsDome && W.get('seenFallenDome') && !W.get('sawTreeHold')) {
+        W.set('sawTreeHold', true, 'present');
+        this.audio.chime();
+        this.ui.bark('You', 'The tree grew into the dome... and it caught the falling piece. The door is free.', 5);
+      }
+    }
+    // The chair at the shield console: who is still in it, 300 years later.
+    if (ctx.timeline === 'present' && insideStation(p.x, p.z) === 'control' && Math.hypot(p.x - CHAIR.x, p.z - CHAIR.z) < 5.5) {
+      const who = remainsOf(ctx);
+      if (who === 'mara' && !W.get('seenMaraRemains')) {
+        W.set('seenMaraRemains', true, 'present');
+        this.quietUntil = this.time + 7;
+        this.audio.grief();
+        setTimeout(() => this.ui.bark('You', '...Mara.', 4), 1200);
+      } else if (who === 'dosh' && !W.get('seenDoshRemains')) {
+        W.set('seenDoshRemains', true, 'present');
+        this.quietUntil = this.time + 7;
+        this.audio.grief();
+        setTimeout(() => this.ui.bark('You', '...Dosh. He stayed.', 4), 1200);
+      } else if (who === 'you' && !this.sawStranger) {
+        // Not yet recognised: only somebody in the chair. The player knows who when they look closely.
+        this.sawStranger = true;
+        this.quietUntil = this.time + 5;
+        setTimeout(() => this.ui.bark('You', '...Somebody is in the chair. Not Mara. Not Dosh.', 4.5), 1000);
+      }
+      if (who === 'none' && W.get('seenMaraRemains') && !W.get('sawEmptyChair')) {
+        W.set('sawEmptyChair', true, 'present');
+        this.audio.chime();
+        setTimeout(() => this.ui.bark('You', 'The chair is empty. She is not here any more.', 4.5), 800);
+      }
+    }
+    for (const link of CAUSAL_LINKS) {
+      if (this.seenLinks.has(link.id)) continue;
+      if (link.observeIn !== ctx.timeline || !link.holds(ctx)) continue;
+      if (link.area) {
+        if (Math.hypot(p.x - link.area.x, p.z - link.area.z) > link.area.r) continue;
+      } else if (!inside) continue;
+      // Only history the player changed counts (the memorial is the exception: it is a discovery).
+      if (link.id !== 'memorial' && link.id !== 'ice' && !this.playerChangedHistory()) continue;
+      this.seenLinks.add(link.id);
+      // The "now" photo: we are in the effect's time, so take it at once.
+      const shots = LINK_SHOTS[link.id];
+      if (shots && shots.effect.time === ctx.timeline && !this.photos[`link:${link.id}:effect`]) {
+        this.photos[`link:${link.id}:effect`] = this.logCam.take(shots.effect);
+        writePhotos(this.photos);
+      }
+      this.ui.causeCard(this.linkView(link));
+      this.audio.chime();
+      this.refreshJournal();
+    }
+  }
+
+  private playerChangedHistory(): boolean {
+    return this.world.history.some((h) => h.timeline === 'past');
+  }
+
+  /** One cause and effect, ready to show: the texts, the years, and the two photos (if taken). */
+  private linkView(l: CausalLink): LinkView {
+    const c = splitTime(l.cause);
+    const e = splitTime(l.effect);
+    return {
+      cause: c.text,
+      effect: e.text,
+      causeYear: YEAR[c.time],
+      effectYear: YEAR[e.time],
+      causeImg: this.photos[`link:${l.id}:cause`] ?? null,
+      effectImg: this.photos[`link:${l.id}:effect`] ?? null,
+      holds: l.holds(this.causal.context(l.observeIn)),
+    };
+  }
+
+  private refreshJournal(): void {
+    this.ui.setJournal(CAUSAL_LINKS.filter((l) => this.seenLinks.has(l.id)).map((l) => this.linkView(l)));
+  }
+
+  // ---------- The field log and the hint ----------
+
+  private showHint(): void {
+    this.hintTimer = 10;
+    this.audio.click();
+  }
+
+  /** Add the facts and questions that became true. A new entry shows a short note (not on load or reset). */
+  private updateLog(silent: boolean): void {
+    const v = this.world.getVersion();
+    if (v === this.logVersion) return;
+    this.logVersion = v;
+    const fresh: string[] = [];
+    for (const id of visibleNow(this.world.snapshot(), this.causal.get())) {
+      if (this.known.has(id)) continue;
+      this.known.add(id);
+      fresh.push(id);
+    }
+    if (!silent && fresh.length) {
+      const titles = [...new Set(fresh.map(cardTitle))];
+      this.ui.logNote(titles.join(' · '));
+      this.audio.chime();
+    }
+    if (this.mode === 'journal') this.renderLog();
+  }
+
+  /** Take at most one missing card photo in this frame, when the player is in that card's time. */
+  private takeLogPhoto(): void {
+    const tm = this.timeline;
+    if (tm.active || this.mode === 'start' || this.mode === 'ending') return;
+    if (this.photoTimeline !== tm.current) {
+      // Give the world a moment to settle into the new time.
+      this.photoTimeline = tm.current;
+      this.photoReadyAt = this.time + 0.6;
+    }
+    if (this.time < this.photoReadyAt) return;
+    // Cause and effect: the "then" photo as soon as the cause is done (in the cause's time),
+    // and a missing "now" photo of a link the player already saw.
+    for (const link of CAUSAL_LINKS) {
+      const shots = LINK_SHOTS[link.id];
+      if (!shots) continue;
+      const ck = `link:${link.id}:cause`;
+      const ek = `link:${link.id}:effect`;
+      let shot: Shot | null = null;
+      let key = '';
+      if (!this.photos[ck] && shots.cause.time === tm.current && link.holds(this.causal.context(link.observeIn))) [shot, key] = [shots.cause, ck];
+      else if (!this.photos[ek] && this.seenLinks.has(link.id) && shots.effect.time === tm.current) [shot, key] = [shots.effect, ek];
+      if (!shot) continue;
+      this.photos[key] = this.logCam.take(shot);
+      writePhotos(this.photos);
+      if (this.mode === 'journal') this.refreshJournal();
+      return;
+    }
+    for (const card of LOG_CARDS) {
+      if (this.photos[card.id]) continue;
+      const shot = LOG_SHOTS[card.id];
+      if (!shot || shot.time !== tm.current) continue;
+      if (!cardIds(card.id).some((id) => this.known.has(id))) continue;
+      this.photos[card.id] = this.logCam.take(shot);
+      writePhotos(this.photos);
+      if (this.mode === 'journal') this.renderLog();
+      return;
+    }
+  }
+
+  private openLog(): void {
+    this.refreshJournal();
+    const views = logView(this.known, this.seenLog, this.world.snapshot(), this.causal.get());
+    // Start on a card with news, or on the last card the player looked at.
+    const fresh = views.find((x) => x.fresh);
+    if (fresh) this.logSelected = fresh.card.id;
+    else if (!views.some((x) => x.card.id === this.logSelected)) this.logSelected = views[0]?.card.id ?? null;
+    this.ui.setLogPage(this.logPage);
+    this.ui.show('#journal', true);
+    this.mode = 'journal';
+    this.renderLog();
+  }
+
+  private renderLog(): void {
+    const f = this.world.snapshot();
+    const d = this.causal.get();
+    // Draw first (so that the selected card still shows its news dot), then mark it as seen.
+    this.ui.setLog(logView(this.known, this.seenLog, f, d), LOG_LINKS, this.logSelected, this.photos);
+    if (this.logSelected) for (const id of cardIds(this.logSelected)) if (this.known.has(id)) this.seenLog.add(id);
+  }
+
+  /** Select the nearest visible card in a direction on the map. */
+  private moveLogSelection([dx, dy]: [number, number]): void {
+    const views = logView(this.known, this.seenLog, this.world.snapshot(), this.causal.get());
+    const cur = LOG_CARDS.find((c) => c.id === this.logSelected);
+    if (!cur) return;
+    let best: string | null = null;
+    let bestScore = Infinity;
+    for (const v of views) {
+      if (v.card.id === cur.id) continue;
+      const ox = v.card.x - cur.x;
+      const oy = v.card.y - cur.y;
+      const along = ox * dx + oy * dy;
+      if (along <= 0) continue;
+      const side = Math.abs(ox * dy - oy * dx);
+      const score = along + side * 2;
+      if (score < bestScore) {
+        bestScore = score;
+        best = v.card.id;
+      }
+    }
+    if (!best) return;
+    this.logSelected = best;
+    this.audio.click();
+    this.renderLog();
+  }
+
+  // ---------- The second signal: the Anchor (3207) ----------
+
+  /**
+   * Once the control room of 2914 has power, the Anchor sends a faint signal. The tracker notices it, its needle
+   * points to it, and when the player reaches the Anchor it wakes up: the tracker locks on to 3207.
+   */
+  private updateSecondSignal(dt: number): void {
+    const W = this.world;
+    const tm = this.timeline;
+    const ctx = this.causal.context('present');
+    const active = tm.current === 'present' && !tm.active && W.get('pastUnlocked') && !W.get('futureUnlocked') && ctx.d.controlDoorOpenPresent;
+    this.signal2.active = active;
+    if (!active) return;
+    if (!W.get('heardSecondSignal') && this.mode === 'play' && !this.ui.toastBusy()) {
+      W.set('heardSecondSignal', true, 'present');
+      this.audio.trackerOn();
+      this.toast('Your tracker beeps. A second signal. Faint, but steady. Somewhere in the station. Press F to look.', 'Tracker', 8);
+    }
+    const p = this.player.position;
+    const bx = ANCHOR_POS.x - p.x;
+    const bz = ANCHOR_POS.z - p.z;
+    const d = Math.hypot(bx, bz);
+    const yaw = this.player.yaw;
+    this.signal2.strength = THREE.MathUtils.clamp(1 - (d - 2) / 45, 0, 1);
+    this.signal2.angle = Math.atan2(Math.cos(yaw) * bx - Math.sin(yaw) * bz, -Math.sin(yaw) * bx - Math.cos(yaw) * bz);
+    if (this.trackerRaised) {
+      this.signal2Tick -= dt;
+      if (this.signal2Tick <= 0) {
+        this.audio.tick(this.signal2.strength);
+        this.signal2Tick = 1.2 - this.signal2.strength * 0.95;
+      }
+    }
+    // The wake: close to the Anchor, and not on top of another big moment.
+    if (d < 3.0 && this.mode === 'play' && this.time >= this.quietUntil) {
+      W.set('futureUnlocked', true, 'present');
+      this.signal2.active = false;
+      this.trackerRaised = true;
+      anchorFx.beam = 1;
+      anchorFx.target.set(p.x, 1.3, p.z);
+      this.audio.anchorWake();
+      this.ui.actCard('New lock', '3207');
+      setTimeout(
+        () =>
+          this.toast(
+            'The Anchor wakes. Its plate: CONTINUITY OFFICE · 3207 · LOCK POINT FOR ASSIGNMENT 7. It sends a signal from 3207, like the beacon sends one from 2614. Your tracker locks on. Press 3 for the future.',
+            'Tracker',
+            12,
+          ),
+        1800,
+      );
+    }
+  }
+
+  // ---------- The generator procedure (2614) ----------
+
+  /** Commander Rourke sees somebody at her shield console. */
+  onBackupStarted(): void {
+    const p = this.player.position;
+    if (insideStation(p.x, p.z) === 'control') this.ui.bark('Rourke', 'Backup cells?! You have one minute. Then the shield drops, and I come for you myself.', 6);
+  }
+
+  private countdownTick = 0;
+
+  /**
+   * Mara at the air machine (2614): she works the rotor free, calls "NOW!", and holds it for a few seconds.
+   * Only then does the breaker hold. She calls for Dosh until she meets the player.
+   */
+  private callMisses = 0;
+  private sawStranger = false;
+  private updateRecyclerCall(dt: number): void {
+    const f = this.world.snapshot();
+    const tm = this.timeline;
+    if (tm.current !== 'past' || tm.active || f.recyclerFixed || this.mode !== 'play') {
+      // Talking, reading or away: no window. After a talk, the next call comes soon.
+      recyclerCall.open = false;
+      recyclerCall.t = Math.min(recyclerCall.t, CALL_READY - 2.5);
+      return;
+    }
+    const p = this.player.position;
+    const near = insideStation(p.x, p.z) === 'hall';
+    const met = f.metMara;
+    const before = recyclerCall.t;
+    recyclerCall.t += dt;
+    const t = recyclerCall.t;
+    const crossed = (at: number) => before < at && t >= at;
+    if (crossed(CALL_READY) && near) this.maraBark(met ? 'Okay... I have the rotor... hold...' : 'Dosh? Dosh! I have the rotor... hold...');
+    if (crossed(CALL_NOW)) {
+      recyclerCall.open = true;
+      if (near) {
+        this.maraBark(met ? 'NOW! Pull it!' : 'Dosh! Breaker! NOW!');
+      }
+    }
+    if (t >= CALL_END) {
+      recyclerCall.open = false;
+      resetRecyclerCall();
+      if (near) {
+        const lines = met
+          ? ['It slipped. Again.', 'Too slow. It is okay. Again.', 'My arms are not happy. Once more.']
+          : ['It slipped. Of course. Where is Dosh?', 'Nobody. Fine. Again.'];
+        this.maraBark(lines[this.callMisses++ % lines.length]);
+      }
+    }
+  }
+
+  private updateGenerator(dt: number): void {
+    const tm = this.timeline;
+    // The procedure only exists in 2614. A time jump away ends it: the generator runs again the old way.
+    if (tm.current !== 'past' && !tm.active && genProc.phase !== 'running') {
+      resetGenProc();
+    }
+    if (genProc.phase === 'recharging') {
+      genProc.rechargeLeft -= dt;
+      if (genProc.rechargeLeft <= 0) genProc.phase = 'running';
+    }
+    const live = genProc.phase === 'backup' || genProc.phase === 'stopped';
+    this.ui.setCountdown(live ? genProc.backupLeft : null, BACKUP_SECONDS, genProc.phase === 'stopped');
+    if (!live) return;
+    genProc.backupLeft -= dt;
+    // A beep each second in the last 15 seconds.
+    const whole = Math.ceil(genProc.backupLeft);
+    if (whole !== this.countdownTick) {
+      this.countdownTick = whole;
+      if (whole <= 15 && whole > 0) this.audio.countdownBeep(whole <= 5);
+    }
+    if (genProc.backupLeft > 0) return;
+    if (genProc.phase === 'backup') {
+      // The cells ran out before the generator stopped: no harm, the shield goes back to main power.
+      genProc.phase = 'recharging';
+      genProc.rechargeLeft = RECHARGE_SECONDS;
+      this.toast('The backup cells are empty. The shield is back on main power. The cells need a moment to charge.', 'Shield', 6);
+      return;
+    }
+    // The cells ran out while the generator was stopped: the shield flickers, the emergency system restarts the generator.
+    genProc.phase = 'recharging';
+    genProc.rechargeLeft = RECHARGE_SECONDS;
+    genProc.couplerFlipped = false;
+    this.audio.klaxon(1, 0);
+    setTimeout(() => this.audio.klaxon(1, 0), 1100);
+    this.audio.powerUp();
+    this.maraBark('The shield just flickered! Who is in the generator room?! Do not touch anything!', true);
+    this.toast('The backup cells are empty. The shield flickers. The emergency system restarts the generator the old way, and the coupler snaps back. Try again when the cells are charged.', 'Generator', 9);
+  }
+
+  // ---------- Footsteps ----------
+
+  /** What the player walks on now: the floor inside, metal in the lander and hangar, the ground of this look outside. */
+  private surfaceUnderfoot(inWater: boolean): Surface {
+    if (inWater) return 'water';
+    const p = this.player.position;
+    const ctx = this.causal.context(this.timeline.playerTimeline);
+    const notPast = ctx.timeline !== 'past';
+    if (notPast && Math.abs(p.x - 6) < 2.3 && Math.abs(p.z - 40.6) < 1.5) return 'metal'; // In the lander.
+    if (notPast && this.world.get('hatchOpen') && Math.abs(p.x - 6) < 0.9 && p.z > 37.4 && p.z < 39.3) return 'ramp';
+    const room = insideStation(p.x, p.z);
+    if (room === 'hangar') return 'metal';
+    if (room) return 'tile';
+    if (Math.hypot(p.x, p.z - 34) < 5.2 || Math.hypot(p.x + 9, p.z - 33) < 4.2) return 'metal'; // Landing pads.
+    if (ctx.timeline === 'future') return ({ frozen: 'snow', ash: 'ash', seam: 'crystal', overgrown: 'grass' } as Record<string, Surface>)[ctx.d.futureLook] ?? 'dirt';
+    if (ctx.timeline === 'present' && ctx.d.presentLook === 'burned') return 'ash';
+    // Grass grows in patches: away from the path and the station walls.
+    return Math.abs(p.x) > 2 && Math.sin(p.x * 0.7) * Math.cos(p.z * 0.6) > -0.2 ? 'grass' : 'dirt';
+  }
+
+  // ---------- The tracker in the hand ----------
+
+  private updateTracker(dt: number): void {
+    const f = this.world.snapshot();
+    const tm = this.timeline;
+    const visible = f.hasChronometer && (this.mode === 'play' || this.mode === 'journal') && this.introTime < 0;
+    let screen: TrackerScreen;
+    if (!f.chronoPowered) screen = { kind: 'dead' };
+    else if (!f.pastUnlocked) screen = { kind: 'search', strength: this.signal.strength, angle: this.signal.angle };
+    else if (this.signal2.active) screen = { kind: 'search', strength: this.signal2.strength, angle: this.signal2.angle, label: 'NEW SIGNAL' };
+    else {
+      const reach: { key: string; t: Timeline }[] = [
+        { key: '1', t: 'past' },
+        { key: '2', t: 'present' },
+      ];
+      if (f.futureUnlocked) reach.push({ key: '3', t: 'future' });
+      screen = {
+        kind: 'time',
+        current: tm.active ? tm.from : tm.current,
+        reach,
+        shift: tm.active ? tm.progress : -1,
+        target: tm.active ? tm.to : null,
+        echoes: this.echoes.length,
+      };
+    }
+    this.tracker.update(dt, {
+      visible,
+      raised: this.trackerRaised,
+      screen,
+      speed: Math.hypot(this.player.vel.x, this.player.vel.y),
+      bob: this.player.bob,
+      mouseX: this.input.mouseDX,
+      mouseY: this.input.mouseDY,
+    });
+    document.getElementById('hud')!.classList.toggle('tracker-up', visible && this.tracker.raise > 0.5);
+    // Time echoes: while the tracker is up, it marks objects that you can use in another time you can reach.
+    const reading = visible && this.tracker.raise > 0.6 && f.pastUnlocked && !tm.active;
+    this.echoTimer -= dt;
+    if (reading && this.echoTimer <= 0) {
+      this.echoTimer = 0.25;
+      this.echoes = this.findEchoes();
+    }
+    if (!reading) this.echoes = [];
+    this.ui.setEchoes(
+      this.echoes.map((e) => {
+        const v = e.pos.clone().project(this.camera);
+        return { x: v.x, y: v.y, behind: v.z > 1, color: TIMELINE_COLOR[e.t] };
+      }),
+    );
+  }
+
+  /** Interactables near the player that have something to do in another reachable time, and not in this one. */
+  private findEchoes(): { pos: THREE.Vector3; t: Timeline }[] {
+    const f = this.world.snapshot();
+    const here = this.timeline.current;
+    const others = (['past', 'present', 'future'] as Timeline[]).filter((t) => t !== here && !this.timelineLocked(t));
+    const cur = this.causal.context(here);
+    const out: { pos: THREE.Vector3; t: Timeline }[] = [];
+    const p = this.player.position;
+    if (!f.pastUnlocked) return out;
+    for (const it of this.interaction.items) {
+      const pos = typeof it.position === 'function' ? it.position() : it.position;
+      if (Math.hypot(pos.x - p.x, pos.z - p.z) > 18) continue;
+      // Only things with nothing to do in this year, and only real actions there (not reading, and not undoing your own work).
+      if (it.label(cur)) continue;
+      for (const t of others) {
+        const l = it.label(this.causal.context(t));
+        if (l && !UNDO_OR_READ.test(l)) {
+          out.push({ pos: pos.clone(), t });
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  // ---------- Graphics quality ----------
+
+  /** Solid objects cast and receive sun shadows. Sky shaders, glass, glows and the terrain do not cast. */
+  private setupShadowCasters(): void {
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      const solid = mats.every((x) => (x as THREE.MeshStandardMaterial).isMeshStandardMaterial && !x.transparent);
+      m.receiveShadow = solid;
+      m.castShadow = solid && !o.userData.noCast;
+    });
+  }
+
+  private applyQuality(): void {
+    const q = this.quality;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
+    const had = this.renderer.shadowMap.enabled;
+    this.renderer.shadowMap.enabled = q.shadows > 0;
+    this.atmos.setShadows(q.shadows);
+    if (had !== q.shadows > 0)
+      this.scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => (x.needsUpdate = true));
+      });
+    this.post.setAmbientOcclusion(q.ambientOcclusion);
+    setScatterDensity(q.scatter);
+    this.onResize();
+    const btn = document.getElementById('btn-quality');
+    if (btn) btn.textContent = `Graphics: ${q.label}`;
+  }
+
+  private onResize(): void {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+    this.post.setSize(w, h);
+    this.tracker.setAspect(w / h);
+  }
+}

@@ -1,0 +1,240 @@
+/**
+ * The world state is the record of the history of the world.
+ * Each fact is an event or a piece of knowledge. Facts do not know about
+ * the scene. The causal model (Causality.ts) reads facts and gives the
+ * state of each object in each timeline.
+ */
+import type { Timeline } from './types';
+
+export interface Facts {
+  // Knowledge of the player (this does not change history).
+  enteredStation: boolean;
+  seenCollapse: boolean;
+  heardSignal: boolean;
+  seenControlDoor: boolean;
+  seenGenerator: boolean;
+  readGeneratorLog: boolean;
+  seenFlood: boolean;
+  seenFire: boolean;
+  readCoolingLog: boolean;
+  heardRecording: boolean;
+  readAnalysis: boolean;
+  visitedFuture: boolean;
+
+  // History events (the player changes these in the past).
+  recyclerFixed: boolean;
+  generatorRepaired: boolean;
+  valveRadiatorOpen: boolean; // Loop A: exterior radiator.
+  valveReservoirOpen: boolean; // Loop B: ice reservoir.
+  shutterOpen: boolean;
+
+  // The relationship with Mara.
+  metMara: boolean;
+  hasTorqueKey: boolean;
+  askedWork: boolean;
+  talkedGenerator: boolean;
+  talkedCooling: boolean;
+  lantern1: boolean;
+  lantern2: boolean;
+  maraKnows: boolean;
+  toldTruth: boolean;
+
+  // Act 2: the crew and the comm array.
+  metDosh: boolean;
+  metRourke: boolean;
+  rourkeApproved: boolean;
+  hasWrench: boolean;
+  wrenchReturned: boolean;
+  hasRelayCore: boolean;
+  commsRepaired: boolean;
+  readLetterBuffer: boolean;
+  letterTalk: boolean;
+
+  // Act 3: the Lantern rings (glyph index 0..5).
+  ring2: number;
+  ring3: number;
+  knowTessaly: boolean;
+  knowResonance: boolean;
+
+  // Act 4: the governor.
+  knowGovernor: boolean;
+  hasGovernor: boolean;
+  governorCalibrated: boolean;
+  carriedCell: 'none' | 'lantern' | 'wren';
+  governorCell: 'none' | 'lantern' | 'wren';
+  seenGovernorFuture: boolean;
+  // Prologue: the crash and the chronometer.
+  hatchOpen: boolean;
+  hasChronometer: boolean;
+  /** The chronometer runs on the cell from the lander's emergency beacon. Nobody can find you now. */
+  chronoPowered: boolean;
+  pastUnlocked: boolean;
+  futureUnlocked: boolean;
+  // The chair at the shield console (present).
+  seenMaraRemains: boolean;
+  seenDoshRemains: boolean;
+  seenOwnRemains: boolean;
+  readRecyclerNote: boolean;
+  /** The player asked Rourke for the comm array (she said: safe full power first). */
+  askedArray: boolean;
+  sawEmptyChair: boolean;
+  remainsTalk: boolean;
+  // How the tracker works: the pieces the player found.
+  readSeamBrief: boolean;
+  rideTalk: boolean;
+  // The garden: the fallen dome in front of the workshop door (present).
+  seenFallenDome: boolean;
+  sawTreeHold: boolean;
+  // The generator procedure: what the player learned.
+  knowCouplerRule: boolean;
+  knowBackup: boolean;
+  /** The player looked into the pit and saw the Seam. */
+  sawSeam: boolean;
+  /** The tracker picked up the Anchor's signal (the second signal) in 2914. */
+  heardSecondSignal: boolean;
+
+  // The end of the mission.
+  ending: 'none' | 'restore' | 'preserve';
+}
+
+export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
+  enteredStation: false,
+  seenCollapse: false,
+  heardSignal: false,
+  seenControlDoor: false,
+  seenGenerator: false,
+  readGeneratorLog: false,
+  seenFlood: false,
+  seenFire: false,
+  readCoolingLog: false,
+  heardRecording: false,
+  readAnalysis: false,
+  visitedFuture: false,
+
+  recyclerFixed: false,
+  generatorRepaired: false,
+  valveRadiatorOpen: false,
+  valveReservoirOpen: true,
+  shutterOpen: false,
+
+  metMara: false,
+  hasTorqueKey: false,
+  askedWork: false,
+  talkedGenerator: false,
+  talkedCooling: false,
+  lantern1: false,
+  lantern2: false,
+  maraKnows: false,
+  toldTruth: false,
+
+  metDosh: false,
+  metRourke: false,
+  rourkeApproved: false,
+  hasWrench: false,
+  wrenchReturned: false,
+  hasRelayCore: false,
+  commsRepaired: false,
+  readLetterBuffer: false,
+  letterTalk: false,
+
+  ring2: 1,
+  ring3: 3,
+  knowTessaly: false,
+  knowResonance: false,
+
+  knowGovernor: false,
+  hasGovernor: false,
+  governorCalibrated: false,
+  carriedCell: 'none',
+  governorCell: 'none',
+  seenGovernorFuture: false,
+  hatchOpen: false,
+  hasChronometer: false,
+  chronoPowered: false,
+  pastUnlocked: false,
+  futureUnlocked: false,
+  seenMaraRemains: false,
+  seenDoshRemains: false,
+  seenOwnRemains: false,
+  readRecyclerNote: false,
+  askedArray: false,
+  sawEmptyChair: false,
+  remainsTalk: false,
+  readSeamBrief: false,
+  rideTalk: false,
+  seenFallenDome: false,
+  sawTreeHold: false,
+  knowCouplerRule: false,
+  knowBackup: false,
+  sawSeam: false,
+  heardSecondSignal: false,
+
+  ending: 'none',
+});
+
+export type FactKey = keyof Facts;
+
+export interface HistoryEntry<K extends FactKey = FactKey> {
+  fact: K;
+  value: Facts[K];
+  previous: Facts[K];
+  timeline: Timeline;
+  at: number;
+}
+
+export type FactListener = (entry: HistoryEntry) => void;
+
+export class WorldState {
+  private facts: Facts = { ...DEFAULT_FACTS };
+  private listeners = new Set<FactListener>();
+  private version = 0;
+  readonly history: HistoryEntry[] = [];
+
+  get<K extends FactKey>(key: K): Facts[K] {
+    return this.facts[key];
+  }
+
+  /** A read-only view of all facts. */
+  snapshot(): Readonly<Facts> {
+    return this.facts;
+  }
+
+  /** The version increases each time a fact changes. Use it to cache derived data. */
+  getVersion(): number {
+    return this.version;
+  }
+
+  set<K extends FactKey>(key: K, value: Facts[K], timeline: Timeline = 'present'): boolean {
+    const previous = this.facts[key];
+    if (previous === value) return false;
+    this.facts = { ...this.facts, [key]: value };
+    this.version++;
+    const entry: HistoryEntry = { fact: key, value, previous, timeline, at: performance.now() };
+    this.history.push(entry);
+    for (const l of this.listeners) l(entry);
+    return true;
+  }
+
+  on(listener: FactListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  reset(): void {
+    this.facts = { ...DEFAULT_FACTS };
+    this.history.length = 0;
+    this.version++;
+  }
+
+  /** Load saved facts (unknown keys are ignored, missing keys take the default). */
+  load(saved: Partial<Facts>, changedHistory: boolean): void {
+    const next: Facts = { ...DEFAULT_FACTS };
+    for (const k of Object.keys(DEFAULT_FACTS) as FactKey[]) {
+      if (k in saved && typeof saved[k] === typeof DEFAULT_FACTS[k]) (next as unknown as Record<string, unknown>)[k] = saved[k];
+    }
+    this.facts = next;
+    this.history.length = 0;
+    if (changedHistory) this.history.push({ fact: 'ending', value: 'none', previous: 'none', timeline: 'past', at: 0 });
+    this.version++;
+  }
+}

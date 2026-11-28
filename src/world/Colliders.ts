@@ -1,0 +1,111 @@
+/**
+ * 2D collision on the floor plane (x, z). The player is a circle.
+ * Each collider has an optional "active" test, so a collider can exist
+ * only in some timelines or world states (for example the debris in the present).
+ */
+import type { WorldContext } from '../state/Causality';
+
+export interface SegmentCollider {
+  kind: 'segment';
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  r: number;
+  active?: (c: WorldContext) => boolean;
+}
+
+export interface BoxCollider {
+  kind: 'box';
+  minX: number;
+  minZ: number;
+  maxX: number;
+  maxZ: number;
+  active?: (c: WorldContext) => boolean;
+}
+
+export interface CircleCollider {
+  kind: 'circle';
+  x: number;
+  z: number;
+  r: number;
+  active?: (c: WorldContext) => boolean;
+}
+
+export type Collider = SegmentCollider | BoxCollider | CircleCollider;
+
+export class CollisionWorld {
+  readonly colliders: Collider[] = [];
+
+  add(c: Collider): void {
+    this.colliders.push(c);
+  }
+
+  segment(ax: number, az: number, bx: number, bz: number, r = 0.3, active?: (c: WorldContext) => boolean): void {
+    this.add({ kind: 'segment', ax, az, bx, bz, r, active });
+  }
+
+  box(cx: number, cz: number, w: number, d: number, active?: (c: WorldContext) => boolean): void {
+    this.add({ kind: 'box', minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, active });
+  }
+
+  circle(x: number, z: number, r: number, active?: (c: WorldContext) => boolean): void {
+    this.add({ kind: 'circle', x, z, r, active });
+  }
+
+  /** True if a circle at (x, z) overlaps a solid collider in this context. */
+  overlaps(x: number, z: number, radius: number, ctx: WorldContext): boolean {
+    for (const c of this.colliders) {
+      if (c.active && !c.active(ctx)) continue;
+      const p = closestPoint(c, x, z);
+      const lim = radius + (c.kind === 'segment' ? c.r : c.kind === 'circle' ? c.r : 0);
+      const dx = x - p.x;
+      const dz = z - p.z;
+      if (dx * dx + dz * dz < lim * lim - 1e-4) return true;
+    }
+    return false;
+  }
+
+  /** Push a circle out of all colliders. Returns the resolved position. */
+  resolve(x: number, z: number, radius: number, ctx: WorldContext): { x: number; z: number } {
+    for (let iter = 0; iter < 4; iter++) {
+      let moved = false;
+      for (const c of this.colliders) {
+        if (c.active && !c.active(ctx)) continue;
+        const p = closestPoint(c, x, z);
+        const lim = radius + (c.kind === 'segment' ? c.r : c.kind === 'circle' ? c.r : 0);
+        let dx = x - p.x;
+        let dz = z - p.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= lim * lim) continue;
+        const d = Math.sqrt(d2);
+        if (d < 1e-5) {
+          dx = 1;
+          dz = 0;
+        } else {
+          dx /= d;
+          dz /= d;
+        }
+        const push = lim - d;
+        x += dx * push;
+        z += dz * push;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return { x, z };
+  }
+}
+
+function closestPoint(c: Collider, x: number, z: number): { x: number; z: number } {
+  if (c.kind === 'circle') return { x: c.x, z: c.z };
+  if (c.kind === 'box') {
+    return { x: Math.min(Math.max(x, c.minX), c.maxX), z: Math.min(Math.max(z, c.minZ), c.maxZ) };
+  }
+  const vx = c.bx - c.ax;
+  const vz = c.bz - c.az;
+  const len2 = vx * vx + vz * vz || 1;
+  let t = ((x - c.ax) * vx + (z - c.az) * vz) / len2;
+  t = Math.min(1, Math.max(0, t));
+  return { x: c.ax + vx * t, z: c.az + vz * t };
+}

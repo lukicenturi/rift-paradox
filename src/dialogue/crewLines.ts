@@ -1,0 +1,242 @@
+/**
+ * Conversations with the crew: Dosh Okafor (mechanic, the hangar) and Commander Ilse Rourke (the control room).
+ * The first conversation whose condition is true plays.
+ * Keep the English simple: short sentences and common words.
+ */
+import type { Conversation, Step } from './Dialogue';
+import type { Facts } from '../state/WorldState';
+import type { Derived } from '../state/Causality';
+
+export const DOSH_CONVERSATIONS: Conversation[] = [
+  {
+    id: 'dosh-governor',
+    when: (f) => f.knowGovernor && !f.hasGovernor,
+    steps: [
+      { who: 'dosh', text: 'The Keeper? You know about my Keeper? Rourke buried that idea four years ago.', emo: 'surprise', pose: 'hips' },
+      { who: 'dosh', text: 'It holds the Seam shield all night, every night. With no person. Nobody has to sit alone in the dark.', emo: 'neutral', pose: 'gesture' },
+      { who: 'dosh', text: "Rourke said no. It needs two things: the Seam's symbol, and a power cell that lasts forever.", emo: 'frown', pose: 'arms' },
+      { who: 'dosh', text: "Only two cells on Halden can do it. The Wren's main cell. And the glowing thing in Mara's workshop.", emo: 'neutral', pose: 'point' },
+      { who: 'dosh', text: 'Take the Keeper. Set its dial on my bench. And when you take a cell, look its owner in the eye.', emo: 'sad', pose: 'idle' },
+      { set: { hasGovernor: true } },
+    ],
+  },
+  {
+    id: 'dosh-cell',
+    repeat: true,
+    when: (f) => f.hasGovernor && f.governorCalibrated && f.governorCell === 'none' && f.carriedCell !== 'wren',
+    steps: [
+      { who: 'dosh', text: 'You want my cell. I can see it on your face.', emo: 'smirk', pose: 'arms' },
+      { who: 'dosh', text: 'Without it, the Wren can carry only one person. And somebody must stay and start the Keeper by hand.', emo: 'neutral', pose: 'gesture' },
+      {
+        choice: [
+          {
+            text: "(Ask for the Wren's cell.)",
+            then: [
+              { who: 'dosh', text: 'Mara is thirty. I am seventy-one. My knees hate shuttles anyway.', emo: 'sad', pose: 'hips' },
+              { who: 'dosh', text: 'Take it. Do not tell her yet. She will make a speech. I hate speeches.', emo: 'smile', pose: 'point' },
+              { set: { carriedCell: 'wren' } },
+              { who: 'dosh', text: 'The Keeper goes on the shield console, in the control room. Today.', emo: 'neutral', pose: 'point' },
+            ],
+          },
+          { text: '(Not now.)', then: [{ who: 'dosh', text: 'Good. Think about it. Think about it two times.', emo: 'neutral', pose: 'work' }] },
+        ],
+      },
+    ],
+  },
+  {
+    // Found the wrench (in 2914) before meeting him: he introduces himself first.
+    id: 'dosh-wrench',
+    when: (f) => f.hasWrench && !f.wrenchReturned,
+    steps: [
+      { who: 'you', text: 'Is this yours?' },
+      { who: 'dosh', text: 'My wrench! D.O. That is my wrench!', emo: 'surprise', pose: 'gesture' },
+      { if: (f) => !f.metDosh, who: 'dosh', text: 'Dosh Okafor. Mechanic. D.O. ...You see? It is mine.', emo: 'smile', pose: 'hips' },
+      { who: 'dosh', text: 'But why is it so old? I lost it at lunch. It was new at lunch.', emo: 'raise', pose: 'hips' },
+      { who: 'dosh', text: 'No. Do not tell me. I am too old for that answer.', emo: 'frown', pose: 'arms' },
+      { who: 'dosh', text: 'I owe you. Here: the new relay core for the comm array. Mara wants that array working, so she can call home.', emo: 'neutral', pose: 'point' },
+      { who: 'dosh', text: 'It goes in the cabinet at the foot of the tower, outside. The cabinet is locked. Commander Rourke has the code. She is in the control room.', emo: 'neutral', pose: 'point' },
+      { set: { wrenchReturned: true, hasWrench: false, hasRelayCore: true, metDosh: true } },
+    ],
+  },
+  {
+    id: 'dosh-meet',
+    when: (f) => !f.metDosh,
+    steps: [
+      { who: 'dosh', text: 'If the commander sent you, I am busy.', emo: 'frown', pose: 'work' },
+      { who: 'dosh', text: 'Dosh Okafor. Mechanic. I keep the Wren shuttle flying, and everything else almost working.', emo: 'neutral', pose: 'hips' },
+      {
+        choice: [
+          {
+            if: (f) => f.lantern1,
+            text: 'Mara needs the comm array.',
+            then: [
+              { who: 'dosh', text: 'Mara sent you? Did she say please? ...She did not say please.', emo: 'raise', pose: 'arms' },
+              { who: 'dosh', text: 'A dust storm broke the relay core in 2608. Six years of messages are stuck inside. I have a new core.', emo: 'neutral', pose: 'gesture' },
+            ],
+          },
+          {
+            text: 'What is the Wren?',
+            then: [
+              { who: 'dosh', text: 'That ship. My ship. In nine days she carries the last of us away from this rock.', emo: 'smile', pose: 'point' },
+              { who: 'dosh', text: 'She is old, but she is honest. Unlike the comm array. A dust storm broke it in 2608.', emo: 'neutral', pose: 'gesture' },
+            ],
+          },
+          {
+            text: 'Can I help?',
+            then: [{ who: 'dosh', text: 'Help. Everybody wants to help. Nobody wants to carry things.', emo: 'smirk', pose: 'arms' }],
+          },
+        ],
+      },
+      { who: 'dosh', text: 'But somebody took my good wrench. My initials are on it: D.O. I lost it here, in the hangar.', emo: 'frown', pose: 'arms' },
+      { who: 'dosh', text: 'Find my wrench, and I owe you one.', emo: 'frown', pose: 'arms' },
+      { set: { metDosh: true } },
+    ],
+  },
+  {
+    id: 'dosh-idle-wrench',
+    repeat: true,
+    when: (f) => f.metDosh && !f.wrenchReturned,
+    steps: [{ who: 'dosh', text: 'My wrench. D.O. on the handle. I had it here, on this floor. Somebody will find it one day.', emo: 'frown', pose: 'work' }],
+  },
+  {
+    id: 'dosh-idle-cabinet',
+    repeat: true,
+    when: (f) => f.hasRelayCore && !f.commsRepaired,
+    steps: [{ who: 'dosh', text: 'The cabinet is at the foot of the tower. Rourke has the code. She is in the control room.', emo: 'smirk', pose: 'work' }],
+  },
+  {
+    id: 'dosh-idle-calibrate',
+    repeat: true,
+    when: (f) => f.hasGovernor && !f.governorCalibrated,
+    steps: [{ who: 'dosh', text: "Set the Keeper's dial to the Seam's symbol. Here, on my bench.", emo: 'neutral', pose: 'point' }],
+  },
+  {
+    id: 'dosh-idle-lantern',
+    repeat: true,
+    when: (f) => f.governorCell === 'lantern' || f.carriedCell === 'lantern',
+    steps: [{ who: 'dosh', text: 'The Wren takes all of us. Except the one who starts the box. You knew that. I know you knew.', emo: 'sad', pose: 'work' }],
+  },
+  {
+    id: 'dosh-idle-wren',
+    repeat: true,
+    when: (f) => f.governorCell === 'wren' || f.carriedCell === 'wren',
+    steps: [{ who: 'dosh', text: 'Do not look at me like that. Look at the Wren. She is a good ship. She will carry Mara.', emo: 'smile', pose: 'work' }],
+  },
+  {
+    id: 'dosh-idle',
+    repeat: true,
+    when: () => true,
+    steps: [{ who: 'dosh', text: 'Nine days. Then the Wren flies, and this place gets quiet. Good. I like quiet.', emo: 'neutral', pose: 'work' }],
+  },
+];
+
+const ROURKE_INTRO: Step = { who: 'rourke', text: 'I am Commander Ilse Rourke. This is my station for nine more days. And you are not on it.', emo: 'frown', pose: 'arms' };
+
+/** Rourke gives the code. She says why: Mara wants the array (so the player does not need to know it already). */
+const ROURKE_APPROVE: Step[] = [
+  { who: 'rourke', text: 'Full power, good cooling, nothing on fire. I hear that is because of you.', emo: 'raise', pose: 'arms' },
+  { who: 'rourke', text: 'You are not on my crew list. You are not on any list. I checked three.', emo: 'frown', pose: 'arms' },
+  { who: 'rourke', text: 'Mara wants the comm array on. With safe full power, I can say yes. The cabinet code is 4-1-1-2.', emo: 'neutral', pose: 'gesture' },
+  { who: 'rourke', text: 'The cabinet is at the foot of the comms tower, outside the hangar.', emo: 'neutral', pose: 'gesture' },
+  { who: 'rourke', text: 'And if you are what I think you are... I do not want to know.', emo: 'sad', pose: 'arms' },
+  { set: { rourkeApproved: true, metRourke: true } },
+];
+
+export const ROURKE_CONVERSATIONS: Conversation[] = [
+  {
+    // The first talk comes after the cooling fix: she introduces herself first.
+    id: 'rourke-approve-meet',
+    when: (f, d) => d.coolingRerouted && !f.rourkeApproved && !f.metRourke,
+    steps: [ROURKE_INTRO, ...ROURKE_APPROVE],
+  },
+  {
+    id: 'rourke-approve',
+    when: (f, d) => d.coolingRerouted && !f.rourkeApproved,
+    steps: ROURKE_APPROVE,
+  },
+  {
+    id: 'rourke-meet',
+    when: (f) => !f.metRourke,
+    steps: [
+      ROURKE_INTRO,
+      {
+        choice: [
+          {
+            text: 'I am only passing through.',
+            then: [
+              { who: 'rourke', text: 'Nobody passes through Halden. It is very far from everything.', emo: 'raise', pose: 'arms' },
+              { who: 'rourke', text: 'Fine. Do not touch my console, and do not get in the way of my crew.', emo: 'frown', pose: 'arms' },
+            ],
+          },
+          {
+            text: 'What is this room?',
+            then: [
+              { who: 'rourke', text: 'The control room. That console holds a shield over the Seam, the crack under this station.', emo: 'neutral', pose: 'gesture' },
+              { who: 'rourke', text: 'The shield needs a person at night. If it drops and nobody is at the console, the Seam grows.', emo: 'neutral', pose: 'gesture' },
+              { who: 'rourke', text: 'Mara takes every night. I stopped asking why.', emo: 'sad', pose: 'idle' },
+            ],
+          },
+          {
+            if: (f) => f.lantern1,
+            text: 'Mara needs the comm array.',
+            then: [
+              { who: 'rourke', text: 'We have only 40% power. All of it goes to the Seam shield. The array stays off.', emo: 'neutral', pose: 'gesture' },
+              { who: 'rourke', text: 'Give me full power that is safe, and I will think again. But nobody can do that.', emo: 'smirk', pose: 'arms' },
+              { set: { askedArray: true } },
+            ],
+          },
+        ],
+      },
+      { set: { metRourke: true } },
+    ],
+  },
+  {
+    // Mara told the player about the array, but they met Rourke before that: they can ask now.
+    id: 'rourke-array',
+    when: (f, d) => f.lantern1 && !f.askedArray && !f.rourkeApproved && !d.coolingRerouted,
+    steps: [
+      { who: 'you', text: 'Mara needs the comm array.' },
+      { who: 'rourke', text: 'We have only 40% power. All of it goes to the Seam shield. The array stays off.', emo: 'neutral', pose: 'gesture' },
+      { who: 'rourke', text: 'Give me full power that is safe, and I will think again. But nobody can do that.', emo: 'smirk', pose: 'arms' },
+      { set: { askedArray: true } },
+    ],
+  },
+  {
+    id: 'rourke-idle-power',
+    repeat: true,
+    when: (f, d) => f.askedArray && !d.coolingRerouted && !f.rourkeApproved,
+    steps: [{ who: 'rourke', text: 'Safe full power first. Then we talk about the array.', emo: 'neutral', pose: 'arms' }],
+  },
+  {
+    id: 'rourke-idle-code',
+    repeat: true,
+    when: (f) => f.rourkeApproved && !f.commsRepaired,
+    steps: [{ who: 'rourke', text: 'The code is 4-1-1-2. The cabinet is at the foot of the tower. Go.', emo: 'neutral', pose: 'arms' }],
+  },
+  {
+    id: 'rourke-idle-governor',
+    repeat: true,
+    when: (f) => f.governorCell !== 'none',
+    steps: [{ who: 'rourke', text: "Okafor's Keeper, on my console. I said no to it four years ago. I am glad somebody did not listen.", emo: 'sad', pose: 'arms' }],
+  },
+  {
+    id: 'rourke-idle-backup',
+    repeat: true,
+    when: (f) => f.hasTorqueKey && !f.generatorRepaired,
+    steps: [{ who: 'rourke', text: 'Mara says you want to stop the generator. If you touch that backup switch, you have one minute. I will be watching.', emo: 'frown', pose: 'arms' }],
+  },
+  {
+    id: 'rourke-idle',
+    repeat: true,
+    when: () => true,
+    steps: [{ who: 'rourke', text: 'Mara has the shield tonight. Again. Somebody should make her sleep.', emo: 'sad', pose: 'arms' }],
+  },
+];
+
+export function pickFrom(list: Conversation[], f: Readonly<Facts>, d: Derived, done: Set<string>): Conversation {
+  for (const c of list) {
+    if (!c.repeat && done.has(c.id)) continue;
+    if (c.when(f, d)) return c;
+  }
+  return list[list.length - 1];
+}

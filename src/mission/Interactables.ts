@@ -1,0 +1,745 @@
+/**
+ * All interactable objects of Mission 1. Each one reads the context of the timeline
+ * the player stands in, and changes the world only through the world state.
+ */
+import * as THREE from 'three';
+import type { Game } from '../core/Game';
+import { ANCHORS } from '../world/Station';
+import { HOLO_POS } from '../characters/Mara';
+import * as R from '../dialogue/readables';
+import { recording } from '../dialogue/maraLines';
+import { HANGAR_ANCHORS } from '../world/Hangar';
+import { GLYPHS, RESONANCE } from '../state/glyphs';
+import { LANDER_ANCHORS } from '../world/Lander';
+import { REMAINS_POS, remainsOf } from '../world/Remains';
+import { SEAM_PIT_POS, seamLook } from '../world/SeamPit';
+import { ANCHOR_USE, anchorVisible } from '../world/Anchor';
+import { genProc, couplerUpright, BACKUP_SECONDS } from '../state/GeneratorProcedure';
+import { recyclerCall, resetRecyclerCall } from '../state/RecyclerCall';
+
+export function registerInteractables(g: Game): void {
+  const add = g.interaction.add.bind(g.interaction);
+  const W = g.world;
+
+  // ---------- Mara ----------
+  add({
+    id: 'mara',
+    position: () => g.mara.headPosition(new THREE.Vector3()).setY(1.35),
+    range: 3.2,
+    label: (c) => (c.timeline === 'past' && g.mara.visibleLive ? 'Talk to Mara' : null),
+    use: () => g.talkToMara(),
+  });
+  add({
+    id: 'hologram',
+    position: HOLO_POS.clone().setY(1.6),
+    range: 3.4,
+    label: (c) => (c.timeline === 'future' && c.d.maraSurvived ? (c.facts.heardRecording ? 'Play the recording again' : 'Play the recording') : null),
+    use: (c) => g.playRecording(recording(c.facts, c.d)),
+  });
+
+  // ---------- Prologue: the crashed lander ----------
+  add({
+    id: 'hatch-release',
+    position: LANDER_ANCHORS.release,
+    range: 2.2,
+    label: (c) => (c.timeline === 'present' && !c.facts.hatchOpen ? 'Pull the hatch release' : null),
+    use: () => {
+      W.set('hatchOpen', true, 'present');
+      g.audio.hatch();
+      g.toast('The hatch falls open with a bang. Cold air comes in. It smells of dust and metal.');
+    },
+  });
+  add({
+    id: 'lander-screen',
+    position: LANDER_ANCHORS.console,
+    range: 2.2,
+    label: (c) => (c.timeline === 'present' ? 'Read the lander screen' : c.timeline === 'future' ? 'Look at the old lander' : null),
+    use: (c) => {
+      if (c.timeline === 'future') return g.toast('Your lander, 300 years later. Rust and moss. Nobody ever came for it.');
+      g.read(R.landerStatus(c));
+    },
+  });
+  add({
+    id: 'chronometer',
+    position: LANDER_ANCHORS.chronometer.clone().setY(0.45),
+    range: 2.4,
+    label: (c) => (c.timeline === 'present' && !c.facts.hasChronometer ? 'Pick up your signal tracker' : null),
+    use: () => {
+      W.set('hasChronometer', true, 'present');
+      g.audio.pickup();
+      g.read(R.trackerLabel());
+      g.toast('Press F to look at your tracker.', 'Item', 6);
+    },
+  });
+  let beaconRead = false;
+  add({
+    id: 'lander-beacon',
+    position: LANDER_ANCHORS.beacon,
+    range: 2.4,
+    label: (c) => {
+      if (c.timeline !== 'present' || c.facts.chronoPowered) return null;
+      if (!c.facts.hasChronometer || !beaconRead) return 'Look at the emergency beacon';
+      return 'Take the cell. (The beacon goes dark.)';
+    },
+    use: (c) => {
+      if (!c.facts.hasChronometer || !beaconRead) {
+        beaconRead = c.facts.hasChronometer;
+        return g.read({
+          title: 'Emergency beacon',
+          body: c.facts.hasChronometer
+            ? [
+                'The beacon sends your position to your office. It is the only way that they can find you.',
+                'Its power cell is the same size as the cell of your tracker.',
+                'If you take it, the beacon goes dark. Nobody will come for you.',
+              ]
+            : ['The beacon sends your position to your office. It is the only way that they can find you.', 'A label: "DO NOT REMOVE THE CELL."'],
+          style: 'terminal',
+        });
+      }
+      W.set('chronoPowered', true, 'present');
+      g.audio.cellOut();
+      g.audio.trackerOn();
+      g.toast('The beacon light dies. The alarm stops. It is very quiet. Your tracker wakes up. Press F: the needle points to the signal.', 'Tracker', 8);
+    },
+  });
+
+  // ---------- The viewing pit over the Seam (control room) ----------
+  add({
+    id: 'seam-pit',
+    position: SEAM_PIT_POS,
+    range: 3.2,
+    label: (c) => {
+      const look = seamLook(c);
+      if (!look.show) return null;
+      return look.broken ? 'Look at the Seam' : 'Look into the pit';
+    },
+    use: (c) => {
+      W.set('sawSeam', true, c.timeline);
+      const look = seamLook(c);
+      const body =
+        c.timeline === 'past'
+          ? [
+              'Under the glass, deep in the rock, a thin line of light moves slowly. It is like a crack in the air itself.',
+              'Three rings of light turn around it. That is the shield. It holds the Seam small.',
+              'Your tracker hums when you stand here.',
+            ]
+          : look.broken
+            ? ['The Seam broke through the floor. It is a wall of light now, and it hums in your bones.', 'Nobody held the shield. This is what it does.']
+            : look.open > 0.3
+              ? ['The line of light is wide now. It moves like something breathing. The rings are gone.', 'Nobody held the shield on the last night.']
+              : ['Under the dusty glass, a faint line of light. After 300 years, it is still there. Quiet. Waiting.'];
+      g.read({ title: 'SEAM-7', body, style: 'stone' });
+    },
+  });
+
+  // ---------- The chair at the shield console (present) ----------
+  add({
+    id: 'remains',
+    position: REMAINS_POS,
+    range: 2.6,
+    label: (c) => {
+      const who = remainsOf(c);
+      if (who === 'mara') return 'Look at her';
+      if (who === 'dosh') return 'Look at him';
+      if (who === 'you') return 'Look closer';
+      return c.timeline === 'present' && c.facts.seenMaraRemains ? 'Look at the empty chair' : null;
+    },
+    use: (c) => {
+      const who = remainsOf(c);
+      if (who === 'mara')
+        return g.read({
+          title: 'At the console',
+          body: [
+            'A skeleton in a faded orange jacket, grey with 300 years of dust.',
+            'Her hand still rests on the shield controls. Her old goggles are still on her head.',
+            'On the desk: a badge, M. VENN · ENGINEER, and a mug with a chipped handle.',
+            'Next to her chair, the beacon still plays its 7 seconds. Again. And again.',
+          ],
+          style: 'stone',
+        });
+      if (who === 'you') {
+        if (!W.get('seenOwnRemains')) {
+          W.set('seenOwnRemains', true, 'present');
+          g.recogniseSelf();
+        }
+        return g.read({
+          title: 'At the console',
+          body: [
+            'A skeleton in a pale flight suit. A brown radio cap with black ear cups is still on the skull. A tan strap crosses the chest.',
+            'You know that suit. You saw it in the dark window of your lander. It is your suit.',
+            'One hand rests on the controls of the Keeper. The other hand is open, as if it let go of something.',
+            'On the desk: a tracker like yours, its screen black. Next to it, a badge: CONTINUITY OFFICE · ASSIGNMENT 7.',
+            'Next to the chair, the beacon plays its 7 seconds. The voice is yours.',
+          ],
+          style: 'stone',
+        });
+      }
+      if (who === 'dosh')
+        return g.read({
+          title: 'At the console',
+          body: [
+            'A big skeleton in a faded teal coverall and an old cap.',
+            'He sits where Mara used to sit. His hand rests on the controls of the Keeper.',
+            'On the desk: a badge, D. OKAFOR · MECHANIC.',
+            c.facts.wrenchReturned ? 'His good wrench is in his pocket.' : 'His pockets are empty.',
+          ],
+          style: 'stone',
+        });
+      g.read({
+        title: 'The empty chair',
+        body: c.d.seamOpen
+          ? ['An empty chair at the console. Dust, and nothing else.', 'She left on the last night. Nobody held the shield, and the Seam grew.']
+          : ['An empty chair at the console. Dust, and nothing else.', 'Nobody had to stay on the last night.'],
+        style: 'stone',
+      });
+    },
+  });
+
+  // ---------- Exterior ----------
+  add({
+    id: 'collapse',
+    position: ANCHORS.collapse,
+    range: 4,
+    label: (c) => (c.timeline === 'present' ? 'Inspect the rubble' : null),
+    use: () => {
+      W.set('seenCollapse', true);
+      g.toast('The roof fell down long ago. No way through. Not in this time.');
+    },
+  });
+  add({
+    id: 'shutter',
+    position: ANCHORS.shutterLever,
+    label: (c) => {
+      if (c.timeline === 'past') return c.facts.shutterOpen ? 'Close the radiator shutters' : 'Open the radiator shutters';
+      return c.timeline === 'present' ? 'Inspect the radiator shutters' : null;
+    },
+    use: (c) => {
+      if (c.timeline === 'past') {
+        W.set('shutterOpen', !c.facts.shutterOpen, 'past');
+        g.audio.shutters();
+        g.toast(c.facts.shutterOpen ? 'The shutters close.' : 'The shutters open. Cold air reaches the radiator.');
+      } else {
+        g.toast(c.facts.shutterOpen ? 'The shutters are open, frozen in place by rust. The radiator behind them is clean.' : 'The shutters are closed, frozen in place by rust. Ice covers the radiator.');
+      }
+    },
+  });
+  add({
+    id: 'memorial',
+    position: ANCHORS.memorial,
+    label: (c) => (c.timeline === 'future' && !c.d.maraSurvived ? 'Read the stone' : null),
+    use: () => g.read(R.memorial()),
+  });
+
+  // ---------- Hall ----------
+  add({
+    id: 'map',
+    position: ANCHORS.map,
+    range: 3.2,
+    label: () => 'Read the station map',
+    use: () => g.read(R.stationMap()),
+  });
+  add({
+    id: 'breaker',
+    position: ANCHORS.breaker,
+    label: (c) => (c.timeline === 'past' && !c.facts.recyclerFixed ? 'Pull the red breaker' : null),
+    use: () => {
+      const met = W.get('metMara');
+      if (!recyclerCall.open) {
+        // The rotor is still jammed: the motor stalls and the breaker trips at once.
+        recyclerCall.kick = 1;
+        g.audio.breaker();
+        g.audio.sparks(0.5);
+        g.maraBark(met ? 'Not yet! It trips while the rotor is jammed. Wait for my call.' : 'Hey! Not yet! ...Who is that? Wait for my call!');
+        return;
+      }
+      resetRecyclerCall();
+      W.set('recyclerFixed', true, 'past');
+      g.audio.breaker();
+      g.maraBark(met ? 'There! It turns! It works. Thank you!' : 'It turns! ...Wait. You are not Dosh.');
+    },
+  });
+  add({
+    id: 'recycler',
+    position: ANCHORS.recycler,
+    label: (c) => (c.timeline === 'present' ? 'Inspect the machine' : null),
+    use: (c) => {
+      if (!c.d.gardenAlive) W.set('readRecyclerNote', true, 'present');
+      g.toast(
+        c.d.gardenAlive
+          ? 'An air machine. It stopped long ago. But it ran long enough for a tree to grow.'
+          : 'An air machine. Sand in the rotor. A note on it, in Mara\'s hand: "Needs two people. One at the rotor, one at the breaker. Nobody had time. M."',
+      );
+    },
+  });
+  add({
+    id: 'planter',
+    position: ANCHORS.planter.clone().setY(1.2),
+    range: 3.2,
+    label: (c) => (c.timeline === 'past' ? 'Read the plate on the planter' : c.d.gardenAlive && c.timeline === 'present' ? 'Look at the tree' : 'Look at the planter'),
+    use: (c) => {
+      if (c.timeline === 'past')
+        return g.read({
+          title: 'A brass plate',
+          body: ['"M. VENN · GARDEN. Seeds from Tessaly."', 'Under it, small and new: "From Dad. Do not let them die."'],
+          style: 'paper',
+        });
+      if (c.timeline === 'present')
+        return g.read({
+          title: c.d.gardenAlive ? 'The tree' : 'The planter',
+          body: c.d.gardenAlive
+            ? [
+                'A huge tree. It grew up through the broken dome. One long branch runs under the dome toward the workshop.',
+                'The brass plate is green with age: "M. VENN · GARDEN. Seeds from Tessaly."',
+              ]
+            : ['A dead tree in dry soil. Nobody kept the air clean for it.', 'The brass plate is green with age: "M. VENN · GARDEN. Seeds from Tessaly."'],
+          style: 'paper',
+        });
+      g.toast('Plants cover the whole hall now. They all came from one planter.');
+    },
+  });
+  add({
+    id: 'fallen-dome',
+    position: new THREE.Vector3(-5.1, 1.3, -0.4),
+    range: 3.4,
+    label: (c) => (c.timeline !== 'present' ? null : c.d.treeHoldsDome ? 'Look up' : 'Look at the fallen dome'),
+    use: (c) => {
+      W.set('seenFallenDome', true, 'present');
+      if (c.d.treeHoldsDome)
+        return g.toast('A piece of the dome broke off here. A branch of the garden tree caught it and holds it up. The workshop door is free.', '', 7);
+      g.read({
+        title: 'The fallen dome',
+        body: [
+          'A big piece of the dome fell here, long ago. It blocks the workshop door.',
+          'It is far too heavy to move.',
+          'Above it, there is a hole in the dome. In the middle of the hall, a dead tree stands in a planter.',
+        ],
+        style: 'stone',
+      });
+    },
+  });
+
+  // ---------- Generator room ----------
+  add({
+    id: 'coupler',
+    position: ANCHORS.coupler,
+    label: (c) => {
+      if (c.timeline === 'past') {
+        if (!c.facts.hasTorqueKey || genProc.phase !== 'stopped') return 'Inspect the phase coupler';
+        return couplerUpright(c.facts.generatorRepaired) ? 'Turn the phase coupler back' : 'Turn the phase coupler';
+      }
+      return c.timeline === 'present' ? 'Inspect the generator' : null;
+    },
+    use: (c) => {
+      if (c.timeline === 'present') {
+        W.set('seenGenerator', true);
+        g.read(R.presentGenerator(c));
+        return;
+      }
+      if (!c.facts.hasTorqueKey) {
+        g.toast('The coupler arrow points down. Its label says UP. The bolts are very tight. You need a special key.');
+        g.audio.timeShift('deny');
+        return;
+      }
+      if (genProc.phase !== 'stopped') {
+        W.set('knowCouplerRule', true, 'past');
+        g.toast('The coupler will not turn while the generator runs: the shaft spins right behind it. The generator must stop first.', '', 6);
+        g.audio.timeShift('deny');
+        return;
+      }
+      // Turned while the generator is stopped: it takes effect when the generator starts again.
+      genProc.couplerFlipped = !genProc.couplerFlipped;
+      g.audio.heavyTurn();
+      g.toast(
+        couplerUpright(c.facts.generatorRepaired)
+          ? 'You loosen the bolts, turn the coupler the right way up, and tighten them. Now start the generator, fast!'
+          : 'You turn the coupler back. Start the generator again.',
+        '',
+        5,
+      );
+    },
+  });
+  add({
+    id: 'gen-lever',
+    position: ANCHORS.genLever,
+    range: 2.6,
+    label: (c) => (c.timeline !== 'past' ? null : genProc.phase === 'stopped' ? 'Start the generator' : 'Stop the generator'),
+    use: (c) => {
+      if (genProc.phase === 'stopped') {
+        // Start again. A turned coupler now changes the history.
+        if (genProc.couplerFlipped) W.set('generatorRepaired', !c.facts.generatorRepaired, 'past');
+        const nowFull = W.get('generatorRepaired');
+        genProc.phase = 'running';
+        genProc.backupLeft = 0;
+        genProc.couplerFlipped = false;
+        g.audio.clunk();
+        g.audio.powerUp();
+        g.toast(nowFull ? 'The generator roars up. FULL POWER. The shield is back on main power.' : 'The generator starts again at 40%. The shield is back on main power.', 'Generator', 6);
+        return;
+      }
+      W.set('knowCouplerRule', true, 'past');
+      if (genProc.phase !== 'backup') {
+        g.audio.timeShift('deny');
+        g.toast('The generator powers the Seam shield. If you stop it now, the shield drops. The shield needs another power source first.', 'Generator', 7);
+        return;
+      }
+      genProc.phase = 'stopped';
+      g.audio.clunk();
+      g.audio.spinDown();
+      g.toast('The generator winds down. The lights go out. Red emergency lights. The shield runs on its backup cells.', 'Generator', 6);
+    },
+  });
+  add({
+    id: 'backup-switch',
+    position: ANCHORS.backupSwitch,
+    range: 2.4,
+    label: (c) => {
+      if (c.timeline !== 'past') return null;
+      if (genProc.phase === 'running') return 'Switch the shield to backup cells';
+      if (genProc.phase === 'backup') return 'Switch the shield back to main power';
+      if (genProc.phase === 'stopped') return 'Shield on backup cells';
+      return 'Backup cells: charging';
+    },
+    use: () => {
+      W.set('knowBackup', true, 'past');
+      if (genProc.phase === 'running') {
+        genProc.phase = 'backup';
+        genProc.backupLeft = BACKUP_SECONDS;
+        g.audio.click();
+        g.audio.clunk();
+        g.toast(`The shield now runs on its backup cells. They last ${BACKUP_SECONDS} seconds. The generator can stop now.`, 'Shield', 6);
+        g.onBackupStarted();
+        return;
+      }
+      if (genProc.phase === 'backup') {
+        genProc.phase = 'running';
+        genProc.backupLeft = 0;
+        g.audio.click();
+        g.toast('The shield is back on main power.', 'Shield', 4);
+        return;
+      }
+      if (genProc.phase === 'stopped') return g.toast('The generator is stopped. If you switch back now, the shield has no power at all. Start the generator first.', 'Shield', 6);
+      g.toast('The backup cells are still charging. Wait a little.', 'Shield', 4);
+    },
+  });
+  add({
+    id: 'gen-terminal',
+    position: ANCHORS.genTerminal,
+    label: (c) => (c.timeline !== 'future' ? 'Read the terminal' : null),
+    use: (c) => {
+      if (c.timeline === 'present') W.set('readGeneratorLog', true);
+      g.read(R.generatorLog(c));
+    },
+  });
+
+  // ---------- Pump room ----------
+  const valve = (id: 'A' | 'B') => {
+    const key = id === 'A' ? 'valveRadiatorOpen' : 'valveReservoirOpen';
+    const name = id === 'A' ? 'valve A (radiator loop)' : 'valve B (reservoir loop)';
+    add({
+      id: 'valve' + id,
+      position: id === 'A' ? ANCHORS.valveA : ANCHORS.valveB,
+      range: 2.4,
+      label: (c) => {
+        if (c.timeline === 'past') return (c.facts[key] ? 'Close ' : 'Open ') + name;
+        return c.timeline === 'present' ? 'Inspect ' + name : null;
+      },
+      use: (c) => {
+        if (c.timeline === 'past') {
+          W.set(key, !c.facts[key], 'past');
+          g.audio.valve();
+        } else g.toast(`Valve ${id} is rusted ${c.facts[key] ? 'open' : 'shut'}. It has been like that for 300 years.`);
+      },
+    });
+  };
+  valve('A');
+  valve('B');
+  add({
+    id: 'gauge',
+    position: ANCHORS.gauge,
+    range: 3,
+    label: (c) => (c.timeline === 'past' ? 'Read the cooling gauge' : null),
+    use: (c) => {
+      g.read(R.coolingGauge(c));
+    },
+  });
+  add({
+    id: 'cooling-terminal',
+    position: ANCHORS.coolingTerminal,
+    label: (c) => (c.timeline === 'present' ? 'Read the diagnostic log' : null),
+    use: (c) => {
+      if (c.d.flooded || c.d.burned) W.set('readCoolingLog', true);
+      g.read(R.coolingLog(c));
+    },
+  });
+
+  // ---------- Workshop ----------
+  add({
+    id: 'locker',
+    position: ANCHORS.locker,
+    label: (c) => (c.timeline === 'present' ? 'Open the locker' : c.timeline === 'past' ? "Mara's locker" : null),
+    use: (c) => {
+      if (c.timeline === 'past') g.toast('Locked. A sticker: PRIVATE. YES, YOU.');
+      else g.read(R.lockerNote(c));
+    },
+  });
+  add({
+    id: 'lantern',
+    position: ANCHORS.lantern.clone().setY(1.6),
+    range: 3,
+    label: (c) => (c.timeline === 'past' ? 'Look at the transmitter' : c.timeline === 'present' ? 'Look at the strange device' : null),
+    use: (c) => {
+      if (c.timeline === 'past') g.read(R.lanternInspect(c));
+      else g.toast(c.d.maraSentMessage ? 'The core melted into purple glass. It worked once, very hard.' : 'Rings around a dark core. Never finished. Dust on everything.');
+    },
+  });
+  add({
+    id: 'survey',
+    position: ANCHORS.survey,
+    label: (c) => (c.timeline === 'past' ? 'Read the Seam survey' : c.timeline === 'present' ? 'Read the old survey brief' : null),
+    use: (c) => {
+      if (c.timeline === 'past') W.set('readSeamBrief', true, 'past');
+      g.read(R.seamBrief(c));
+    },
+  });
+
+  // ---------- Control room ----------
+  add({
+    id: 'control-door',
+    position: ANCHORS.controlDoor,
+    range: 3,
+    label: (c) => {
+      if (c.timeline === 'present' && !c.d.controlDoorOpenPresent) return 'Inspect the sealed door';
+      if (c.timeline === 'future' && !c.d.controlDoorOpenFuture) return 'Inspect the door';
+      return null;
+    },
+    use: (c) => {
+      if (c.timeline === 'future') return g.toast('The door will not move. Behind it, the roof fell down long ago.');
+      W.set('seenControlDoor', true);
+      W.set('heardSignal', true);
+      g.read(R.controlDoor(c));
+    },
+  });
+  add({
+    id: 'mara-note',
+    position: ANCHORS.maraNote,
+    range: 2.4,
+    label: (c) => (c.timeline === 'future' && c.d.maraSurvived ? 'Read the note' : null),
+    use: () => g.read(R.maraNote()),
+  });
+  add({
+    id: 'console',
+    position: ANCHORS.console,
+    range: 2.8,
+    label: (c) => {
+      if (c.timeline === 'past') {
+        if (c.facts.governorCell !== 'none') return 'Take the Keeper off';
+        if (c.facts.hasGovernor && c.facts.governorCalibrated && c.facts.carriedCell !== 'none')
+          return `Put the Keeper on (${c.facts.carriedCell === 'lantern' ? "the Lantern's core" : "the Wren's cell"})`;
+        return 'Look at the shield console';
+      }
+      return null;
+    },
+    use: (c) => {
+      if (c.timeline === 'past') {
+        if (c.facts.governorCell !== 'none') {
+          W.set('governorCell', 'none', 'past');
+          W.set('carriedCell', 'none', 'past');
+          g.audio.heavyTurn();
+          return g.toast('You take the Keeper off the console. You give the cell back to its owner.');
+        }
+        if (c.facts.hasGovernor && c.facts.governorCalibrated && c.facts.carriedCell !== 'none') {
+          W.set('governorCell', c.facts.carriedCell, 'past');
+          W.set('carriedCell', 'none', 'past');
+          g.audio.heavyTurn();
+          g.audio.powerUp();
+          return g.toast('The Keeper clicks into the console. Its lamp turns green. The shield holds by itself.', 'Keeper', 5);
+        }
+        return g.read(R.containmentConsolePast(c));
+      }
+    },
+  });
+  // ---------- The Anchor (2914 and 3207): the record, and the lock of one history ----------
+  add({
+    id: 'anchor',
+    position: ANCHOR_USE,
+    range: 2.8,
+    label: (c) => {
+      if (!anchorVisible(c)) return null;
+      if (c.timeline === 'future') return 'Read the Anchor record';
+      if (!c.facts.futureUnlocked) return 'Look at the strange machine';
+      return c.facts.heardRecording && c.facts.readAnalysis && c.facts.maraKnows ? 'Connect to the Anchor' : 'Look at the Anchor';
+    },
+    use: (c) => {
+      if (c.timeline === 'future') {
+        W.set('readAnalysis', true);
+        W.set('knowGovernor', true);
+        return g.read(R.analysis());
+      }
+      if (c.facts.heardRecording && c.facts.readAnalysis && c.facts.maraKnows) return g.openDecision();
+      g.read({
+        title: 'The Anchor',
+        body: [
+          'A tall, clean machine. It is not from this station. A plate: "CONTINUITY OFFICE · 3207 · LOCK POINT FOR ASSIGNMENT 7."',
+          'Your office uses Anchors to lock one history of a place, forever. Nobody told you that one waits here.',
+          !c.facts.heardRecording || !c.facts.readAnalysis
+            ? 'It is quiet. You do not know enough about this history yet. Look at its future first.'
+            : "It is ready. But this is about Mara's life. She should hear it from you first.",
+        ],
+        style: 'stone',
+      });
+    },
+  });
+  add({
+    id: 'beacon',
+    position: ANCHORS.beacon,
+    range: 3.4,
+    label: (c) => (c.timeline === 'present' && c.d.controlDoorOpenPresent ? 'Listen to the beacon' : null),
+    use: (c) =>
+      g.toast(
+        c.d.youStayed
+          ? '7 seconds, again and again for 300 years. Under the noise, a voice. You know it. It is your voice.'
+          : '7 seconds of sound, again and again for 300 years. A voice, maybe. Too old to hear the words.',
+      ),
+  });
+
+  // ---------- Crew ----------
+  add({
+    id: 'dosh',
+    position: () => g.dosh.headPosition(new THREE.Vector3()).setY(1.3),
+    range: 3.2,
+    label: (c) => (c.timeline === 'past' ? (c.facts.hasWrench && !c.facts.wrenchReturned ? 'Give Dosh his wrench' : 'Talk to Dosh') : null),
+    use: () => g.talkTo('dosh'),
+  });
+  add({
+    id: 'rourke',
+    position: () => g.rourke.headPosition(new THREE.Vector3()).setY(1.35),
+    range: 3.2,
+    label: (c) => (c.timeline === 'past' ? 'Talk to Commander Rourke' : null),
+    use: () => g.talkTo('rourke'),
+  });
+
+  // ---------- Hangar and tower ----------
+  add({
+    id: 'wrench',
+    position: HANGAR_ANCHORS.wrench.clone().setY(0.3),
+    range: 2.6,
+    label: (c) => (c.timeline === 'present' && !c.facts.wrenchReturned && !c.facts.hasWrench ? 'Pick up the old wrench' : null),
+    use: () => {
+      W.set('hasWrench', true);
+      g.audio.pickup();
+      g.toast('An old, rusty wrench. On the handle: D.O.', 'Item');
+    },
+  });
+  add({
+    id: 'comms-desk',
+    position: HANGAR_ANCHORS.commsDesk,
+    label: (c) => (c.timeline !== 'future' ? 'Read the comms desk' : null),
+    use: (c) => {
+      if (c.timeline === 'present') W.set('readLetterBuffer', true);
+      if (c.timeline === 'past' && c.facts.commsRepaired) W.set('knowTessaly', true);
+      g.read(R.commsDesk(c));
+    },
+  });
+  add({
+    id: 'cabinet',
+    position: HANGAR_ANCHORS.cabinet,
+    label: (c) => {
+      if (c.timeline === 'past') return c.facts.commsRepaired ? 'Relay cabinet (online)' : c.facts.hasRelayCore ? 'Install the relay core' : 'Inspect the relay cabinet';
+      return c.timeline === 'present' ? 'Inspect the relay cabinet' : null;
+    },
+    use: (c) => {
+      if (c.timeline === 'present')
+        return g.toast(c.d.letterDelivered ? 'A relay core inside, from 2614. It worked, for a while.' : 'A cracked relay core inside, from 2608.');
+      if (c.facts.commsRepaired) return g.toast('The relay hums. The dish on the tower turns.');
+      if (!c.facts.hasRelayCore) return g.toast('The relay core is cracked. You need a new one. Dosh, the mechanic, may have one.');
+      if (!c.facts.rourkeApproved) {
+        g.audio.timeShift('deny');
+        return g.toast('It needs a code. Only Commander Rourke has it.');
+      }
+      W.set('hasRelayCore', false, 'past');
+      W.set('commsRepaired', true, 'past');
+      g.audio.keypad();
+      g.audio.powerUp();
+      g.toast('4-1-1-2. The cabinet opens. The new core seats with a click, and the array wakes up. Six years of mail go out and come in.', 'Comm array', 6);
+    },
+  });
+  add({
+    id: 'wren',
+    position: HANGAR_ANCHORS.wrenCell,
+    range: 3,
+    label: (c) => (c.timeline === 'past' ? 'Look at the Wren' : null),
+    use: (c) =>
+      g.toast(
+        c.facts.governorCell === 'wren' || c.facts.carriedCell === 'wren'
+          ? 'The cell door is open and empty. Now the Wren can carry only one person.'
+          : "Dosh's shuttle. A glowing power cell sits in its side. It will carry the last people away.",
+      ),
+  });
+  add({
+    id: 'governor-bench',
+    position: HANGAR_ANCHORS.governor,
+    range: 2.6,
+    label: (c) => {
+      if (c.timeline !== 'past') return null;
+      if (!c.facts.hasGovernor) return c.facts.knowGovernor ? 'Look at the Keeper' : 'Look at the brass box';
+      return c.facts.governorCalibrated ? null : "Set the Keeper's dial";
+    },
+    use: (c) => {
+      if (!c.facts.hasGovernor)
+        return g.toast(c.facts.knowGovernor ? "Dosh's Keeper. Ask him before you take it." : 'A brass box with a dial and an empty slot. A label: "IDEA 2611-04. REJECTED."');
+      if (!c.facts.knowResonance) return g.toast("The dial needs the Seam's symbol. You do not know it yet.");
+      W.set('governorCalibrated', true, 'past');
+      g.audio.chime();
+      g.toast(`You set the dial to ${GLYPHS[RESONANCE]}. The Keeper starts to hum. Now it needs a power cell.`, 'Keeper', 5);
+    },
+  });
+  add({
+    id: 'dosh-left',
+    position: HANGAR_ANCHORS.doshNote,
+    range: 2.6,
+    label: (c) => (c.timeline === 'present' && c.d.doshStayed ? "Look at Dosh's bench" : null),
+    use: (c) => g.toast(c.facts.wrenchReturned ? 'A note: "Gone fishing. D." His good wrench is not here. He took it with him.' : 'A note: "Gone fishing. D." His cup is still half full.'),
+  });
+
+  // ---------- The Lantern rings and the archive ----------
+  const ring = (n: 2 | 3) =>
+    add({
+      id: 'ring' + n,
+      position: n === 2 ? ANCHORS.ring2 : ANCHORS.ring3,
+      range: 2.4,
+      label: (c) => {
+        if (c.timeline !== 'past' || !c.facts.lantern1 || c.d.lanternCoreRemoved) return null;
+        const v = n === 2 ? c.facts.ring2 : c.facts.ring3;
+        return `Turn ring ${n}  (now ${GLYPHS[v]})`;
+      },
+      use: (c) => {
+        const key = n === 2 ? 'ring2' : 'ring3';
+        const next = ((n === 2 ? c.facts.ring2 : c.facts.ring3) + 1) % GLYPHS.length;
+        W.set(key, next, 'past');
+        g.audio.ring();
+        const d = g.causal.get();
+        if (d.lanternTuned) {
+          g.audio.chime();
+          g.toast('The rings lock with a soft sound. The screen says: TARGET: TESSALY.', 'Lantern', 5);
+        }
+      },
+    });
+  ring(2);
+  ring(3);
+  add({
+    id: 'archive',
+    position: ANCHORS.archive,
+    label: (c) => (c.timeline === 'present' && c.d.presentPowered ? 'Read the shield archive' : c.timeline === 'past' ? 'Read the survey terminal' : null),
+    use: (c) => {
+      if (c.timeline === 'past') return g.toast('THE SEAM\'S SYMBOL: unknown. 5 years of data, only noise. "We need much more time."');
+      W.set('knowResonance', true);
+      g.read(R.archiveRecord());
+    },
+  });
+  add({
+    id: 'dosh-memorial',
+    position: ANCHORS.doshMemorial,
+    label: (c) => (c.timeline === 'future' && c.d.doshStayed ? 'Read the second stone' : null),
+    use: () => g.read({ title: 'A stone', body: ['DOSH OKAFOR · 2543-2614', 'Mechanic. He kept the lights on, and the door shut.', 'Somebody left a wrench here. It is very old.'], style: 'stone' }),
+  });
+}

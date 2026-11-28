@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Paradox Protocol</title>
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="hud" class="hidden">
+      <div id="timeline">
+        <div class="tl-dial"><div class="tl-needle"></div></div>
+        <div class="tl-nodes">
+          <div class="tl-node" data-t="past"><span class="k">1</span><span class="n">Past</span><span class="y">2614</span></div>
+          <div class="tl-node" data-t="present"><span class="k">2</span><span class="n">Present</span><span class="y">2914</span></div>
+          <div class="tl-node" data-t="future"><span class="k">3</span><span class="n">Future</span><span class="y">3207</span></div>
+        </div>
+      </div>
+      <div id="location"><span class="lbl">Location</span><span class="v"></span></div>
+      <div id="lognote"><span class="tag">New in your log</span><span class="t"></span></div>
+      <div id="objective"><div class="label">Hint</div><div class="text"></div></div>
+      <div id="echoes"></div>
+      <div id="countdown" class="hidden">
+        <div class="lbl">Shield on backup cells</div>
+        <div class="row"><div class="bar"><div class="fill"></div></div><div class="v">1:00</div></div>
+        <div class="state"></div>
+      </div>
+      <div id="crosshair"></div>
+      <div id="prompt"></div>
+      <div id="toast"></div>
+      <div id="bark"></div>
+      <div id="cause-card"></div>
+      <div id="actcard"><div class="sub"></div><div class="title"></div></div>
+      <div id="hint"><span class="k-tracker"><b>F</b>Tracker</span><span><b>Tab</b>Log</span><span><b>H</b>Hint</span><span><b>Esc</b>Pause</span></div>
+    </div>
+
+    <div id="dialogue" class="hidden">
+      <div class="who"></div>
+      <div class="text"></div>
+      <div class="choices"></div>
+      <div class="more"><b>E</b>Next</div>
+    </div>
+
+    <div id="reader" class="hidden">
+      <div class="card">
+        <div class="title"></div>
+        <div class="body"></div>
+        <div class="close"><span class="k-scroll"><b>Wheel</b>Scroll</span><span><b>E</b>Close</span></div>
+      </div>
+    </div>
+
+    <div id="journal" class="hidden">
+      <div class="log">
+        <div class="log-head">
+          <div class="title">Field log</div>
+          <div class="tabs"><span class="tab" data-tab="knowledge">What I know</span><span class="tab" data-tab="changes">What I changed</span></div>
+        </div>
+        <div class="log-knowledge">
+          <svg class="log-map" viewBox="0 0 1000 580" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="log-detail"></div>
+        </div>
+        <div class="log-changes">
+          <div class="sub">What you changed in one time, and what it changed in another time.</div>
+          <div class="list"></div>
+        </div>
+        <div class="close"><span class="k-cards"><b>WASD</b>Select card</span><span><b>Q</b>Switch page</span><span class="k-scroll"><b>Wheel</b>Scroll</span><span><b>H</b>Hint</span><span><b>Tab</b>Close</span></div>
+      </div>
+    </div>
+
+    <div id="decision" class="hidden">
+      <div class="head">The Anchor can lock one history forever.</div>
+      <div class="options">
+        <button class="opt" data-c="restore">
+          <span class="k">1</span>
+          <span class="t">Restore the original history</span>
+          <span class="d">The generator stays broken. Mara never finishes the Lantern. She stays at the shield and holds the Seam until the station falls. The fall closes it.</span>
+        </button>
+        <button class="opt" data-c="preserve">
+          <span class="k">2</span>
+          <span class="t">Preserve this history</span>
+          <span class="d">Mara sends her message and leaves on the last shuttle. She lives. Nobody holds the shield. The Seam opens and grows to other worlds.</span>
+        </button>
+      </div>
+      <div class="foot"><b>Esc</b>Not yet</div>
+    </div>
+
+    <div id="pause" class="hidden">
+      <div class="card">
+        <div class="title">Paused</div>
+        <button id="btn-resume">Resume</button>
+        <button id="btn-quality">Graphics: High</button>
+        <button id="btn-restart">Restart mission</button>
+        <div class="controls">
+          <span><b>WASD</b>Move</span><span><b>Shift</b>Run</span><span><b>Space</b>Jump</span><span><b>C</b>Crouch</span><span><b>E</b>Use</span><span><b>F</b>Tracker</span>
+          <span><b>Tab</b>Log</span><span><b>H</b>Hint</span><span><b>M</b>Mute</span>
+                  </div>
+      </div>
+    </div>
+
+    <div id="start">
+      <div class="inner">
+        <h1><span>The</span>Paradox Protocol</h1>
+        <div class="rule"></div>
+        <button id="btn-continue" class="hidden">Continue</button>
+        <button id="btn-start">Begin</button>
+        <div class="controls">
+          <span><b>WASD</b>Move</span><span><b>Mouse</b>Look</span><span><b>Shift</b>Run</span><span><b>Space</b>Jump</span><span><b>C</b>Crouch</span><span><b>E</b>Use</span>
+          <span><b>Tab</b>Log</span><span><b>H</b>Hint</span><span><b>Esc</b>Pause</span>
+        </div>
+        <div class="small">Headphones are recommended. About one hour, in four acts. Your progress saves itself.</div>
+      </div>
+    </div>
+
+    <div id="ending" class="hidden">
+      <div class="cards"></div>
+      <button id="btn-again" class="hidden">Play again</button>
+    </div>
+
+    <div id="fade"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
