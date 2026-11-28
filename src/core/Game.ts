@@ -53,6 +53,8 @@ import { genProc, resetGenProc, BACKUP_SECONDS, RECHARGE_SECONDS } from '../stat
 import { recyclerCall, resetRecyclerCall, CALL_READY, CALL_NOW, CALL_END } from '../state/RecyclerCall';
 
 import { LOG_CARDS, LOG_LINKS, logView, visibleNow, cardIds, cardTitle } from '../mission/Knowledge';
+/** The tracker locks on to the first signal this near the blocked entrance (m). */
+const LOCK_RANGE = 3.8;
 
 type Mode = 'start' | 'play' | 'dialogue' | 'reader' | 'journal' | 'pause' | 'decision' | 'ending';
 
@@ -519,13 +521,13 @@ export class Game {
     if (!tuning) return;
     // The source is the beacon in the control room. It is a very strong signal (it pulled a lander down),
     // so it is loud from far away. The closest the player can get in 2914 is the blocked entrance:
-    // there it is as loud as it gets, and the tracker locks on.
-    const b = ANCHORS.beacon;
-    const toBeacon = Math.hypot(b.x - this.player.position.x, b.z - this.player.position.z);
-    this.signal = { reception: this.receptionOf(b.x, b.z, 44, 80), distance: toBeacon };
+    // there it is as loud as it gets, and the tracker locks on. So the tracker aims at the entrance,
+    // and its distance counts down to the lock point there (0 m when it locks), not to the beacon behind the rock.
+    const e = ANCHORS.collapse;
+    const atEntrance = Math.hypot(e.x - this.player.position.x, e.z - this.player.position.z);
+    this.signal = { reception: this.receptionOf(e.x, e.z, 1, 80), distance: Math.max(0, atEntrance - LOCK_RANGE) };
     void dt;
-    const atEntrance = Math.hypot(ANCHORS.collapse.x - this.player.position.x, ANCHORS.collapse.z - this.player.position.z);
-    if (atEntrance < 3.8 && this.surgeT < 0) {
+    if (atEntrance < LOCK_RANGE && this.surgeT < 0) {
       // The first jump: the tracker locks on and throws the player into 2614. Nobody expected that.
       this.world.set('pastUnlocked', true, 'present');
       this.trackerRaised = true;
