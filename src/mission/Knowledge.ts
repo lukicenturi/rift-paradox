@@ -62,7 +62,6 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'h2', text: 'I found it. The glass is cracked and its cell is broken. It has no power.', when: (f) => f.hasChronometer },
       { id: 'h3', text: "It runs on the beacon's cell now. When I hold it up (F) and aim at a signal, it gets loud, and the screen shows how far away the source is, in meters.", when: (f) => f.chronoPowered },
       { id: 'h4', text: 'It is not only a tracker. At the entrance it locked on to the signal and threw me 300 years back, to 2614. Key 1: 2614. Key 2: my time, 2914.', when: (f) => f.pastUnlocked },
-      { id: 'h6', text: 'When I hold it up (F), it shows echoes: diamond marks on things that I can use in another year. The colour shows the year.', when: (f) => f.pastUnlocked },
       { id: 'h8', text: 'The label on the back: "Listens for signals that cross the Rift. WARNING: If a signal gets very loud and holds steady, let go."', when: (f) => f.hasChronometer },
       { id: 'h9', text: 'The 2614 survey: some signals come out of the Rift at another time. Test pulses came back 3 days before they were sent.', when: (f) => f.readSeamBrief || f.rideTalk },
       { id: 'h10', text: 'Mara thinks I ride the signal through the Rift, like a message. The Rift joins years, not places, so I always arrive here.', when: (f) => f.rideTalk },

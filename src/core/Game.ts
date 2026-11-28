@@ -51,8 +51,6 @@ import { ANCHOR_POS } from '../world/Anchor';
 import { genProc, resetGenProc, BACKUP_SECONDS, RECHARGE_SECONDS } from '../state/GeneratorProcedure';
 import { recyclerCall, resetRecyclerCall, CALL_READY, CALL_NOW, CALL_END } from '../state/RecyclerCall';
 
-/** Labels that do not count as time echoes: reading and looking, and actions that undo your own progress. */
-const UNDO_OR_READ = /^(Read|Look|Inspect|Listen|Play|Close|Turn the coupler back|Take the Keeper off|Relay cabinet)/;
 import { LOG_CARDS, LOG_LINKS, logView, visibleNow, cardIds, cardTitle } from '../mission/Knowledge';
 
 type Mode = 'start' | 'play' | 'dialogue' | 'reader' | 'journal' | 'pause' | 'decision' | 'ending';
@@ -129,8 +127,6 @@ export class Game {
   private trackerRaised = false;
   /** The station's signal (before the first jump): how well the tracker hears it, and how far it is. */
   private signal = { reception: 0, distance: 0 };
-  private echoTimer = 0;
-  private echoes: { pos: THREE.Vector3; t: Timeline }[] = [];
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -820,7 +816,7 @@ export class Game {
       setTimeout(
         () =>
           this.toast(
-            'Look at your tracker. It shows two years now: 2914 and 2614. It did not track the signal. It followed it, 300 years back. Press 2 to go back to your time. Press 1 to come here again. Hold it up (F): it shows echoes of things in the other year.',
+            'Look at your tracker. It shows two years now: 2914 and 2614. It did not track the signal. It followed it, 300 years back. Press 2 to go back to your time. Press 1 to come here again.',
             'Tracker',
             12,
           ),
@@ -1455,7 +1451,6 @@ export class Game {
         reach,
         shift: tm.active ? tm.progress : -1,
         target: tm.active ? tm.to : null,
-        echoes: this.echoes.length,
       };
     }
     // The signal tone: only while the tracker is up and listening, loud when aimed at the source.
@@ -1471,45 +1466,6 @@ export class Game {
       mouseY: this.input.mouseDY,
     });
     document.getElementById('hud')!.classList.toggle('tracker-up', visible && this.tracker.raise > 0.5);
-    // Time echoes: while the tracker is up, it marks objects that you can use in another time you can reach.
-    const reading = visible && this.tracker.raise > 0.6 && f.pastUnlocked && !tm.active;
-    this.echoTimer -= dt;
-    if (reading && this.echoTimer <= 0) {
-      this.echoTimer = 0.25;
-      this.echoes = this.findEchoes();
-    }
-    if (!reading) this.echoes = [];
-    this.ui.setEchoes(
-      this.echoes.map((e) => {
-        const v = e.pos.clone().project(this.camera);
-        return { x: v.x, y: v.y, behind: v.z > 1, color: TIMELINE_COLOR[e.t] };
-      }),
-    );
-  }
-
-  /** Interactables near the player that have something to do in another reachable time, and not in this one. */
-  private findEchoes(): { pos: THREE.Vector3; t: Timeline }[] {
-    const f = this.world.snapshot();
-    const here = this.timeline.current;
-    const others = (['past', 'present', 'future'] as Timeline[]).filter((t) => t !== here && !this.timelineLocked(t));
-    const cur = this.causal.context(here);
-    const out: { pos: THREE.Vector3; t: Timeline }[] = [];
-    const p = this.player.position;
-    if (!f.pastUnlocked) return out;
-    for (const it of this.interaction.items) {
-      const pos = typeof it.position === 'function' ? it.position() : it.position;
-      if (Math.hypot(pos.x - p.x, pos.z - p.z) > 18) continue;
-      // Only things with nothing to do in this year, and only real actions there (not reading, and not undoing your own work).
-      if (it.label(cur)) continue;
-      for (const t of others) {
-        const l = it.label(this.causal.context(t));
-        if (l && !UNDO_OR_READ.test(l)) {
-          out.push({ pos: pos.clone(), t });
-          break;
-        }
-      }
-    }
-    return out;
   }
 
   // ---------- Graphics quality ----------

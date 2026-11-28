@@ -127,28 +127,6 @@ export class UI implements DialogueView {
     document.querySelector<HTMLElement>('.tl-node[data-t="future"]')!.classList.toggle('unknown', !l.future);
   }
 
-  /** Time echo markers on the screen. x and y are in normalized device coordinates (-1..1). */
-  setEchoes(list: { x: number; y: number; behind: boolean; color: string }[]): void {
-    const box = $('#echoes');
-    while (box.children.length < list.length) {
-      const d = document.createElement('div');
-      d.className = 'echo';
-      box.appendChild(d);
-    }
-    Array.from(box.children).forEach((el, i) => {
-      const e = list[i];
-      const h = el as HTMLElement;
-      if (!e || e.behind) {
-        h.style.display = 'none';
-        return;
-      }
-      h.style.display = '';
-      h.style.left = `${((e.x + 1) / 2) * 100}%`;
-      h.style.top = `${((1 - e.y) / 2) * 100}%`;
-      h.style.setProperty('--c', e.color);
-    });
-  }
-
   /** A toast message is on screen now. */
   toastBusy(): boolean {
     return this.toastTimer > 0;

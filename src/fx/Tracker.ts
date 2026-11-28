@@ -20,7 +20,6 @@ export type TrackerScreen =
       /** 0..1 while a time jump runs, else -1. */
       shift: number;
       target: Timeline | null;
-      echoes: number;
     };
 
 export interface TrackerState {
@@ -304,15 +303,6 @@ export class TrackerView {
         g.font = `${on ? 700 : 500} 22px "Chakra Petch", sans-serif`;
         g.fillText(YEAR[r.t], x, rowY + 24);
       });
-      if (s.echoes > 0) {
-        g.fillStyle = '#ffd890';
-        g.font = '17px "Share Tech Mono", monospace';
-        g.fillText(`ECHOES NEAR: ${s.echoes}`, W / 2, 224);
-      } else {
-        g.fillStyle = 'rgba(200, 220, 230, 0.35)';
-        g.font = '17px "Share Tech Mono", monospace';
-        g.fillText('NO ECHOES NEAR', W / 2, 224);
-      }
     }
     g.drawImage(this.cracks, 0, 0);
   }
