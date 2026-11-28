@@ -1,7 +1,7 @@
 /**
  * Bella Venn: a stylized, hand-made character model built from simple shapes.
  * Her look: a slim oval face with almond eyes, long glossy black hair with curtain bangs, thin glasses
- * with clear lenses, winged eyeliner and berry lips. She wears a fitted black midi dress with one bare
+ * with clear lenses, a soft lash line and rosy lips. She wears a fitted black midi dress with one bare
  * shoulder and a short cap sleeve on the other, a thin gold necklace, and nude strappy heels. Always black.
  * The same builder makes the other people, with their own style.
  */
@@ -33,6 +33,8 @@ export interface BellaRig {
   meshes: THREE.Mesh[];
   /** How long the steps are when walking (1 = normal). A tight long dress takes short steps. */
   stride: number;
+  /** The rest height of the eyebrows on the head. */
+  browY: number;
 }
 
 const capsule = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 4, 10);
@@ -94,7 +96,7 @@ export const BELLA_STYLE: CharacterStyle = {
   face: 'slim',
   glasses: true,
   dress: 'midi',
-  lips: 0xa4324a,
+  lips: 0xd06a78,
   liner: true,
   freckles: false,
   shoes: 'strappy',
@@ -208,8 +210,19 @@ export function buildBella(style: CharacterStyle = BELLA_STYLE): BellaRig {
   if (style.dress) {
     // Bare shoulders and upper chest, then the bodice of the dress over them. Its neckline runs on a slant:
     // low across the right shoulder (bare), up to a short cap sleeve on the left shoulder.
-    const shoulders = mesh(new THREE.SphereGeometry(0.16, 20, 14), skin, 0, 0.42, 0, chest);
-    shoulders.scale.set(1.3 * (style.build ?? 1), 0.5, 0.7);
+    // The bare skin: one smooth shape from the chest up over the shoulders to the neck (no edges, no disc).
+    const skinProf = [
+      [0.1, 0.2],
+      [0.12, 0.32],
+      [0.138, 0.38],
+      [0.143, 0.41],
+      [0.125, 0.448],
+      [0.085, 0.482],
+      [0.05, 0.51],
+      [0.04, 0.54],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const shoulders = mesh(new THREE.LatheGeometry(skinProf, 28), skin, 0, 0, 0, chest);
+    shoulders.scale.set(1.2, 1, 0.78);
     const prof = [
       [0.13, -0.08],
       [0.122, 0.04],
@@ -261,10 +274,10 @@ export function buildBella(style: CharacterStyle = BELLA_STYLE): BellaRig {
   // Arms.
   const arm = (side: 1 | -1) => {
     const slim = style.dress ? 0.78 : 1;
-    const sh = group(chest, side * (style.dress ? 0.18 : 0.2), 0.42, 0);
+    const sh = group(chest, side * (style.dress ? 0.165 : 0.2), style.dress ? 0.41 : 0.42, 0);
     if (style.dress) {
       // Bare arms. On the left shoulder (+x), the short cap sleeve of the dress.
-      mesh(new THREE.SphereGeometry(0.05, 12, 10), skin, 0, 0, 0, sh);
+      mesh(new THREE.SphereGeometry(0.046, 14, 10), skin, 0, -0.01, 0, sh);
       mesh(capsule(0.04, 0.18), skin, 0, -0.12, 0, sh);
       if (side === 1) {
         const sleeve = mesh(new THREE.SphereGeometry(0.062, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), dressMat, 0, -0.01, 0, sh);
@@ -326,15 +339,15 @@ export function buildBella(style: CharacterStyle = BELLA_STYLE): BellaRig {
       const y = p.getY(i) / 0.16; // -1 (chin) .. 1 (top)
       const below = Math.max(0, -y);
       // Narrow toward the chin; the front of the jaw comes a little forward.
-      const w = 1 - 0.34 * Math.pow(below, 1.4);
+      const w = 1 - 0.22 * Math.pow(below, 1.8);
       const z = p.getZ(i);
       p.setX(i, p.getX(i) * w);
-      p.setZ(i, z * (1 - 0.18 * Math.pow(below, 1.6)) + (z > 0 ? 0.012 * below : 0));
+      p.setZ(i, z * (1 - 0.1 * Math.pow(below, 1.8)));
     }
     g.computeVertexNormals();
     skull.geometry.dispose();
     skull.geometry = g;
-    skull.scale.set(0.9, 1.16, 0.93);
+    skull.scale.set(0.92, 1.1, 0.94);
   } else {
     // Jaw: a slightly softer chin.
     mesh(new THREE.SphereGeometry(0.11, 14, 10), skin, 0, 0.06, 0.035, head).scale.set(1.05, 0.8, 0.9);
@@ -345,26 +358,32 @@ export function buildBella(style: CharacterStyle = BELLA_STYLE): BellaRig {
   const eyes: THREE.Object3D[] = [];
   for (const s of [-1, 1]) {
     const e = group(head, s * (slimFace ? 0.052 : 0.058), slimFace ? 0.15 : 0.142, slimFace ? 0.133 : 0.138);
-    const ball = mesh(new THREE.SphereGeometry(slimFace ? 0.022 : 0.026, 14, 10), eye, 0, 0, 0, e);
-    // Almond eyes for the slim face, round cartoon eyes for the others.
-    if (slimFace) {
-      ball.scale.set(1.2, 0.72, 0.5);
-      ball.rotation.z = s * 0.12;
-    } else ball.scale.set(0.85, 1.15, 0.55);
-    mesh(new THREE.SphereGeometry(slimFace ? 0.005 : 0.007, 6, 5), white, 0.008, slimFace ? 0.006 : 0.01, 0.012, e);
+    const ball = mesh(new THREE.SphereGeometry(slimFace ? 0.024 : 0.026, 14, 10), eye, 0, 0, 0, e);
+    // Soft, slightly wide eyes for the slim face (level, not tilted up), round cartoon eyes for the others.
+    if (slimFace) ball.scale.set(1.1, 0.92, 0.5);
+    else ball.scale.set(0.85, 1.15, 0.55);
+    mesh(new THREE.SphereGeometry(slimFace ? 0.0065 : 0.007, 6, 5), white, 0.008, 0.008, 0.012, e);
+    if (slimFace) mesh(new THREE.SphereGeometry(0.003, 5, 4), white, -0.007, -0.006, 0.012, e);
     if (style.liner) {
       // Winged eyeliner: a dark line over the eye and a small flick at the outer corner.
       const liner = mat(0x0a0a0c, { flat: false, roughness: 0.5 });
-      mesh(rbox(0.054, 0.007, 0.012, 0.003), liner, 0, 0.016, 0.008, e).rotation.z = s * 0.12;
-      const wing = mesh(rbox(0.022, 0.005, 0.01, 0.002), liner, s * 0.031, 0.024, 0.004, e);
-      wing.rotation.z = s * 0.5;
+      // A soft lash line that follows the top of the eye, with only a tiny lift at the outer corner.
+      const lash = mesh(new THREE.TorusGeometry(0.026, 0.0035, 4, 16, Math.PI * 0.9), liner, 0, 0.001, 0.008, e);
+      lash.rotation.z = Math.PI * 0.05;
+      lash.scale.set(1.05, 0.85, 1);
+      const lift = mesh(rbox(0.01, 0.004, 0.008, 0.002), liner, s * 0.029, 0.012, 0.004, e);
+      lift.rotation.z = s * 0.35;
     }
     eyes.push(e);
   }
   // Eyebrows.
   const brow = (s: number) => {
-    const b = group(head, s * 0.058, slimFace ? 0.2 : 0.195, slimFace ? 0.14 : 0.143);
-    mesh(rbox(slimFace ? 0.052 : 0.058, slimFace ? 0.008 : 0.014, 0.01, 0.004), style.hair === 'long' ? hair : mat(0x5a2418), 0, 0, 0, b);
+    const b = group(head, s * 0.058, slimFace ? 0.205 : 0.195, slimFace ? 0.142 : 0.143);
+    // Slim face: thin, softly arched brows (a gentle curve, not a straight bar).
+    if (slimFace) {
+      const arc = mesh(new THREE.TorusGeometry(0.04, 0.0045, 4, 14, Math.PI * 0.42), hair, 0, -0.032, 0, b);
+      arc.rotation.z = Math.PI / 2 - Math.PI * 0.21;
+    } else mesh(rbox(0.058, 0.014, 0.012, 0.005), style.hair === 'long' ? hair : mat(0x5a2418), 0, 0, 0, b);
     b.rotation.z = s * -0.08;
     return b;
   };
@@ -386,11 +405,15 @@ export function buildBella(style: CharacterStyle = BELLA_STYLE): BellaRig {
   const mz = slimFace ? 0.148 : 0.152;
   const mouthSmile = mesh(new THREE.TorusGeometry(slimFace ? 0.022 : 0.028, style.lips ? 0.007 : 0.006, 5, 12, Math.PI), lipMat, 0, my + 0.01, mz - 0.004, head);
   mouthSmile.rotation.z = Math.PI;
-  const mouthFlat = mesh(rbox(slimFace ? 0.038 : 0.05, style.lips ? 0.011 : 0.008, 0.008, 0.004), lipMat, 0, my, mz, head);
+  // The resting mouth. With lip color it is two soft lips with a gentle upturn, not a hard line.
+  const mouthFlat = new THREE.Group();
+  mouthFlat.position.set(0, my, mz);
+  head.add(mouthFlat);
   if (slimFace && style.lips) {
-    // A fuller lower lip under the line.
-    mesh(new THREE.SphereGeometry(0.014, 10, 6), lipMat, 0, my - 0.008, mz - 0.006, head).scale.set(1.3, 0.45, 0.5);
-  }
+    const upper = mesh(new THREE.TorusGeometry(0.03, 0.0065, 6, 16, Math.PI * 0.55), lipMat, 0, 0.026, -0.004, mouthFlat);
+    upper.rotation.z = Math.PI + Math.PI * 0.225;
+    mesh(new THREE.SphereGeometry(0.013, 12, 8), lipMat, 0, -0.006, -0.004, mouthFlat).scale.set(1.25, 0.5, 0.5);
+  } else mesh(rbox(slimFace ? 0.038 : 0.05, style.lips ? 0.011 : 0.008, 0.008, 0.004), lipMat, 0, 0, 0, mouthFlat);
   const mouthOpen = mesh(new THREE.SphereGeometry(0.02, 10, 8), mat(0x4a1a14), 0, my - 0.003, mz - 0.007, head);
   mouthOpen.scale.set(1.2, 0.2, 0.4);
 
@@ -570,6 +593,7 @@ export function buildBella(style: CharacterStyle = BELLA_STYLE): BellaRig {
     mouthOpen,
     meshes,
     stride: style.dress ? 0.45 : 1,
+    browY: slimFace ? 0.205 : 0.195,
   };
 }
 

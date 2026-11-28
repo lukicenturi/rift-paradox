@@ -125,8 +125,8 @@ export class RigAnimator {
     // Brows and mouth by emotion.
     const browUp = { neutral: 0, smile: 0.004, raise: 0.012, frown: -0.008, sad: 0.006, surprise: 0.016, smirk: 0.004 }[em];
     const browTilt = { neutral: 0, smile: 0, raise: 0, frown: -0.3, sad: 0.35, surprise: 0, smirk: 0 }[em];
-    r.browL.position.y += (0.195 + browUp + (em === 'raise' || em === 'smirk' ? 0.008 : 0) - r.browL.position.y) * k;
-    r.browR.position.y += (0.195 + browUp - r.browR.position.y) * k;
+    r.browL.position.y += (r.browY + browUp + (em === 'raise' || em === 'smirk' ? 0.008 : 0) - r.browL.position.y) * k;
+    r.browR.position.y += (r.browY + browUp - r.browR.position.y) * k;
     r.browL.rotation.z += (-0.08 - browTilt - r.browL.rotation.z) * k;
     r.browR.rotation.z += (0.08 + browTilt - r.browR.rotation.z) * k;
     const smiling = em === 'smile' || em === 'smirk';
