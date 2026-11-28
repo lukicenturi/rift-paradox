@@ -613,6 +613,21 @@ export class Game {
     }
   }
 
+  /**
+   * The title screen: a slow, low orbit around the station at night. The camera looks up a little, so the
+   * dome stands dark against the stars, the galaxy band and the ringed planet. One circle takes about 3 minutes.
+   */
+  private updateTitleCamera(): void {
+    const a = this.time * 0.035 + 1.3; // The start angle puts the ringed planet on the open right side.
+    const r = 30 + Math.sin(this.time * 0.05) * 4;
+    const cx = 2;
+    const cz = 3;
+    this.camera.position.set(cx + Math.cos(a) * r, 5.5 + Math.sin(this.time * 0.07) * 1.2, cz + Math.sin(a) * r);
+    this.camera.lookAt(cx, 9, cz);
+    this.camera.fov = 62;
+    this.camera.updateProjectionMatrix();
+  }
+
   /** Write the progress to local storage. */
   save(): void {
     if (this.mode === 'start' || this.mode === 'ending' || this.world.get('ending') !== 'none') return;
@@ -884,6 +899,7 @@ export class Game {
     const tm = this.timeline;
     this.handleInput();
 
+    if (this.mode === 'start') this.updateTitleCamera();
     if (this.mode !== 'pause' && this.mode !== 'start') {
       tm.update(dt);
       const ctx = this.causal.context(tm.playerTimeline);

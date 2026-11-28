@@ -2256,3 +2256,63 @@ body {
   color: #ff5a48;
   font-weight: 700;
 }
+
+
+/* ---------- The title screen: the night sky behind, the menu on the left ---------- */
+#start {
+  justify-content: flex-start;
+  text-align: left;
+  backdrop-filter: none;
+  background:
+    linear-gradient(90deg, rgba(5, 7, 12, 0.92) 0%, rgba(5, 7, 12, 0.72) 30%, rgba(5, 7, 12, 0.2) 55%, rgba(5, 7, 12, 0) 70%),
+    radial-gradient(ellipse at 70% 50%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.35) 100%);
+  animation: title-in 2.4s ease-out both;
+}
+/* Film bars at the top and the bottom. */
+#start::before,
+#start::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6vh;
+  background: #000;
+  pointer-events: none;
+}
+#start::before {
+  top: 0;
+}
+#start::after {
+  bottom: 0;
+}
+#start .inner {
+  max-width: 520px;
+  margin-left: 7vw;
+  padding: 0;
+}
+#start .emblem {
+  margin: 0 0 22px;
+}
+#start h1 {
+  font-size: clamp(42px, 5.6vw, 76px);
+  text-align: left;
+}
+#start .rule {
+  margin: 20px 0 26px;
+}
+#start button {
+  margin: 10px 0;
+}
+#start .controls {
+  justify-content: flex-start;
+  max-width: 480px;
+  margin-top: 26px;
+}
+#start .small {
+  text-align: left;
+}
+@keyframes title-in {
+  from {
+    opacity: 0;
+  }
+}
