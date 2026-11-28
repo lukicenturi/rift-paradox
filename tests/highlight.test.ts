@@ -52,3 +52,17 @@ describe('the Rift in any case', () => {
     expect(highlight('There is a rift. RIFT: OPEN. Drifting.')).toBe('There is a <span class="hl-rift">rift</span>. <span class="hl-rift">RIFT</span>: OPEN. Drifting.');
   });
 });
+
+describe('keys in messages', () => {
+  it('shows "Press F" and a key in brackets as key caps, and keeps the year colors', () => {
+    const h = highlight('Press 2 to go back to 2914. Crouch (C) to get through.', 999, true);
+    expect(h).toContain('Press <b class="kc">2</b> to go back');
+    expect(h).toContain('<span class="hl-present">2914</span>');
+    expect(h).toContain('Crouch <b class="kc">C</b> to get');
+  });
+
+  it('does not mark normal words in brackets or after "hold"', () => {
+    const h = highlight('Hold up the tracker (Past). Pipe A works.', 999, true);
+    expect(h).not.toContain('kc');
+  });
+});

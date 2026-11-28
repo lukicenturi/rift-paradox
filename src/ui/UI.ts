@@ -267,14 +267,14 @@ export class UI implements DialogueView {
 
   toast(text: string, tag = '', seconds = 4.5): void {
     const el = $('#toast');
-    el.innerHTML = (tag ? `<span class="tag">${escapeHtml(tag)}</span>` : '') + escapeHtml(text);
+    el.innerHTML = (tag ? `<span class="tag">${escapeHtml(tag)}</span>` : '') + highlight(text, text.length, true);
     el.classList.add('show');
     this.toastTimer = seconds;
   }
 
   bark(who: string, text: string, seconds = 3.6): void {
     const el = $('#bark');
-    el.innerHTML = (who ? `<span class="who">${escapeHtml(who)}</span>` : '') + highlight(text);
+    el.innerHTML = (who ? `<span class="who">${escapeHtml(who)}</span>` : '') + highlight(text, text.length, true);
     el.classList.add('show');
     this.barkTimer = seconds;
   }
