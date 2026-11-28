@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { BellaRig } from './BellaModel';
-import { addScientistProps } from './BellaProps';
+import { addScientistProps, type ScientistProps } from './BellaProps';
 
 /** Her height in the game (m). */
 const HEIGHT = 1.66;
@@ -43,6 +43,7 @@ export class GlbBody {
   private readonly mixer: THREE.AnimationMixer;
   private readonly head: THREE.Object3D | undefined;
   private readonly jaw: THREE.Object3D | undefined;
+  private readonly props: ScientistProps;
 
   /**
    * `source` is the loaded scene (it is cloned, with its skeleton). `material` replaces every material
@@ -82,12 +83,14 @@ export class GlbBody {
     if (clip) this.mixer.clipAction(clip).play();
     // Her scientist things (badge, tablet), placed on the first frame of her pose.
     this.mixer.update(0);
-    addScientistProps(this.root, material);
+    this.props = addScientistProps(this.root, material);
   }
 
   /** After the rig's animator: play the model's animation, then turn the head and open the jaw like the rig. */
   update(dt: number, facing: number): void {
     this.mixer.update(dt);
+    // Her left arm carries the tablet, whatever the idle animation does with it.
+    this.props.pose();
     const right = axis.set(Math.cos(facing), 0, -Math.sin(facing));
     if (this.head?.parent) {
       // The rig's head yaw (around the world up axis) and pitch (around her right axis), in the parent's frame.
