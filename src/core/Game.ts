@@ -205,6 +205,30 @@ export class Game {
 
   // ---------- Setup ----------
 
+  /** Fullscreen: a button on the start screen and one in the pause menu. Hidden where the browser cannot do it. */
+  private wireFullscreen(): void {
+    const start = document.getElementById('btn-fullscreen')!;
+    const pause = document.getElementById('btn-fs-pause')!;
+    if (!document.fullscreenEnabled) {
+      start.classList.add('hidden');
+      pause.classList.add('hidden');
+      return;
+    }
+    const label = () => {
+      const on = !!document.fullscreenElement;
+      start.textContent = on ? 'Leave fullscreen' : 'Play in fullscreen';
+      pause.textContent = `Fullscreen: ${on ? 'On' : 'Off'}`;
+    };
+    const toggle = () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen().catch(() => {});
+    };
+    start.addEventListener('click', toggle);
+    pause.addEventListener('click', toggle);
+    document.addEventListener('fullscreenchange', label);
+    label();
+  }
+
   private wireEvents(): void {
     this.input.onLockChange = (locked) => {
       if (!locked && !this.suppressPause && (this.mode === 'play' || this.mode === 'dialogue' || this.mode === 'reader' || this.mode === 'journal')) this.pause();
@@ -219,6 +243,7 @@ export class Game {
       this.applyQuality();
     });
     document.getElementById('btn-again')!.addEventListener('click', () => this.restart());
+    this.wireFullscreen();
     document.querySelectorAll<HTMLElement>('#decision .opt').forEach((b) =>
       b.addEventListener('click', () => this.decide(b.dataset.c as 'restore' | 'preserve')),
     );
@@ -302,6 +327,8 @@ export class Game {
     this.timeline.jump('present');
     this.player.reset(ANCHORS.spawn.x, ANCHORS.spawn.z, 0);
     this.introTime = -1;
+    this.coldT = -1;
+    document.getElementById('coldopen')?.classList.add('hidden');
     this.quietUntil = 0;
     resetGenProc();
     this.renderer.domElement.style.filter = '';
@@ -333,10 +360,78 @@ export class Game {
     this.mode = 'play';
     this.input.lock();
     if (fromSave) this.toast('Welcome back to Halden.', 'Continue', 3);
-    else this.startIntro();
+    else this.startColdOpen();
   }
 
   // ---------- The prologue ----------
+
+  /**
+   * The cold open, before the wake-up: the lander's flight log types out over black.
+   * The approach, the signal that grows too strong, the navigation lost, then the crash.
+   */
+  private coldT = -1;
+  private coldBeep = 0;
+  private static readonly COLD_LINES: { at: number; text: string; cls?: string }[] = [
+    { at: 0.5, text: 'CONTINUITY OFFICE · ASSIGNMENT 7', cls: 'head' },
+    { at: 1.5, text: 'LANDER K-7 · APPROACH TO OSTRA' },
+    { at: 2.5, text: 'TARGET: HALDEN RELAY STATION' },
+    { at: 3.6, text: 'SIGNAL FROM THE STATION: 7 SECONDS, AGAIN AND AGAIN' },
+    { at: 4.6, text: '', cls: 'gap' },
+    { at: 5.0, text: '21:09  SIGNAL STRENGTH 140%' },
+    { at: 6.2, text: '21:10  SIGNAL STRENGTH 380%', cls: 'warn' },
+    { at: 7.3, text: '21:10  NAVIGATION LOST', cls: 'bad' },
+    { at: 8.3, text: '21:11  IMPACT ALARM', cls: 'bad blink' },
+  ];
+  private static readonly COLD_CRASH = 9.6;
+  private static readonly COLD_END = 11;
+
+  private startColdOpen(): void {
+    this.coldT = 0;
+    this.coldBeep = 6.2;
+    this.renderer.domElement.style.filter = 'brightness(0)';
+    const el = document.getElementById('coldopen')!;
+    el.classList.remove('hidden', 'flash');
+    el.querySelector('.log')!.innerHTML = '';
+  }
+
+  private updateColdOpen(dt: number): void {
+    if (this.coldT < 0) return;
+    const before = this.coldT;
+    const t = (this.coldT += dt);
+    const el = document.getElementById('coldopen')!;
+    if (t < Game.COLD_CRASH) {
+      // Type the lines: about 55 characters a second, with a soft key click while a line types.
+      let typing = false;
+      const html = Game.COLD_LINES.filter((l) => l.at <= t)
+        .map((l) => {
+          const n = Math.min(l.text.length, Math.floor((t - l.at) * 55));
+          if (n < l.text.length) typing = true;
+          return `<div class="${l.cls ?? ''}">${l.text.slice(0, n) || '&nbsp;'}</div>`;
+        })
+        .join('');
+      const log = el.querySelector('.log')!;
+      if (log.innerHTML !== html) log.innerHTML = html;
+      if (typing && Math.floor(t * 30) !== Math.floor(before * 30)) this.audio.type();
+      // The proximity alarm: beeps that come faster and faster.
+      if (t >= this.coldBeep) {
+        this.audio.countdownBeep(t > 7.3);
+        this.coldBeep = t + Math.max(0.09, 0.5 - (t - 6.2) * 0.13);
+      }
+    }
+    if (before < Game.COLD_CRASH && t >= Game.COLD_CRASH) {
+      this.audio.crash();
+      el.querySelector('.log')!.innerHTML = '';
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 90);
+    }
+    if (t >= Game.COLD_END) this.endColdOpen();
+  }
+
+  private endColdOpen(): void {
+    this.coldT = -1;
+    document.getElementById('coldopen')!.classList.add('hidden');
+    this.startIntro();
+  }
 
   /** The wake-up: black screen, heartbeat, a slow blurry eye opening, the alarm, a broken radio call. */
   private startIntro(): void {
@@ -723,7 +818,7 @@ export class Game {
       const ctx = this.causal.context(tm.playerTimeline);
       const inside = insideStation(this.player.position.x, this.player.position.z);
       const inWater = !!inside && ctx.timeline === 'present' && ctx.d.flooded;
-      this.player.canMove = this.mode === 'play' && (this.introTime < 0 || this.introTime > 9);
+      this.player.canMove = this.mode === 'play' && this.coldT < 0 && (this.introTime < 0 || this.introTime > 9);
       this.player.update(dt, this.input, this.col, ctx, inWater);
       this.body.update(dt, this.time, this.player, this.camera, this.tracker.raise);
       this.mirror.update(ctx.timeline !== 'past', this.player.position);
@@ -773,6 +868,7 @@ export class Game {
     this.ui.setLocation(room ? ROOM_NAMES[room] : inLander ? 'Your lander · crashed' : 'Outside · planet Ostra', yearTag);
     this.updateTracker(dt);
     if (this.mode === 'play' || this.mode === 'dialogue') {
+      this.updateColdOpen(dt);
       this.updateIntro(dt);
       this.updateTuning(dt);
     }
@@ -825,6 +921,11 @@ export class Game {
     if (i.wasPressed('KeyM')) this.audio.toggleMute();
     switch (this.mode) {
       case 'play': {
+        // The cold open: E, Space or Enter skips to the crash.
+        if (this.coldT >= 0) {
+          if ((i.wasPressed('KeyE') || i.wasPressed('Space') || i.wasPressed('Enter')) && this.coldT < Game.COLD_CRASH - 0.05) this.coldT = Game.COLD_CRASH - 0.05;
+          break;
+        }
         if (i.wasPressed('Digit1')) this.requestTimeline('past');
         if (i.wasPressed('Digit2')) this.requestTimeline('present');
         if (i.wasPressed('Digit3')) this.requestTimeline('future');

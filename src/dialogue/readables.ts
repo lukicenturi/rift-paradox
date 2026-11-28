@@ -439,6 +439,22 @@ export function governorNote(): Readable {
 
 // ---------- The lander and the tracker ----------
 
+/** The paper clipped to the lander wall: why the player is here at all. */
+export function missionBrief(): Readable {
+  return {
+    title: 'Assignment 7',
+    body: [
+      'CONTINUITY OFFICE · FIELD ASSIGNMENT 7',
+      'Place: Halden Relay Station, on the planet Ostra. The station closed in 2614. Nobody has lived there for 300 years.',
+      'Problem: a signal still comes from its control room. It is 7 seconds long, and it plays again and again. Every year it is a little stronger.',
+      'Your job: land near the station. Find the source of the signal. Tell us what it is.',
+      'Rules: Look. Listen. Change nothing.',
+      'At the bottom, in pen: "Short job, 7. Be home for dinner."',
+    ],
+    style: 'paper',
+  };
+}
+
 export function landerStatus(c: WorldContext): Readable {
   const powered = c.facts.chronoPowered;
   const blocks: Block[] = [];

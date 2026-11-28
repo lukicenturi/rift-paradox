@@ -44,6 +44,7 @@ export const LOG_CARDS: LogCard[] = [
     x: -150,
     y: 60,
     facts: [
+      { id: 'w0', text: 'My assignment: find the source of a signal from Halden Station. It has played for 300 years. The rule: change nothing.', when: (f) => f.readBrief },
       { id: 'w1', text: 'I crashed near Halden. The signal from the station pulled my lander out of the sky.', when: () => true },
       { id: 'w2', text: 'The radio said: keep the emergency beacon on. It is the only way that they can find me.', when: () => true },
       { id: 'w3', text: 'I took the beacon cell for my tracker. The beacon is dark. Nobody will come for me.', when: (f) => f.chronoPowered },

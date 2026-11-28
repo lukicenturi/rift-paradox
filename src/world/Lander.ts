@@ -28,6 +28,8 @@ export const LANDER_ANCHORS = {
   hatch: V(LX, 1.1, LZ - HALF_Z),
   console: V(LX - HALF_X + 0.35, 1.2, LZ + 0.2),
   beacon: V(LX + 1.2, 1.2, LZ + HALF_Z + 0.5),
+  /** The mission paper, clipped to the inside of the north wall, left of the hatch. */
+  brief: V(LX - 1.25, 1.55, LZ - HALF_Z + 0.1),
   /** On the landing pad: the pad top is 0.3 m above the ground. */
   chronometer: V(2.6, 0.31, 35.4),
 };
@@ -85,6 +87,14 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
     const cable = mesh(new THREE.TorusGeometry(0.18 + i * 0.06, 0.022, 6, 18, Math.PI), m.trim, -0.6 + i * 0.5, 2.42, -0.4 + i * 0.3, body);
     cable.rotation.x = Math.PI;
   }
+  // The mission paper: clipped to the wall, left of the hatch, a little crooked after the crash.
+  const brief = group(body, -1.25, 1.55, -HALF_Z + 0.1);
+  brief.rotation.z = -0.06;
+  mesh(rbox(0.27, 0.36, 0.012, 0.004), mat(0x5a3e2c), 0, 0, -0.006, brief); // The clipboard.
+  const sheet = labelPlane(['CONTINUITY OFFICE', 'ASSIGNMENT 7', '', 'HALDEN STATION', 'OSTRA', '', 'CHANGE NOTHING.'], 0.23, 0.31, { bg: '#efe6cf', color: '#3a2c20', font: 19 });
+  sheet.position.z = 0.002;
+  brief.add(sheet);
+  mesh(rbox(0.1, 0.035, 0.02, 0.006), mat(0x8a8f96, { metalness: 0.7, roughness: 0.35 }), 0, 0.16, 0.008, brief); // The clip.
   // The hatch release on the inside, next to the hatch (a yellow and black handle).
   mesh(rbox(0.2, 0.34, 0.08, 0.03), warn, 1.25, 1.25, -HALF_Z + 0.12, body);
   mesh(new THREE.BoxGeometry(0.06, 0.2, 0.12), mat(0x111111), 1.25, 1.2, -HALF_Z + 0.18, body);
@@ -175,7 +185,7 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
     drawReadout(status, {
       title: 'LANDER STATUS',
       rows: [
-        { label: 'HULL', value: ' 12', unit: '%', tone: 'bad' },
+        { label: 'HULL', value: ' 18', unit: '%', tone: 'bad' },
         { label: 'NAV', value: '---', tone: 'warn' },
         { label: 'BEACON', value: beaconOn ? ' On' : 'OFF', tone: beaconOn ? 'good' : 'bad' },
       ],

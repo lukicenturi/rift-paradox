@@ -50,6 +50,16 @@ export function registerInteractables(g: Game): void {
     },
   });
   add({
+    id: 'mission-brief',
+    position: LANDER_ANCHORS.brief,
+    range: 2,
+    label: (c) => (c.timeline === 'present' ? 'Read your assignment' : null),
+    use: () => {
+      W.set('readBrief', true, 'present');
+      g.read(R.missionBrief());
+    },
+  });
+  add({
     id: 'lander-screen',
     position: LANDER_ANCHORS.console,
     range: 2.2,

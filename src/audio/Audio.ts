@@ -667,6 +667,18 @@ export class AudioSystem {
   }
 
   /** A short urgent beep for the countdown. */
+  /** The lander hits the ground: a roar, a huge impact, metal tearing, then debris. */
+  crash(): void {
+    if (!this.ac || this.muted) return;
+    this.noiseSweep(1800, 200, 0.5, 1.2, 0, 'lowpass', 0.7);
+    this.thud(1.2, 0.05);
+    this.toneSweep('sine', 70, 22, 0.6, 1.4, 0.05, 250);
+    this.toneSweep('sawtooth', 320, 60, 0.12, 0.9, 0.1, 900);
+    for (let i = 0; i < 4; i++) this.metal(500 + i * 380, 0.18, 0.6, 0.08 + i * 0.05);
+    this.noiseSweep(5000, 900, 0.25, 0.8, 0.12, 'bandpass', 0.8);
+    for (let i = 0; i < 12; i++) this.metal(1500 + Math.random() * 2500, 0.05, 0.12, 0.5 + i * 0.1 + Math.random() * 0.1);
+  }
+
   countdownBeep(urgent: boolean): void {
     if (!this.ac || this.muted) return;
     this.note(urgent ? 1320 : 990, 'square', urgent ? 0.03 : 0.018, 0.08);
