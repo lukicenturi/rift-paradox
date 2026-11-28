@@ -1,11 +1,7 @@
 /**
- * Bella's scientist things, on top of the model from the file:
- *  - an ID card on a woven lanyard with a badge reel, on her chest;
- *  - a tablet with charts on its screen, carried on her bent left forearm, against her chest.
- * The props hang on bones, so they move with her. Her left arm gets a carrying pose every frame (after her
- * own animation): each arm bone is turned so that it points along a chosen direction. This works without
- * knowing the bones' own axes.
- * Props are placed in the model's frame (she faces +z, her left is +x), then attached to a bone with
+ * Bella's scientist touch, on top of the model from the file: an ID card on a woven lanyard with a badge reel,
+ * on her chest. It hangs on a bone, so it moves with her.
+ * It is placed in the model's frame (she faces +z, her left is +x), then attached to a bone with
  * Object3D.attach(), which keeps the world transform (and undoes the bone's odd scale).
  */
 import * as THREE from 'three';
@@ -24,36 +20,6 @@ function bone(root: THREE.Object3D, re: RegExp): THREE.Object3D | undefined {
 
 const worldPos = (o: THREE.Object3D) => o.getWorldPosition(v());
 
-// ---------- Turning a bone to point a direction ----------
-
-const qa = new THREE.Quaternion();
-const qb = new THREE.Quaternion();
-const pa = new THREE.Vector3();
-const pb = new THREE.Vector3();
-
-/** Turn `b` (in world space) so that the line from `b` to `child` points along `dir` (a world direction). */
-function aim(b: THREE.Object3D, child: THREE.Object3D, dir: THREE.Vector3): void {
-  b.updateWorldMatrix(true, true);
-  b.getWorldPosition(pa);
-  child.getWorldPosition(pb);
-  const cur = pb.sub(pa).normalize();
-  qa.setFromUnitVectors(cur, dir);
-  b.getWorldQuaternion(qb).premultiply(qa);
-  b.parent!.getWorldQuaternion(qa).invert();
-  b.quaternion.copy(qa.multiply(qb));
-  b.updateWorldMatrix(false, true);
-}
-
-/** Her left arm when she carries the tablet: the upper arm down at her side, the forearm across her waist. */
-const UPPER = v(0.1, -1, 0.22).normalize();
-const FORE = v(-0.62, 0.16, 0.77).normalize();
-const HAND = v(-0.55, 0.05, 0.83).normalize();
-
-export interface ScientistProps {
-  /** Call every frame after her animation: the carrying pose for the left arm. */
-  pose(): void;
-}
-
 // ---------- Pictures ----------
 
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -68,101 +34,6 @@ function texture(c: HTMLCanvasElement): THREE.CanvasTexture {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
-}
-
-/** The tablet screen: a small dashboard of the Rift (a surge line, bars, a ring gauge, numbers). */
-function drawScreen(): THREE.CanvasTexture {
-  const [c, g] = canvas(360, 500);
-  g.fillStyle = '#0c1620';
-  g.fillRect(0, 0, 360, 500);
-  g.fillStyle = '#16283a';
-  g.fillRect(0, 0, 360, 46);
-  g.fillStyle = '#e3c565';
-  g.font = '700 20px "Chakra Petch", sans-serif';
-  g.fillText('RIFT · SURGE LOG', 16, 30);
-  g.fillStyle = '#7fe0d0';
-  g.beginPath();
-  g.arc(334, 23, 6, 0, Math.PI * 2);
-  g.fill();
-  // The surge line: noise with sudden jumps, over a grid.
-  const lx = 16;
-  const ly = 64;
-  const lw = 328;
-  const lh = 140;
-  g.strokeStyle = 'rgba(127, 224, 208, 0.12)';
-  g.lineWidth = 1;
-  for (let i = 1; i < 5; i++) {
-    g.beginPath();
-    g.moveTo(lx, ly + (lh * i) / 5);
-    g.lineTo(lx + lw, ly + (lh * i) / 5);
-    g.stroke();
-  }
-  let s = 7;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  g.strokeStyle = '#7fe0d0';
-  g.lineWidth = 2.5;
-  g.beginPath();
-  for (let i = 0; i <= 60; i++) {
-    const spike = i === 14 || i === 37 || i === 51 ? 0.75 : 0;
-    const y = ly + lh * (0.72 - 0.25 * rnd() - spike * (0.6 + 0.4 * rnd()));
-    const x = lx + (lw * i) / 60;
-    if (i === 0) g.moveTo(x, y);
-    else g.lineTo(x, y);
-  }
-  g.stroke();
-  g.strokeStyle = '#e8644a';
-  g.setLineDash([6, 5]);
-  g.beginPath();
-  g.moveTo(lx, ly + lh * 0.22);
-  g.lineTo(lx + lw, ly + lh * 0.22);
-  g.stroke();
-  g.setLineDash([]);
-  g.fillStyle = '#9fb0c0';
-  g.font = '600 13px "Chakra Petch", sans-serif';
-  g.fillText('SHIELD LIMIT', lx + lw - 92, ly + lh * 0.22 - 6);
-  // Bars: the load per hour.
-  const bars = [0.4, 0.55, 0.48, 0.7, 0.62, 0.85, 0.58, 0.66];
-  const bx = 16;
-  const by = 250;
-  const bh = 120;
-  bars.forEach((b, i) => {
-    g.fillStyle = b > 0.75 ? '#e8644a' : '#e3c565';
-    g.fillRect(bx + i * 22, by + bh * (1 - b), 14, bh * b);
-  });
-  g.fillStyle = '#9fb0c0';
-  g.fillText('LOAD / HOUR', bx, by + bh + 20);
-  // A ring gauge: the shield.
-  const cx = 280;
-  const cy = 312;
-  g.lineWidth = 14;
-  g.strokeStyle = '#1e3346';
-  g.beginPath();
-  g.arc(cx, cy, 46, 0, Math.PI * 2);
-  g.stroke();
-  g.strokeStyle = '#7fe0d0';
-  g.beginPath();
-  g.arc(cx, cy, 46, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.62);
-  g.stroke();
-  g.fillStyle = '#f2ead6';
-  g.font = '700 24px "Chakra Petch", sans-serif';
-  g.textAlign = 'center';
-  g.fillText('62%', cx, cy + 8);
-  g.font = '600 12px "Chakra Petch", sans-serif';
-  g.fillStyle = '#9fb0c0';
-  g.fillText('SHIELD', cx, cy + 70);
-  g.textAlign = 'left';
-  // Numbers at the bottom.
-  g.fillStyle = '#16283a';
-  g.fillRect(0, 420, 360, 80);
-  g.font = '600 14px "Chakra Petch", sans-serif';
-  g.fillStyle = '#9fb0c0';
-  g.fillText('SURGES TONIGHT', 16, 446);
-  g.fillText('NEXT CHECK', 200, 446);
-  g.font = '700 26px "Chakra Petch", sans-serif';
-  g.fillStyle = '#f2ead6';
-  g.fillText('41', 16, 478);
-  g.fillText('02:10', 200, 478);
-  return texture(c);
 }
 
 /** The ID card: a navy header, her photo, her name and role, a teal stripe and a barcode. */
@@ -263,22 +134,8 @@ function ribbon(curve: THREE.Curve<THREE.Vector3>, width: number, out: THREE.Vec
  * Add the props. `root` is the group that holds the model, still at the origin (so its frame is the model's
  * frame). `glow` replaces their materials (for the hologram).
  */
-export function addScientistProps(root: THREE.Object3D, glow?: THREE.Material): ScientistProps {
+export function addScientistProps(root: THREE.Object3D, glow?: THREE.Material): void {
   const m = (x: THREE.Material): THREE.Material => glow ?? x;
-  const upper = bone(root, /L_Upperarm_\d/);
-  const fore = bone(root, /L_Forearm_\d/);
-  const hand = bone(root, /L_Hand_\d/);
-  const finger = bone(root, /L_Mid1_\d/);
-  const rq = new THREE.Quaternion();
-  const d = new THREE.Vector3();
-  const pose = () => {
-    if (!upper || !fore || !hand) return;
-    root.getWorldQuaternion(rq);
-    aim(upper, fore, d.copy(UPPER).applyQuaternion(rq));
-    aim(fore, hand, d.copy(FORE).applyQuaternion(rq));
-    if (finger) aim(hand, finger, d.copy(HAND).applyQuaternion(rq));
-  };
-  pose();
   root.updateMatrixWorld(true);
 
   const chest = bone(root, /Spine02_/);
@@ -335,36 +192,4 @@ export function addScientistProps(root: THREE.Object3D, glow?: THREE.Material): 
     chest.attach(g);
   }
 
-  // ---------- The tablet, carried on her left forearm, against her chest ----------
-  if (chest && fore && hand) {
-    const e = worldPos(fore);
-    const w = worldPos(hand);
-    const mid = e.clone().lerp(w, 0.55);
-    const g = new THREE.Group();
-    const W = 0.165;
-    const H = 0.225;
-    g.add(new THREE.Mesh(rbox(W, H, 0.011, 0.009), m(mat(0x1c1e24, { flat: false, roughness: 0.35, metalness: 0.4 }))));
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(W - 0.016, H - 0.02),
-      m(new THREE.MeshStandardMaterial({ map: drawScreen(), emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0, roughness: 0.25 })),
-    );
-    // The screen glows a little: its own picture as light.
-    const sm = screen.material as THREE.MeshStandardMaterial;
-    if (!glow) {
-      sm.emissiveMap = sm.map;
-      sm.emissiveIntensity = 0.55;
-    }
-    screen.position.z = 0.0058;
-    g.add(screen);
-    // It stands on her forearm and leans back against her chest; the screen faces out.
-    const bottom = mid.y + 0.005;
-    const y = bottom + H / 2;
-    const z = Math.max(frontAt(mid.x, y, mid.z), mid.z - 0.03) + 0.022;
-    g.position.set(mid.x + 0.01, y, z);
-    g.rotation.set(-0.16, 0, 0.05);
-    root.add(g);
-    chest.attach(g);
-  }
-
-  return { pose };
 }
