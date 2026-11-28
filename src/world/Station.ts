@@ -35,8 +35,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const ANCHORS = {
   spawn: LANDER_ANCHORS.wake.clone(),
   collapse: V(0, 1.4, 25.2),
-  /** On the hall wall, east of the control room door (about 7 m from the fan). */
-  breaker: V(6.55, 1.4, -1.7),
+  /** On the hall wall, just left of the air machine. */
+  breaker: V(-2.5, 1.4, -1.7),
   /** In front of Mara's air machine: against the north wall of the hall, between the two doors, behind her tree. */
   recycler: V(-0.8, 1.2, -0.45),
   /** The tree's planter: in the middle of the hall, in front of the wall between the workshop and control room doors. */
@@ -403,7 +403,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   const recLampBad = glow(0xff4030, 2);
   const recLampOff = mat(0x333333);
   col.box(-0.8, -1.25, 2.3, 1.3);
-  const breaker = group(scene, 6.55, 0, -1.76); // On the hall wall, east of the control room door.
+  const breaker = group(scene, -2.5, 0, -1.76); // On the hall wall, just left of the air machine.
   breaker.rotation.y = Math.PI / 2; // It faces into the hall (+z).
   mesh(rbox(0.12, 0.9, 0.7, 0.04), m.hullDark, 0, 1.4, 0, breaker);
   const breakerHandle = group(breaker, -0.1, 1.4, 0);

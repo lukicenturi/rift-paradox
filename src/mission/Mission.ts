@@ -51,7 +51,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!d.treeHoldsDome && !f.recyclerFixed) {
     if (!f.seenFallenDome) return o('Go to the present (2). Look at the north wall of the main hall.');
     if (!f.fanAsked) return o("In 2914, rocks block the control room door and the workshop door. In front of them, Mara's tree is dead. Talk to Mara in the past (1).");
-    return o('Help Mara with the air machine (past, main hall). Wait for her call of "now". Then pull the red handle on the wall, on the right of the control room door.');
+    return o('Help Mara with the air machine (past, main hall). Wait for her call of "now". Then pull the red handle on the wall, at the left of the machine.');
   }
   if (!f.seenControlDoor && !f.generatorRepaired) return o("Go to the present (2). Crouch (C) under the tree's roots into the corridor. Find the control room door.");
   if (!f.seenGenerator && !f.generatorRepaired) return o('The control room has no power. Go to the generator room: west door of the main hall.');
