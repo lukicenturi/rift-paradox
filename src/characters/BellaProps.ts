@@ -88,10 +88,10 @@ function drawCard(): THREE.CanvasTexture {
   return texture(c);
 }
 
-/** The woven lanyard: station teal with "HALDEN RELAY" in white, repeated along it. */
+/** The woven lanyard: maroon red with "HALDEN RELAY" in white, repeated along it, and thin gold edges. */
 function drawStrap(): THREE.CanvasTexture {
   const [c, g] = canvas(256, 32);
-  g.fillStyle = '#1f7078';
+  g.fillStyle = '#6e1e2a';
   g.fillRect(0, 0, 256, 32);
   g.fillStyle = '#e3c565';
   g.fillRect(0, 0, 256, 3);
