@@ -131,7 +131,7 @@ export function registerInteractables(g: Game): void {
       W.set('chronoPowered', true, 'present');
       g.audio.cellOut();
       g.audio.trackerOn();
-      g.toast('The beacon light dies. The alarm stops. It is very quiet. Your tracker wakes up. Press F: the needle points to the signal.', 'Tracker', 8);
+      g.toast('The beacon light dies. The alarm stops. It is very quiet. Your tracker wakes up. Hold it up (F) and turn: the signal is loudest where it comes from.', 'Tracker', 8);
     },
   });
 
@@ -153,7 +153,6 @@ export function registerInteractables(g: Game): void {
           ? [
               'Under the glass, deep in the rock, a thin line of light moves slowly. That is the Rift: a tear in space, open to somewhere else.',
               'Three rings of light turn around it. That is the shield. It holds the Rift small.',
-              'Your tracker hums when you stand here.',
             ]
           : look.broken
             ? ['The Rift broke through the floor. It is a wall of light now, and it hums in your bones.', 'Nobody held the shield. This is what it does.']

@@ -116,20 +116,19 @@ export class Game {
   private introTime = -1;
   private introStep = 0;
   private damageTimer = 2;
-  private tuneTimer = 0;
   /** The first jump into the past is running: show the discovery when it ends. */
   private firstJump = false;
   /** No new big moment before this time (after finding the remains). */
   private quietUntil = 0;
-  private signal2 = { strength: 0, angle: 0, active: false };
-  private signal2Tick = 0;
+  private signal2 = { reception: 0, distance: 0, active: false };
   /** No act title before this time (so that it does not cover the first-jump moment). */
   private actHoldUntil = 0;
   private quality: QualitySettings = loadQuality();
   // The tracker in the hand.
   private readonly tracker = new TrackerView();
   private trackerRaised = false;
-  private signal = { strength: 0, angle: 0 };
+  /** The station's signal (before the first jump): how well the tracker hears it, and how far it is. */
+  private signal = { reception: 0, distance: 0 };
   private echoTimer = 0;
   private echoes: { pos: THREE.Vector3; t: Timeline }[] = [];
 
@@ -499,31 +498,36 @@ export class Game {
     return !f.futureUnlocked;
   }
 
+  /**
+   * How well the tracker hears a signal source, 0..1: like a radio, it is loud only when you aim at it
+   * (a narrow cone around the view direction), and louder when you are closer.
+   */
+  private receptionOf(x: number, z: number): number {
+    const p = this.player.position;
+    const bx = x - p.x;
+    const bz = z - p.z;
+    const d = Math.hypot(bx, bz);
+    const yaw = this.player.yaw;
+    const along = (-Math.sin(yaw) * bx - Math.cos(yaw) * bz) / Math.max(0.001, d);
+    const aim = Math.pow(Math.max(0, along), 8); // About 25 degrees each side.
+    const near = THREE.MathUtils.clamp(1 - d / 70, 0.25, 1);
+    return d < 2.5 ? 1 : aim * near;
+  }
+
   /** While the chronometer has power but no lock: the signal from the station gets stronger near the entrance. */
   private updateTuning(dt: number): void {
     const f = this.world.snapshot();
     const tuning = f.chronoPowered && !f.pastUnlocked && this.timeline.current === 'present' && this.mode === 'play';
     if (!tuning) return;
-    const bx = ANCHORS.collapse.x - this.player.position.x;
-    const bz = ANCHORS.collapse.z - this.player.position.z;
-    const d = Math.hypot(bx, bz);
-    const strength = THREE.MathUtils.clamp(1 - (d - 3.5) / 18, 0, 1);
-    // The needle: the angle from the view direction to the signal (positive is to the right).
-    const yaw = this.player.yaw;
-    const fwd = -Math.sin(yaw) * bx - Math.cos(yaw) * bz;
-    const right = Math.cos(yaw) * bx - Math.sin(yaw) * bz;
-    this.signal = { strength, angle: Math.atan2(right, fwd) };
-    this.tuneTimer -= dt;
-    if (this.tuneTimer <= 0) {
-      this.audio.tick(strength);
-      this.tuneTimer = 1.1 - strength * 0.95;
-    }
+    const d = Math.hypot(ANCHORS.collapse.x - this.player.position.x, ANCHORS.collapse.z - this.player.position.z);
+    this.signal = { reception: this.receptionOf(ANCHORS.collapse.x, ANCHORS.collapse.z), distance: d };
+    void dt;
     if (d < 3.8 && this.surgeT < 0) {
       // The first jump: the tracker locks on and throws the player into 2614. Nobody expected that.
       this.world.set('pastUnlocked', true, 'present');
       this.trackerRaised = true;
       this.audio.powerUp();
-      this.toast('The needle stops. It does not shake any more. The tracker gets hot in your hand. Very hot...', 'Tracker', 3.5);
+      this.toast('The signal is so loud it hurts. Then it holds, steady. The tracker gets hot in your hand. Very hot...', 'Tracker', 3.5);
       this.firstJump = true;
       this.startSurge();
     }
@@ -1291,19 +1295,10 @@ export class Game {
       this.toast('Your tracker beeps. A second signal. Faint, but steady. Somewhere in the station. Press F to look.', 'Tracker', 8);
     }
     const p = this.player.position;
-    const bx = ANCHOR_POS.x - p.x;
-    const bz = ANCHOR_POS.z - p.z;
-    const d = Math.hypot(bx, bz);
-    const yaw = this.player.yaw;
-    this.signal2.strength = THREE.MathUtils.clamp(1 - (d - 2) / 45, 0, 1);
-    this.signal2.angle = Math.atan2(Math.cos(yaw) * bx - Math.sin(yaw) * bz, -Math.sin(yaw) * bx - Math.cos(yaw) * bz);
-    if (this.trackerRaised) {
-      this.signal2Tick -= dt;
-      if (this.signal2Tick <= 0) {
-        this.audio.tick(this.signal2.strength);
-        this.signal2Tick = 1.2 - this.signal2.strength * 0.95;
-      }
-    }
+    const d = Math.hypot(ANCHOR_POS.x - p.x, ANCHOR_POS.z - p.z);
+    this.signal2.reception = this.receptionOf(ANCHOR_POS.x, ANCHOR_POS.z);
+    this.signal2.distance = d;
+    void dt;
     // The wake: close to the Anchor, and not on top of another big moment.
     if (d < 3.0 && this.mode === 'play' && this.time >= this.quietUntil) {
       W.set('futureUnlocked', true, 'present');
@@ -1446,8 +1441,8 @@ export class Game {
     const visible = f.hasChronometer && (this.mode === 'play' || this.mode === 'journal') && this.introTime < 0;
     let screen: TrackerScreen;
     if (!f.chronoPowered) screen = { kind: 'dead' };
-    else if (!f.pastUnlocked) screen = { kind: 'search', strength: this.signal.strength, angle: this.signal.angle };
-    else if (this.signal2.active) screen = { kind: 'search', strength: this.signal2.strength, angle: this.signal2.angle, label: 'NEW SIGNAL' };
+    else if (!f.pastUnlocked) screen = { kind: 'search', reception: this.signal.reception, distance: this.signal.distance };
+    else if (this.signal2.active) screen = { kind: 'search', reception: this.signal2.reception, distance: this.signal2.distance, label: 'NEW SIGNAL' };
     else {
       const reach: { key: string; t: Timeline }[] = [
         { key: '1', t: 'past' },
@@ -1463,6 +1458,9 @@ export class Game {
         echoes: this.echoes.length,
       };
     }
+    // The signal tone: only while the tracker is up and listening, loud when aimed at the source.
+    const listening = screen.kind === 'search' && this.trackerRaised && this.mode === 'play' && this.surgeT < 0;
+    this.audio.scope(listening && screen.kind === 'search' ? screen.reception : 0);
     this.tracker.update(dt, {
       visible,
       raised: this.trackerRaised,

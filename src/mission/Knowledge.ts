@@ -60,10 +60,10 @@ export const LOG_CARDS: LogCard[] = [
     facts: [
       { id: 'h1', text: 'My signal tracker. I use it to find signals. The crash threw it out of the lander.', when: (f) => f.hatchOpen },
       { id: 'h2', text: 'I found it. The glass is cracked and its cell is broken. It has no power.', when: (f) => f.hasChronometer },
-      { id: 'h3', text: "It runs on the beacon's cell now. When I hold it up (F), a needle points to the signal from the station.", when: (f) => f.chronoPowered },
+      { id: 'h3', text: "It runs on the beacon's cell now. When I hold it up (F) and aim at a signal, it gets loud, and the screen shows how far away the source is, in meters.", when: (f) => f.chronoPowered },
       { id: 'h4', text: 'It is not only a tracker. At the entrance it locked on to the signal and threw me 300 years back, to 2614. Key 1: 2614. Key 2: my time, 2914.', when: (f) => f.pastUnlocked },
       { id: 'h6', text: 'When I hold it up (F), it shows echoes: diamond marks on things that I can use in another year. The colour shows the year.', when: (f) => f.pastUnlocked },
-      { id: 'h8', text: 'The label on the back: "Listens for signals that cross the Rift. WARNING: If the needle stops on one signal and stays there, let go."', when: (f) => f.hasChronometer },
+      { id: 'h8', text: 'The label on the back: "Listens for signals that cross the Rift. WARNING: If a signal gets very loud and holds steady, let go."', when: (f) => f.hasChronometer },
       { id: 'h9', text: 'The 2614 survey: some signals come out of the Rift at another time. Test pulses came back 3 days before they were sent.', when: (f) => f.readSeamBrief || f.rideTalk },
       { id: 'h10', text: 'Mara thinks I ride the signal through the Rift, like a message. The Rift joins years, not places, so I always arrive here.', when: (f) => f.rideTalk },
       { id: 'h7', text: 'It locks on to a strong signal from another year. The beacon in the control room sends one from 2614.', when: (f) => f.pastUnlocked },
@@ -75,7 +75,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'hq2', text: 'What near me has a power cell?', when: (f) => f.hasChronometer, solved: (f) => f.chronoPowered },
       { id: 'hq5', text: 'Why did the tracker move me in time?', when: (f) => f.pastUnlocked, solved: (f) => f.rideTalk },
       { id: 'hq3', text: 'Where is the signal strongest?', when: (f) => f.chronoPowered, solved: (f) => f.pastUnlocked },
-      { id: 'hq4', text: 'Where does the second signal come from? Follow the needle.', when: (f) => f.heardSecondSignal, solved: (f) => f.futureUnlocked },
+      { id: 'hq4', text: 'Where does the second signal come from? Turn until it is loudest.', when: (f) => f.heardSecondSignal, solved: (f) => f.futureUnlocked },
     ],
   },
   {

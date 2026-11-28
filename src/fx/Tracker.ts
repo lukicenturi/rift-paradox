@@ -10,7 +10,8 @@ import { drawSeg } from '../ui/SevenSeg';
 
 export type TrackerScreen =
   | { kind: 'dead' }
-  | { kind: 'search'; strength: number; angle: number; label?: string }
+  /** Listening for a signal: how well the tracker hears it now (aim and distance, 0..1), and the distance in meters. */
+  | { kind: 'search'; reception: number; distance: number; label?: string }
   | {
       kind: 'time';
       current: Timeline;
@@ -242,47 +243,38 @@ export class TrackerView {
         g.fillText('NO POWER', W / 2, W / 2);
       }
     } else if (s.kind === 'search') {
+      // Like a radio: aim at the source and the signal gets loud, and the screen shows how far away it is.
       const teal = '#7fe0d0';
       g.fillStyle = teal;
       g.font = '20px "Share Tech Mono", monospace';
-      g.fillText(s.label ?? 'SIGNAL', W / 2, 26);
-      // The dial and the needle that points to the signal.
-      const cx = W / 2;
-      const cy = 112;
-      g.strokeStyle = 'rgba(127, 224, 208, 0.45)';
-      g.lineWidth = 2;
+      g.fillText(s.label ?? 'SIGNAL', W / 2, 24);
+      // The distance, in seven-segment digits. Only readable while the tracker hears the signal well.
+      const heard = s.reception > 0.12;
+      const dist = heard ? String(Math.round(s.distance)).padStart(3, ' ') : '---';
+      drawSeg(g, dist, 34, 46, 58, heard ? teal : 'rgba(127,224,208,0.35)', 'rgba(127,224,208,0.08)');
+      g.font = '22px "Share Tech Mono", monospace';
+      g.fillStyle = heard ? teal : 'rgba(127,224,208,0.35)';
+      g.fillText('m', 214, 90);
+      // The waveform: it grows with the reception.
+      g.strokeStyle = teal;
+      g.lineWidth = 2.5;
       g.beginPath();
-      g.arc(cx, cy, 62, 0, Math.PI * 2);
-      g.stroke();
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        g.beginPath();
-        g.moveTo(cx + Math.sin(a) * 54, cy - Math.cos(a) * 54);
-        g.lineTo(cx + Math.sin(a) * 62, cy - Math.cos(a) * 62);
-        g.stroke();
+      for (let x = 20; x <= W - 20; x += 3) {
+        const k = (x - 20) / (W - 40);
+        const amp = 4 + s.reception * 30;
+        const y = 150 + Math.sin(k * 26 + this.time * 14) * amp * Math.sin(k * Math.PI) + (Math.random() - 0.5) * (1 - s.reception) * 6;
+        x === 20 ? g.moveTo(x, y) : g.lineTo(x, y);
       }
-      const jitter = (1 - s.strength) * Math.sin(this.time * 9) * 0.25;
-      const a = s.angle + jitter;
-      g.strokeStyle = '#ffb060';
-      g.lineWidth = 5;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(cx, cy);
-      g.lineTo(cx + Math.sin(a) * 50, cy - Math.cos(a) * 50);
       g.stroke();
-      g.fillStyle = '#ffb060';
-      g.beginPath();
-      g.arc(cx, cy, 6, 0, Math.PI * 2);
-      g.fill();
-      // The strength bar.
+      // The reception bar.
       g.strokeStyle = teal;
       g.lineWidth = 2;
       g.strokeRect(28, 196, 200, 18);
       g.fillStyle = teal;
-      const n = Math.round(s.strength * 10);
+      const n = Math.round(s.reception * 10);
       for (let i = 0; i < n; i++) g.fillRect(31 + i * 19.7, 199, 16, 12);
-      g.font = '18px "Share Tech Mono", monospace';
-      g.fillText(s.strength > 0.8 ? 'VERY STRONG' : s.strength > 0.5 ? 'STRONG' : s.strength > 0.2 ? 'WEAK' : 'VERY WEAK', W / 2, 234);
+      g.font = '17px "Share Tech Mono", monospace';
+      g.fillText(s.reception < 0.12 ? 'TURN TO FIND IT' : s.reception > 0.75 ? 'LOUD AND CLEAR' : 'GETTING LOUDER', W / 2, 234);
     } else {
       const shifting = s.shift >= 0;
       if (shifting) {

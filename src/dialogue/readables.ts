@@ -504,9 +504,9 @@ export function trackerLabel(): Readable {
     blocks: [
       { kind: 'meter', label: 'Power', value: 0, text: 'NO CELL', tone: 'bad' },
       rows({ label: 'Glass', value: 'CRACKED', tone: 'warn' }, { label: 'Model', value: 'FIELD TRACKER MK II', note: 'Continuity Office. Listens for signals that cross the Rift.' }),
-      { kind: 'alert', text: 'WARNING: If the needle stops on one signal and stays there, let go of the tracker.', tone: 'bad' },
+      { kind: 'alert', text: 'WARNING: If a signal gets very loud and holds steady, let go of the tracker.', tone: 'bad' },
     ],
-    body: ['In 6 years of work, the needle never stopped on a signal. It always shakes a little. Nobody ever told you what happens if it stops.'],
+    body: ['In 6 years of work, no signal ever got that loud. Nobody ever told you what happens if one does.'],
     style: 'terminal',
   };
 }

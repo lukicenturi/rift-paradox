@@ -893,6 +893,48 @@ export class AudioSystem {
   }
 
   /** A tuning beep. Higher and louder when the signal is stronger (0..1). */
+  /**
+   * The tracker's signal tone, like a radio: a steady two-note whine with a soft pulse.
+   * level 0..1 (0 = silent). Call it every frame; the volume follows smoothly.
+   */
+  private scopeGain: GainNode | null = null;
+  scope(level: number): void {
+    const ac = this.ac;
+    if (!ac) return;
+    if (!this.scopeGain) {
+      const g = ac.createGain();
+      g.gain.value = 0;
+      const pulse = ac.createGain();
+      pulse.gain.value = 0.7;
+      const lfo = ac.createOscillator();
+      lfo.frequency.value = 4.2;
+      const lfoDepth = ac.createGain();
+      lfoDepth.gain.value = 0.3;
+      lfo.connect(lfoDepth).connect(pulse.gain);
+      for (const [f, v] of [
+        [587.3, 1],
+        [880, 0.45],
+        [1174.7, 0.18],
+      ] as const) {
+        const o = ac.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f;
+        o.detune.value = (Math.random() - 0.5) * 8;
+        const ov = ac.createGain();
+        ov.gain.value = v;
+        o.connect(ov).connect(pulse);
+        o.start();
+      }
+      lfo.start();
+      pulse.connect(g);
+      g.connect(this.master);
+      g.connect(this.reverbSend);
+      this.scopeGain = g;
+    }
+    const target = this.muted ? 0 : Math.pow(level, 1.5) * 0.11;
+    this.scopeGain.gain.setTargetAtTime(target, ac.currentTime, 0.06);
+  }
+
   tick(strength: number): void {
     if (!this.ac || this.muted) return;
     this.note(300 + strength * 700, 'sine', 0.02 + strength * 0.05, 0.08);

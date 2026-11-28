@@ -37,7 +37,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!f.hasChronometer) return o('Find your signal tracker. The crash threw it out. It lies on the landing pad, near the lander. Look for a small blue light.');
   if (!f.chronoPowered && f.cellReturned) return o('Your tracker is dark: its cell is back in the beacon. Take it again from the back wall of the lander to travel in time.');
   if (!f.chronoPowered) return o("The tracker is dead. Take the power cell from the lander's emergency beacon (outside, on the back wall of the lander).");
-  if (!f.pastUnlocked) return o('Press F to hold up your tracker. Follow the needle to the signal (the station entrance).');
+  if (!f.pastUnlocked) return o('Hold up your tracker (F). Turn until the signal is loudest, then walk that way. The screen shows how far it is.');
 
   // ---------- Act I: the generator and the cooling ----------
   if (!f.enteredStation) {
@@ -84,7 +84,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   }
   if (!f.lantern2 && !d.lanternCoreRemoved) return o('The Lantern is ready. Talk to Mara.');
   if (!f.heardRecording) {
-    if (!f.futureUnlocked) return o('Your tracker hears a second signal (F). Follow its needle: the tall machine in the control room, in the present (2).');
+    if (!f.futureUnlocked) return o('Your tracker hears a second signal. Hold it up (F) and turn until it is loudest: it is in the control room, in the present (2).');
     return o('Go to the future (3). Go to the control room. See what her message changed.');
   }
   if (!f.readAnalysis) return o('Something went wrong. Read the Anchor record in the control room, in the future (3).');
