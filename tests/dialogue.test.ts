@@ -45,7 +45,7 @@ describe('dialogue continuity', () => {
   it('Rourke: the comm array option shows once Mara asked for it', () => {
     const facts = f({ pastUnlocked: true, lantern1: true });
     const { options } = play(pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set()).steps, facts);
-    expect(options[0]).toContain('Mara needs the comm array.');
+    expect(options[0]).toContain('I need the code for the comm array cabinet.');
   });
 
   it('Rourke: the first talk after the cooling fix still introduces her', () => {
@@ -189,5 +189,22 @@ describe('Mara does not contradict what she already said', () => {
     expect(text).toMatch(/coupler/);
     expect(text).toMatch(/shield console/);
     expect(text).toMatch(/west door/);
+  });
+});
+
+describe('Dosh and Rourke follow the order of play', () => {
+  it('a player with the relay core but no word from Mara can still ask Rourke for the code', () => {
+    const facts = f({ metRourke: true, knowBeacon: true, metDosh: true, wrenchReturned: true, hasRelayCore: true });
+    const conv = pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set(['rourke-meet']));
+    expect(conv.id).toBe('rourke-array');
+    const { lines } = play(conv.steps, facts);
+    expect(lines[0]).toMatch(/relay core/);
+    expect(lines.join(' ')).not.toMatch(/Mara needs/);
+  });
+
+  it('Dosh does not tell why Mara wants the array: that is her story to tell', () => {
+    const facts = f({ hasWrench: true });
+    const text = play(pickFrom(DOSH_CONVERSATIONS, facts, derive(facts), new Set()).steps, facts).lines.join(' ');
+    expect(text).not.toMatch(/call home|brother|Elias/);
   });
 });

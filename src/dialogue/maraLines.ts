@@ -507,7 +507,8 @@ export interface Bark {
   once?: boolean;
 }
 
-export const ARRIVAL_BARKS_FIRST = ['Whoa! Where did you come from?'];
+// Before the first talk she is busy with her tree and does not look up: then "You're not Dosh" and "Who let you in?" still fit.
+export const ARRIVAL_BARKS_FIRST = ['Hm? Dosh, is that you? One moment.'];
 export const ARRIVAL_BARKS = [
   'Did you walk out of the wall? No. I will not ask.',
   'You keep doing that. Appearing.',

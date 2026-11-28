@@ -54,7 +54,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
       { if: (f) => !f.metDosh, who: 'dosh', text: 'Dosh Okafor. Mechanic. D.O. ...You see? It is mine.', emo: 'smile', pose: 'hips' },
       { who: 'dosh', text: 'But why is it so old? I lost it at lunch. It was new at lunch.', emo: 'raise', pose: 'hips' },
       { who: 'dosh', text: 'No. Do not tell me. I am too old for that answer.', emo: 'frown', pose: 'arms' },
-      { who: 'dosh', text: 'I owe you. Here: the new relay core for the comm array. Mara wants that array working, so she can call home.', emo: 'neutral', pose: 'point' },
+      { who: 'dosh', text: 'I owe you. Here: the new relay core for the comm array. Mara wants that array working. Do not ask me why. Ask her.', emo: 'neutral', pose: 'point' },
       { who: 'dosh', text: 'It goes in the cabinet at the foot of the tower, outside. The cabinet is locked. Commander Rourke has the code. She is in the control room.', emo: 'neutral', pose: 'point' },
       { set: { wrenchReturned: true, hasWrench: false, hasRelayCore: true, metDosh: true } },
     ],
@@ -183,8 +183,8 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
             ],
           },
           {
-            if: (f) => f.lantern1,
-            text: 'Mara needs the comm array.',
+            if: (f) => f.lantern1 || f.hasRelayCore,
+            text: 'I need the code for the comm array cabinet.',
             then: [
               { who: 'rourke', text: 'We have only 40% power. All of it goes to the Rift shield. The array stays off.', emo: 'neutral', pose: 'gesture' },
               { who: 'rourke', text: 'Give me full power that is safe, and I will think again. But nobody can do that.', emo: 'smirk', pose: 'arms' },
@@ -197,11 +197,12 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
     ],
   },
   {
-    // Mara told the player about the array, but they met Rourke before that: they can ask now.
+    // Mara told the player about the array, or Dosh gave them the relay core, after they met Rourke: they can ask now.
     id: 'rourke-array',
-    when: (f, d) => f.lantern1 && !f.askedArray && !f.rourkeApproved && !d.coolingRerouted,
+    when: (f, d) => (f.lantern1 || f.hasRelayCore) && !f.askedArray && !f.rourkeApproved && !d.coolingRerouted,
     steps: [
-      { who: 'you', text: 'Mara needs the comm array.' },
+      { if: (f) => f.lantern1, who: 'you', text: 'Mara needs the comm array.' },
+      { if: (f) => !f.lantern1, who: 'you', text: 'Dosh gave me a relay core for the comm array. The cabinet needs your code.' },
       { who: 'rourke', text: 'We have only 40% power. All of it goes to the Rift shield. The array stays off.', emo: 'neutral', pose: 'gesture' },
       { who: 'rourke', text: 'Give me full power that is safe, and I will think again. But nobody can do that.', emo: 'smirk', pose: 'arms' },
       { set: { askedArray: true } },

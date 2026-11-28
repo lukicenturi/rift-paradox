@@ -79,7 +79,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: "Dosh's Keeper holds the shield, with the Wren's cell. Somebody must start it by hand when the shield drops." },
       { text: 'Dosh puts Mara in the only seat. He closes the door, and stays. He is humming.', wait: 3800 },
       { text: '', cls: 'clear' },
-      { text: 'The station falls before morning. The fall closes the Rift. Nothing grows.', wait: 3400 },
+      { text: 'The station falls before morning. The fall closes the Rift.', wait: 3400 },
       { text: 'On Tessaly, Elias plays the message 11 times. Then he goes to the spaceport and waits.', wait: 3600 },
       { text: '"Mara. I got it. Come home."', cls: 'quote', wait: 4000 },
       e.wrench
