@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { BellaRig } from './BellaModel';
+import { addScientistProps } from './BellaProps';
 
 /** Her height in the game (m). */
 const HEIGHT = 1.66;
@@ -79,6 +80,9 @@ export class GlbBody {
     this.mixer = new THREE.AnimationMixer(model);
     const clip = gltf.clips[0];
     if (clip) this.mixer.clipAction(clip).play();
+    // Her scientist things (glasses, badge, tablet), placed on the first frame of her pose.
+    this.mixer.update(0);
+    addScientistProps(this.root, material);
   }
 
   /** After the rig's animator: play the model's animation, then turn the head and open the jaw like the rig. */
