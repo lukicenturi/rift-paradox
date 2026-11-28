@@ -93,7 +93,7 @@ export function buildSigns(bc: BuildContext): void {
   doorSign(bc, 4, -2, 's', 'Control room', 'Rift shield · straight ahead');
   doorSign(bc, 4, -2, 'n', 'Main hall');
   // Hall <-> workshop (north-west).
-  doorSign(bc, -5.1, -2, 's', 'Workshop', 'Engineering · M. Venn');
+  doorSign(bc, -5.1, -2, 's', 'Workshop', 'Engineering · B. Venn');
   doorSign(bc, -5.1, -2, 'n', 'Main hall');
   // The control room door itself.
   doorSign(bc, 4, -10, 's', 'Control room', 'Rift shield · crew only', 3.25);

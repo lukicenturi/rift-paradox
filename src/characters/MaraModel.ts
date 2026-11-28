@@ -1,7 +1,8 @@
 /**
- * Mara Venn: a stylized, hand-made character model built from simple shapes.
- * Her silhouette: a messy bun, goggles pushed up on the forehead, a short teal scarf,
- * rolled-up sleeves and an oversized tool satchel on her right hip.
+ * Bella Venn (in the code: "mara"): a stylized, hand-made character model built from simple shapes.
+ * Her silhouette: long black hair with a fringe, thin black glasses, a plain black dress to the knee,
+ * black tights, and an oversized tool satchel on her right hip. She always wears black.
+ * The same builder makes the other people, with their own style.
  */
 import * as THREE from 'three';
 import { mat, PALETTE } from '../world/Materials';
@@ -40,7 +41,7 @@ export interface CharacterStyle {
   trousers: number;
   hairColor: number;
   scarf: number | null;
-  hair: 'bun' | 'short' | 'bald';
+  hair: 'bun' | 'short' | 'bald' | 'long';
   beard?: boolean;
   goggles?: boolean;
   satchel?: boolean;
@@ -51,21 +52,27 @@ export interface CharacterStyle {
   trackerStrap?: boolean;
   /** A round glass helmet with a metal neck ring (the protagonist). */
   helmet?: boolean;
+  /** Thin black glasses (Bella). */
+  glasses?: boolean;
+  /** A dress to the knee in the suit color, over tights in the trousers color (Bella). */
+  dress?: boolean;
   /** Width of the torso (1 = Mara). */
   build?: number;
   /** Total height scale (1 = Mara). */
   height?: number;
 }
 
+/** Bella Venn: always in black. A black dress, black tights, long black hair, thin black glasses. */
 export const MARA_STYLE: CharacterStyle = {
   skin: PALETTE.skin,
-  suit: PALETTE.orange,
-  suitDark: 0xb5682a,
-  trousers: 0x2c3a5a,
-  hairColor: PALETTE.hair,
-  scarf: PALETTE.teal,
-  hair: 'bun',
-  goggles: true,
+  suit: 0x1c1c22,
+  suitDark: 0x2e2e36,
+  trousers: 0x141418,
+  hairColor: 0x0f0d12,
+  scarf: null,
+  hair: 'long',
+  glasses: true,
+  dress: true,
   satchel: true,
 };
 
@@ -140,7 +147,12 @@ export function buildMara(style: CharacterStyle = MARA_STYLE): MaraRig {
 
   // Pelvis and belt.
   mesh(rbox(0.32, 0.2, 0.22, 0.08), trousers, 0, 0, 0, hips);
-  mesh(new THREE.TorusGeometry(0.165, 0.028, 6, 20).rotateX(Math.PI / 2).scale(1.05, 1, 0.8), teal, 0, 0.09, 0, hips);
+  mesh(new THREE.TorusGeometry(0.165, 0.028, 6, 20).rotateX(Math.PI / 2).scale(1.05, 1, 0.8), style.dress ? suitDark : teal, 0, 0.09, 0, hips);
+  if (style.dress) {
+    // The skirt of the dress: from the waist to just above the knee, a little flared.
+    const skirt = mesh(new THREE.CylinderGeometry(0.17, 0.27, 0.46, 18, 1, true), mat(style.suit, { flat: false, side: THREE.DoubleSide }), 0, -0.15, 0, hips);
+    skirt.scale.set(1, 1, 0.82);
+  }
   mesh(rbox(0.05, 0.05, 0.02, 0.01), brass, 0, 0.09, 0.135, hips);
   // The satchel on the right hip, with a strap over the left shoulder.
   const satchel = group(hips, -0.21, -0.02, 0.02);
@@ -173,10 +185,10 @@ export function buildMara(style: CharacterStyle = MARA_STYLE): MaraRig {
     const sh = group(chest, side * 0.2, 0.42, 0);
     mesh(new THREE.SphereGeometry(0.065, 10, 8), suit, 0, 0, 0, sh);
     mesh(capsule(0.052, 0.17), suit, 0, -0.12, 0, sh);
-    mesh(new THREE.TorusGeometry(0.052, 0.02, 6, 12).rotateX(Math.PI / 2), cream, 0, -0.22, 0, sh);
+    mesh(new THREE.TorusGeometry(0.052, 0.02, 6, 12).rotateX(Math.PI / 2), style.dress ? suitDark : cream, 0, -0.22, 0, sh);
     const el = group(sh, 0, -0.25, 0);
     mesh(capsule(0.043, 0.17), skin, 0, -0.11, 0, el);
-    mesh(new THREE.TorusGeometry(0.044, 0.012, 6, 12).rotateX(Math.PI / 2), side === 1 ? brass : teal, 0, -0.17, 0, el);
+    if (!style.dress) mesh(new THREE.TorusGeometry(0.044, 0.012, 6, 12).rotateX(Math.PI / 2), side === 1 ? brass : teal, 0, -0.17, 0, el);
     const hand = mesh(new THREE.SphereGeometry(0.052, 10, 8), skin, 0, -0.25, 0.005, el);
     hand.scale.set(0.85, 1.1, 0.7);
     mesh(new THREE.SphereGeometry(0.02, 6, 5), skin, side * -0.04, -0.23, 0.03, el);
@@ -220,7 +232,7 @@ export function buildMara(style: CharacterStyle = MARA_STYLE): MaraRig {
   // Eyebrows.
   const brow = (s: number) => {
     const b = group(head, s * 0.06, 0.195, 0.143);
-    mesh(rbox(0.058, 0.014, 0.012, 0.005), mat(0x5a2418), 0, 0, 0, b);
+    mesh(rbox(0.058, 0.014, 0.012, 0.005), style.hair === 'long' ? hair : mat(0x5a2418), 0, 0, 0, b);
     b.rotation.z = s * -0.08;
     return b;
   };
@@ -257,6 +269,22 @@ export function buildMara(style: CharacterStyle = MARA_STYLE): MaraRig {
     strand.rotation.z = 0.15;
     // A pencil stuck in the bun.
     mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.18, 6), mat(PALETTE.mutedYellow), 0, 0.31, -0.09, head).rotation.set(0.3, 0, 1.1);
+  } else if (style.hair === 'long') {
+    // Long, straight black hair: a cap over the skull, a straight fringe, two locks beside the face,
+    // and a long fall down the back to the shoulder blades.
+    const cap = mesh(new THREE.SphereGeometry(0.174, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, 0, 0.14, -0.01, head);
+    cap.scale.set(1.05, 1.06, 1.04);
+    cap.rotation.x = -0.35;
+    const fringe = mesh(wobble(new THREE.SphereGeometry(0.11, 12, 8), 0.008, 3), hair, 0, 0.24, 0.1, head);
+    fringe.scale.set(1.35, 0.42, 0.62);
+    for (const s of [-1, 1]) {
+      const lock = mesh(capsule(0.038, 0.26), hair, s * 0.15, 0.03, 0.03, head);
+      lock.scale.set(0.8, 1, 0.9);
+      lock.rotation.z = s * 0.06;
+    }
+    const back = mesh(capsule(0.15, 0.36), hair, 0, -0.06, -0.09, head);
+    back.scale.set(1.05, 1, 0.42);
+    back.rotation.x = 0.12;
   } else if (style.hair === 'short') {
     // Short, neat hair (the commander).
     const cap2 = mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, 0, 0.15, -0.01, head);
@@ -320,6 +348,18 @@ export function buildMara(style: CharacterStyle = MARA_STYLE): MaraRig {
     mesh(new THREE.SphereGeometry(0.05, 8, 6).scale(1, 1.8, 0.3), shine, 0.12, 0.26, 0.21, head).renderOrder = 3;
     const ringMat = mat(0xb8bcc4, { metalness: 0.6, roughness: 0.35, flat: false });
     mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 28).rotateX(Math.PI / 2), ringMat, 0, -0.08, 0.0, head);
+  }
+  if (style.glasses) {
+    // Thin black glasses: two round frames, a bridge, and arms back to the ears.
+    const frame = mat(0x0c0c0e, { flat: false, roughness: 0.4 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xdde8f0, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.18, depthWrite: false });
+    for (const s of [-1, 1]) {
+      mesh(new THREE.TorusGeometry(0.036, 0.006, 6, 20), frame, s * 0.058, 0.142, 0.163, head);
+      mesh(new THREE.CircleGeometry(0.034, 16), glassMat, s * 0.058, 0.142, 0.162, head);
+      const armG = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.15, 4).rotateX(Math.PI / 2), frame, s * 0.152, 0.148, 0.085, head);
+      armG.rotation.y = s * -0.12;
+    }
+    mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 4).rotateZ(Math.PI / 2), frame, 0, 0.15, 0.168, head);
   }
   if (style.goggles) {
     // Goggles pushed up on the forehead.

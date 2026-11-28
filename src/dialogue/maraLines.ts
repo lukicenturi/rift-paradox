@@ -114,7 +114,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
       { who: 'mara', text: 'Who let you in? Never mind. The door has been broken since spring.', emo: 'neutral', pose: 'hips' },
       {
         choice: [
-          { text: 'Who are you?', then: [{ who: 'mara', text: 'Mara Venn. The engineer. I fix everything here.', emo: 'smirk', pose: 'gesture' }] },
+          { text: 'Who are you?', then: [{ who: 'mara', text: 'Bella Venn. The engineer. I fix everything here.', emo: 'smirk', pose: 'gesture' }] },
           {
             text: 'What are you doing?',
             then: [{ who: 'mara', text: 'I check my tree. The air machine behind it keeps it alive. But the storms filled its rotor with sand.', emo: 'neutral', pose: 'gesture' }],
@@ -238,7 +238,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     steps: [
       { who: 'mara', text: 'The comm array works again! And it had six years of old messages inside.', emo: 'neutral', pose: 'arms' },
       { who: 'mara', text: 'One message is from Dad. He sent it the week he died. It waited six years, very near my bed.', emo: 'sad', pose: 'arms', cue: 'sad' },
-      { who: 'mara', text: '"Stop it, Mara. I chose to stay for the treatment. Me. Not you, not your brother. I chose."', emo: 'sad', pose: 'hug' },
+      { who: 'mara', text: '"Stop it, Bella. I chose to stay for the treatment. Me. Not you, not your brother. I chose."', emo: 'sad', pose: 'hug' },
       { who: 'mara', text: 'He wrote "I chose" two times. He knew I would argue.', emo: 'smile', pose: 'hug' },
       {
         choice: [

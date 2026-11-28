@@ -44,6 +44,8 @@ interface Outfit {
   scarf: number | null;
   cap: number | null;
   goggles: boolean;
+  /** Thin black glasses (Bella). */
+  glasses?: boolean;
   build: number;
   /** The player's brown radio cap (with ear cups), and the tan tracker strap across the chest. */
   commCap?: number;
@@ -102,6 +104,12 @@ function figure(o: Outfit): THREE.Group {
     s.rotation.set(0, Math.PI / 2, -0.6);
     s.scale.set(1, 1.1, 0.62);
   }
+  if (o.glasses) {
+    // Her glasses are still on the skull: two thin black frames in front of the eyes.
+    const black = mat(0x18181a, { roughness: 0.6 });
+    for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(0.03, 0.005, 5, 16), black, s * 0.038, 0.005, -0.112, head);
+    mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.02, 4).rotateZ(Math.PI / 2), black, 0, 0.01, -0.114, head);
+  }
   if (o.goggles) {
     for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 14), mat(0x8a6a3a, { metalness: 0.6, roughness: 0.5 }), s * 0.045, 0.075, -0.075, head).rotation.x = -0.9;
     mesh(new THREE.TorusGeometry(0.112, 0.01, 4, 20).rotateX(Math.PI / 2), dark, 0, 0.06, 0, head);
@@ -136,7 +144,7 @@ export function buildRemains(bc: BuildContext): void {
   bc.col.circle(CHAIR.x, CHAIR.z, 0.42);
 
   // The figure in the chair (present only).
-  const mara = figure({ coat: 0xe08a3a, trousers: 0x2c3a5a, scarf: 0x5fa8a0, cap: null, goggles: true, build: 1 });
+  const mara = figure({ coat: 0x1c1c22, trousers: 0x141418, scarf: null, cap: null, goggles: false, glasses: true, build: 1 });
   const dosh = figure({ coat: 0x4f8a8b, trousers: 0x4a3a2c, scarf: null, cap: 0xc89a3c, goggles: false, build: 1.25 });
   // The player: the same pale flight suit, brown radio cap and tracker strap as in the lander's window.
   const you = figure({ coat: 0xd9d4c6, trousers: 0xcfc9ba, scarf: 0x4a505a, cap: null, goggles: false, build: 1.05, commCap: 0x5a3e2c, strap: true });
@@ -156,7 +164,7 @@ export function buildRemains(bc: BuildContext): void {
     return b;
   };
   const maraDesk = new THREE.Group();
-  maraDesk.add(badge(['M. VENN', 'ENGINEER']));
+  maraDesk.add(badge(['B. VENN', 'ENGINEER']));
   const mug = mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 12), mat(0xc8b090, { roughness: 0.8 }), 2.5, deskY + 0.05, -14.6, maraDesk);
   mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 10, Math.PI * 1.4), mat(0xc8b090), 2.55, deskY + 0.05, -14.6, maraDesk).rotation.y = Math.PI / 2;
   void mug;

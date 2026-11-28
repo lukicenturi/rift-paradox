@@ -1,12 +1,12 @@
 /**
- * Pictures that the game draws in code (no image files): the photo in Mara's locker.
+ * Pictures that the game draws in code (no image files): the photo in Bella's locker.
  * The same canvas is used in the reader card and on the photo inside the 3D locker.
  */
 
 const cache = new Map<string, HTMLCanvasElement>();
 
 /**
- * An old instant photo: Mara (about 10, orange jacket), little Elias on their father's shoulders,
+ * An old instant photo: Bella (about 10, a black dress), little Elias on their father's shoulders,
  * and their father in his survey jacket, on a hill on Tessaly. A handwritten caption on the border.
  */
 export function familyPhoto(): HTMLCanvasElement {
@@ -128,16 +128,14 @@ export function familyPhoto(): HTMLCanvasElement {
   g.fill();
   face(g, eX, 95, 0.85, true);
 
-  // Mara: about ten, an orange jacket, dark hair in a bun, holding Dad's hand. She does not smile for the camera.
+  // Bella: about ten, a black dress, long black hair, holding Dad's hand. She does not smile for the camera.
   const mX = 172;
   g.fillStyle = '#2c3a5a';
   g.fillRect(mX - 15, 355, 12, 70);
   g.fillRect(mX + 3, 355, 12, 70);
-  g.fillStyle = '#e08a3a';
+  g.fillStyle = '#1e1e24';
   roundRect(g, mX - 26, 280, 52, 85, 14);
-  g.fillStyle = '#5fa8a0';
-  g.fillRect(mX - 20, 280, 40, 9); // Her scarf.
-  g.fillStyle = '#e08a3a';
+  g.fillStyle = '#1e1e24';
   g.save();
   g.translate(mX + 22, 290);
   g.rotate(-1.05);
@@ -146,11 +144,14 @@ export function familyPhoto(): HTMLCanvasElement {
   g.fillStyle = skin;
   circle(g, mX + 66, 266, 8);
   circle(g, mX, 258, 21);
-  g.fillStyle = '#3a2a22';
+  g.fillStyle = '#121014';
+  roundRect(g, mX - 23, 246, 46, 52, 12); // Her long hair, down her back.
+  g.fillStyle = skin;
+  circle(g, mX, 258, 21);
+  g.fillStyle = '#121014';
   g.beginPath();
   g.arc(mX, 252, 22, Math.PI * 1.0, Math.PI * 2.0);
   g.fill();
-  circle(g, mX, 228, 10); // The bun.
   face(g, mX, 261, 0.9, false, true);
 
   // Age: a warm tint, faded edges, a few scratches and a light leak.

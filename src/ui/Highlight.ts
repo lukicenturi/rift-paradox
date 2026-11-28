@@ -1,6 +1,6 @@
 /**
  * Names in dialogue: people and places are shown in bold color, so that the player learns them.
- * People: warm gold. Places: teal. The Rift: red, because it is dangerous. The longest name wins ("Mara Venn" before "Mara").
+ * People: warm gold. Places: teal. The Rift: red, because it is dangerous. The longest name wins ("Bella Venn" before "Bella").
  * It works on a half-typed line too: the highlight grows with the typewriter.
  */
 
@@ -10,12 +10,12 @@ const TERMS: [string, Kind][] = [
   ['Commander Ilse Rourke', 'person'],
   ['Commander Rourke', 'person'],
   ['Ilse Rourke', 'person'],
-  ['Mara Venn', 'person'],
+  ['Bella Venn', 'person'],
   ['Dosh Okafor', 'person'],
   ['Halden Relay Station', 'place'],
   ['Halden Station', 'place'],
   ['Oro Station', 'place'],
-  ['Mara', 'person'],
+  ['Bella', 'person'],
   ['Venn', 'person'],
   ['Dosh', 'person'],
   ['Okafor', 'person'],

@@ -28,7 +28,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: 'Restored', cls: 'title', wait: 1800 },
       { text: 'The coupler turns back. In 2614, the lights of Halden get dark again.' },
       { text: 'The generator never gets full power. The Lantern never works.' },
-      { text: 'Mara stays. She holds the shield by hand until the station falls. The fall closes the Rift.', wait: 3600 },
+      { text: 'Bella stays. She holds the shield by hand until the station falls. The fall closes the Rift.', wait: 3600 },
       { text: '', cls: 'clear' },
       { text: 'The signal from the control room was never a call for help.' },
       { text: 'It was the beacon. It played her last words again and again. 7 seconds. 3 sentences.', wait: 3400 },
@@ -54,10 +54,10 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: 'Preserved', cls: 'title', wait: 1800 },
       { text: 'History stays the way you made it.' },
       { text: 'The Lantern sends 3 sentences very far, to Tessaly. They arrive.' },
-      { text: 'At 21:40, Mara leaves Halden on the last shuttle. She takes her cup, her bag, and nothing else.', wait: 3600 },
+      { text: 'At 21:40, Bella leaves Halden on the last shuttle. She takes her cup, her bag, and nothing else.', wait: 3600 },
       { text: '', cls: 'clear' },
       { text: 'On Tessaly, a man stands in his kitchen. He plays a message 11 times.', wait: 3400 },
-      { text: '"Mara. I got it. Come home."', cls: 'quote', wait: 4200 },
+      { text: '"Bella. I got it. Come home."', cls: 'quote', wait: 4200 },
       e.letter
         ? { text: 'She brings their father\'s letter. They read it together. He wrote "I chose" two times.', wait: 3800 }
         : { text: 'They never talk about their father. They talk about everything else.', wait: 3400 },
@@ -77,18 +77,18 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: 'The Keeper · the Wren', cls: 'title', wait: 1800 },
       { text: 'The Lantern sends 3 sentences to Tessaly. The Rift grows, as it must.' },
       { text: "Dosh's Keeper holds the shield, with the Wren's cell. Somebody must start it by hand when the shield drops." },
-      { text: 'Dosh puts Mara in the only seat. He closes the door, and stays. He is humming.', wait: 3800 },
+      { text: 'Dosh puts Bella in the only seat. He closes the door, and stays. He is humming.', wait: 3800 },
       { text: '', cls: 'clear' },
       { text: 'The station falls before morning. The fall closes the Rift.', wait: 3400 },
       { text: 'On Tessaly, Elias plays the message 11 times. Then he goes to the spaceport and waits.', wait: 3600 },
-      { text: '"Mara. I got it. Come home."', cls: 'quote', wait: 4000 },
+      { text: '"Bella. I got it. Come home."', cls: 'quote', wait: 4000 },
       e.wrench
         ? { text: 'Dosh died with his good wrench in his pocket. You gave it back to him. It was the last kind thing anybody did for him.', wait: 4600 }
         : { text: 'Nobody found Dosh\'s good wrench. He looked for it until the end.', wait: 3800 },
       { text: '', cls: 'clear' },
       ...(e.garden ? [{ text: 'On the last night, Dosh watered her tree. Then he sat down at the console.', wait: 3800 }] : []),
-      { text: 'Every year, on the night Halden fell, Mara lights one lamp for Dosh. She does not make a speech. He hated speeches.', wait: 4200 },
-      { text: 'The Rift is closed. Mara lives. Dosh paid the price.', cls: 'small', wait: 2400 },
+      { text: 'Every year, on the night Halden fell, Bella lights one lamp for Dosh. She does not make a speech. He hated speeches.', wait: 4200 },
+      { text: 'The Rift is closed. Bella lives. Dosh paid the price.', cls: 'small', wait: 2400 },
       BEACON,
       CREDIT,
     ];
@@ -103,10 +103,10 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
     { text: 'The station falls before morning. The fall closes the Rift.', wait: 3600 },
     { text: '', cls: 'clear' },
     { text: 'Before the end, you record 7 seconds into the beacon.', wait: 3000 },
-    { text: '"If anybody hears this: the Rift is closed. Mara Venn and her crew are safe. Nobody needs to come."', cls: 'quote', wait: 5200 },
+    { text: '"If anybody hears this: the Rift is closed. Bella Venn and her crew are safe. Nobody needs to come."', cls: 'quote', wait: 5200 },
     { text: 'The beacon plays it for 300 years. Then one night it pulls a lander out of the sky. Somebody wakes up in it.', wait: 4800 },
     { text: '', cls: 'clear' },
-    { text: 'The trip to Tessaly takes Mara 2 years. She practises the 3 sentences all the way.', wait: 3600 },
+    { text: 'The trip to Tessaly takes Bella 2 years. She practises the 3 sentences all the way.', wait: 3600 },
     e.letter
       ? { text: "She does not need them. She knocks. She holds up their father's letter. Elias opens the door wide.", wait: 4200 }
       : { text: 'Two times she gets scared at his door. On the third night she knocks. He opens. It is a start.', wait: 4200 },
@@ -127,22 +127,22 @@ export function preserveDescription(kind: EndingKind): { title: string; text: st
     case 'seam':
       return {
         title: 'Preserve this history',
-        text: 'Mara sends her message and leaves on the last shuttle. She lives. Nobody holds the shield. The Rift opens and grows to other worlds.',
+        text: 'Bella sends her message and leaves on the last shuttle. She lives. Nobody holds the shield. The Rift opens and grows to other worlds.',
       };
     case 'wren':
       return {
         title: 'Preserve this history',
-        text: "Mara sends her message and lives. The Keeper, with the Wren's cell, holds the Rift until the station falls and closes it. Dosh stays to start it.",
+        text: "Bella sends her message and lives. The Keeper, with the Wren's cell, holds the Rift until the station falls and closes it. Dosh stays to start it.",
       };
     case 'lantern':
       return {
         title: 'Preserve this history',
-        text: "The Keeper, with the Lantern's core, holds the Rift. Mara and the crew leave on the Wren. You stay to start the Keeper on the last night. Mara never sends her message.",
+        text: "The Keeper, with the Lantern's core, holds the Rift. Bella and the crew leave on the Wren. You stay to start the Keeper on the last night. Bella never sends her message.",
       };
     default:
       return {
         title: 'Preserve this history',
-        text: 'Nothing you changed reached the last night. This is the first history: Mara stays and holds the Rift.',
+        text: 'Nothing you changed reached the last night. This is the first history: Bella stays and holds the Rift.',
       };
   }
 }

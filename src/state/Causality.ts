@@ -162,15 +162,15 @@ export function splitTime(text: string): { time: Timeline; text: string } {
 export const CAUSAL_LINKS: CausalLink[] = [
   {
     id: 'garden',
-    cause: 'You helped Mara restart the recycler (Past).',
-    effect: "Mara's tree survived for 300 years (Present).",
+    cause: 'You helped Bella restart the recycler (Past).',
+    effect: "Bella's tree survived for 300 years (Present).",
     observeIn: 'present',
     holds: (c) => c.d.gardenAlive,
     area: { x: -0.8, z: 7, r: 6 },
   },
   {
     id: 'tree-dome',
-    cause: "You fixed Mara's air machine, and her tree lived (Past).",
+    cause: "You fixed Bella's air machine, and her tree lived (Past).",
     effect: 'The tree grew in the middle of the hall. Its roots hold back the fallen rocks, so you can crouch through to the workshop and the control room (Present).',
     observeIn: 'present',
     holds: (c) => c.d.treeHoldsDome && c.facts.seenFallenDome,
@@ -222,14 +222,14 @@ export const CAUSAL_LINKS: CausalLink[] = [
   },
   {
     id: 'seam',
-    cause: 'Mara sent her message through the Rift (Past).',
+    cause: 'Bella sent her message through the Rift (Past).',
     effect: 'The Rift opened and grew through the station (Future).',
     observeIn: 'future',
     holds: (c) => c.d.seamOpen,
   },
   {
     id: 'note',
-    cause: 'Mara survived and left before the disaster (Past).',
+    cause: 'Bella survived and left before the disaster (Past).',
     effect: 'She left the control room unlocked for you (Future).',
     observeIn: 'future',
     holds: (c) => c.d.controlDoorOpenFuture,
@@ -262,7 +262,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
   {
     id: 'sealed',
     cause: "Dosh's Keeper held the shield (Past).",
-    effect: 'The Rift is sealed, and Mara still left (Future).',
+    effect: 'The Rift is sealed, and Bella still left (Future).',
     observeIn: 'future',
     holds: (c) => c.d.governorActive,
   },
@@ -276,7 +276,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
   },
   {
     id: 'chair',
-    cause: 'Mara survived the last night (Past).',
+    cause: 'Bella survived the last night (Past).',
     effect: 'The chair at the shield console is empty (Present).',
     observeIn: 'present',
     holds: (c) => c.facts.seenMaraRemains && c.d.maraSurvived && !c.d.doshStayed && !c.d.youStayed,
@@ -300,7 +300,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
   },
   {
     id: 'memorial',
-    cause: 'In the first history, Mara stayed on the station (Past).',
+    cause: 'In the first history, Bella stayed on the station (Past).',
     effect: 'Somebody put a stone for her outside (Future).',
     observeIn: 'future',
     holds: (c) => !c.d.maraSurvived,

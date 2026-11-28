@@ -65,7 +65,7 @@ export function generatorLog(c: WorldContext): Readable {
             label: 'Ticket 212',
             value: fixed ? 'CLOSED' : 'OPEN',
             tone: fixed ? 'good' : 'warn',
-            note: '"Is the coupler on the wrong way? To check, we must stop the generator. But the shield cannot lose power." M. Venn (again).',
+            note: '"Is the coupler on the wrong way? To check, we must stop the generator. But the shield cannot lose power." B. Venn (again).',
           },
         ),
       ],
@@ -246,12 +246,12 @@ export function maraNote(): Readable {
 }
 
 export function memorial(): Readable {
-  return { title: 'A stone', body: ['MARA VENN · 2586-2614', 'Engineer. She stayed and held the door.', 'Somebody keeps small lights here.'], style: 'stone' };
+  return { title: 'A stone', body: ['BELLA VENN · 2586-2614', 'Engineer. She stayed and held the door.', 'Somebody keeps small lights here.'], style: 'stone' };
 }
 
 export function lanternInspect(c: WorldContext): Readable {
   return {
-    title: "Mara's transmitter",
+    title: "Bella's transmitter",
     body: c.d.coolingRerouted
       ? ['Three brass rings turn around a warm core. It hums. You feel it in your teeth.', 'A label: "LANTERN. Do not touch. Yes, you, Dosh."']
       : ['Rings and wires around a dark core. A note: "Needs 90% power. We have 40%. Ha."'],
@@ -278,7 +278,7 @@ export function analysis(): Readable {
       { kind: 'text', text: 'This Anchor watches RIFT-7 for the Continuity Office. It compares the histories of this place.' },
       { kind: 'alert', text: 'RIFT: OPEN', tone: 'bad' },
       rows(
-        { label: 'First history', value: 'CLOSED', tone: 'good', note: 'M. Venn stayed at the shield until the station fell. The fall closed the Rift forever.' },
+        { label: 'First history', value: 'CLOSED', tone: 'good', note: 'B. Venn stayed at the shield until the station fell. The fall closed the Rift forever.' },
         { label: 'This history', value: 'OPEN', tone: 'bad' },
       ),
       {
@@ -356,7 +356,7 @@ export function containmentConsolePast(c: WorldContext): Readable {
     blocks: [
       { kind: 'meter', label: 'Shield load', value: v, text: pct(v), tone: v > 0.45 ? 'warn' : 'good', mark: 0.7, markLabel: 'not safe' },
       rows(
-        { label: 'Person on duty', value: 'M. VENN', tone: 'warn', note: 'Circled two times.' },
+        { label: 'Person on duty', value: 'B. VENN', tone: 'warn', note: 'Circled two times.' },
         { label: 'Backup cells', value: 'READY · 60 s', tone: 'good', note: 'The switch is on the desk. For emergencies only.' },
       ),
       { kind: 'text', text: c.d.governorActive ? 'The Keeper follows the surges by itself. It knows the rhythm of the Rift.' : 'Watch the surge line. When it jumps, push the shield back. You are always a moment late. Stay awake.' },
@@ -388,7 +388,7 @@ export function commsDesk(c: WorldContext): Readable {
         rows(
           { label: 'Relay core', value: 'NEW', tone: 'good' },
           { label: 'Old messages', value: '214 DELIVERED', tone: 'good' },
-          { label: 'Personal', value: 'DELIVERED', tone: 'good', note: 'To M. Venn, from her father, A. Venn. Written in 2608.' },
+          { label: 'Personal', value: 'DELIVERED', tone: 'good', note: 'To B. Venn, from her father, A. Venn. Written in 2608.' },
         ),
         { kind: 'glyph', label: 'Address of Tessaly', glyph: GLYPHS[TESSALY], note: `Symbol ${TESSALY + 1} of 6.` },
       ],
@@ -399,7 +399,7 @@ export function commsDesk(c: WorldContext): Readable {
   if (c.d.letterDelivered)
     return {
       title: 'Comm archive',
-      blocks: [rows({ label: 'Old messages', value: '214 DELIVERED', tone: 'good', note: 'In 2614.' }, { label: 'Personal', value: 'DELIVERED', tone: 'good', note: 'A. Venn to M. Venn (2608). Six years late. But delivered.' })],
+      blocks: [rows({ label: 'Old messages', value: '214 DELIVERED', tone: 'good', note: 'In 2614.' }, { label: 'Personal', value: 'DELIVERED', tone: 'good', note: 'A. Venn to B. Venn (2608). Six years late. But delivered.' })],
       body: [],
       style: 'terminal',
     };
@@ -407,8 +407,8 @@ export function commsDesk(c: WorldContext): Readable {
     title: 'Comm archive · never delivered',
     blocks: [
       { kind: 'alert', text: '214 MESSAGES STUCK SINCE 2608. NEVER DELIVERED.', tone: 'bad' },
-      { kind: 'meter', label: 'Personal message, A. Venn to M. Venn: data left', value: 0.12, text: '12%', tone: 'bad' },
-      { kind: 'text', text: '"...stop it, Mara. I chose to stay for the treatment. Me. Not you, not your brother. I ch..."' },
+      { kind: 'meter', label: 'Personal message, A. Venn to B. Venn: data left', value: 0.12, text: '12%', tone: 'bad' },
+      { kind: 'text', text: '"...stop it, Bella. I chose to stay for the treatment. Me. Not you, not your brother. I ch..."' },
     ],
     body: [],
     style: 'terminal',
@@ -438,7 +438,7 @@ export function surveyRecord(): Readable {
       { kind: 'text', text: 'Under the noise, the Rift has one steady symbol. It only shows after many years of data.' },
       { kind: 'glyph', label: "The Rift's symbol", glyph: GLYPHS[RESONANCE], note: `Symbol ${RESONANCE + 1} of 6.` },
     ],
-    body: ['A label on the side, in Mara\'s hand: "Let it run. Maybe one day."', 'It never stopped measuring. Nobody came to read it.'],
+    body: ['A label on the side, in Bella\'s hand: "Let it run. Maybe one day."', 'It never stopped measuring. Nobody came to read it.'],
     style: 'terminal',
   };
 }

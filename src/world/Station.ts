@@ -238,7 +238,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     .root.position.set(ANCHORS.planter.x, 0, ANCHORS.planter.z);
 
   // A small brass plate on the planter (all times).
-  const plate = labelPlane(['M. VENN · TREE', 'A seed from Tessaly'], 0.5, 0.2, { bg: '#b08a4a', color: '#2a1e10', font: 40 });
+  const plate = labelPlane(['B. VENN · TREE', 'A seed from Tessaly'], 0.5, 0.2, { bg: '#b08a4a', color: '#2a1e10', font: 40 });
   plate.position.set(0, 0.38, 1.36);
   planter.add(plate);
 

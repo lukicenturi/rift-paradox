@@ -10,7 +10,7 @@ import { CollisionWorld } from '../src/world/Colliders';
 const f = (p: Partial<Facts>): Facts => ({ ...DEFAULT_FACTS, ...p });
 
 describe('causal model', () => {
-  it('the original history: dark present, overgrown future, Mara does not survive', () => {
+  it('the original history: dark present, overgrown future, Bella does not survive', () => {
     const d = derive(f({}));
     expect(d.presentLook).toBe('dark');
     expect(d.futureLook).toBe('overgrown');
@@ -41,7 +41,7 @@ describe('causal model', () => {
     expect(d.futureLook).toBe('overgrown');
   });
 
-  it('the radiator loop and a tuned Lantern: Mara sends her message and the Seam opens', () => {
+  it('the radiator loop and a tuned Lantern: Bella sends her message and the Seam opens', () => {
     const d = derive(f({ generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, ring2: RESONANCE, ring3: TESSALY }));
     expect(d.coolingRerouted).toBe(true);
     expect(d.controlDoorOpenPresent).toBe(true);
@@ -93,7 +93,7 @@ describe('the governor (act 4)', () => {
 });
 
 describe('character state', () => {
-  it('Mara is alive only in the past, and a hologram in the future only if she survived', () => {
+  it('Bella is alive only in the past, and a hologram in the future only if she survived', () => {
     const facts = f({ generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, metMara: true, recyclerFixed: true, ring2: RESONANCE, ring3: TESSALY });
     const d = derive(facts);
     expect(maraState({ timeline: 'past', facts, d }).form).toBe('alive');
@@ -106,13 +106,13 @@ describe('character state', () => {
 });
 
 describe('mission objectives', () => {
-  it('follow what Mara asks: the generator first, then the tree when the workshop is needed', () => {
+  it('follow what Bella asks: the generator first, then the tree when the workshop is needed', () => {
     const base = { hatchOpen: true, hasChronometer: true, chronoPowered: true, pastUnlocked: true, enteredStation: true, metMara: true, hasTorqueKey: true } as const;
     const met = f({ ...base, seenFallenDome: true });
     expect(currentObjective(met, derive(met)).text).toMatch(/generator/i);
     const act3 = { ...base, readGeneratorLog: true, generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, lantern1: true, commsRepaired: true, letterTalk: true, knowTessaly: true, seenFallenDome: true } as const;
     const blocked = f(act3);
-    expect(currentObjective(blocked, derive(blocked)).text).toMatch(/Talk to Mara/);
+    expect(currentObjective(blocked, derive(blocked)).text).toMatch(/Talk to Bella/);
     const asked = f({ ...act3, fanAsked: true });
     expect(currentObjective(asked, derive(asked)).text).toMatch(/air machine/);
     const grown = f({ ...act3, fanAsked: true, recyclerFixed: true });
@@ -205,7 +205,7 @@ describe('field log', () => {
 });
 
 describe('the chair at the shield console', () => {
-  it('holds Mara, Dosh, you or nobody, by history', async () => {
+  it('holds Bella, Dosh, you or nobody, by history', async () => {
     const { remainsOf } = await import('../src/world/Remains');
     const base = { generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true } as const;
     const at = (p: Partial<Facts>) => {

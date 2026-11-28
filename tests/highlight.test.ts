@@ -7,8 +7,8 @@ describe('names in dialogue', () => {
   });
 
   it('the longest name wins, and a possessive keeps the mark on the name', () => {
-    expect(highlight('I am Mara Venn.')).toBe('I am <span class="hl-person">Mara Venn</span>.');
-    expect(highlight("Mara's garden")).toBe('<span class="hl-person">Mara</span>&#39;s garden'.replace('&#39;', "'"));
+    expect(highlight('I am Bella Venn.')).toBe('I am <span class="hl-person">Bella Venn</span>.');
+    expect(highlight("Bella's garden")).toBe('<span class="hl-person">Bella</span>&#39;s garden'.replace('&#39;', "'"));
   });
 
   it('works on a half-typed line', () => {

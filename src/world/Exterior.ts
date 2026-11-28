@@ -208,7 +208,7 @@ export function buildExterior(bc: BuildContext): void {
   // The memorial (only in futures where Mara did not survive).
   const memorial = group(undefined, 8, 0, 30);
   mesh(wobble(new THREE.BoxGeometry(1.1, 1.3, 0.35, 2, 2, 1), 0.08, 11), mat(0x8f8a80), 0, 0.65, 0, memorial);
-  const plate = labelPlane(['MARA VENN', 'Engineer', 'She held the door.'], 0.9, 0.55, { bg: '#5a4a38', color: '#f0dcb0', font: 30 });
+  const plate = labelPlane(['BELLA VENN', 'Engineer', 'She held the door.'], 0.9, 0.55, { bg: '#5a4a38', color: '#f0dcb0', font: 30 });
   plate.position.set(0, 0.8, 0.181);
   memorial.add(plate);
   for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(0.06, 6, 4), glow(0xffd28a, 2), -0.4 + i * 0.2, 0.06, 0.45, memorial);

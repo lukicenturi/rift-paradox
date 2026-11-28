@@ -27,7 +27,7 @@ export function registerInteractables(g: Game): void {
     id: 'mara',
     position: () => g.mara.headPosition(new THREE.Vector3()).setY(1.35),
     range: 3.2,
-    label: (c) => (c.timeline === 'past' && g.mara.visibleLive ? 'Talk to Mara' : null),
+    label: (c) => (c.timeline === 'past' && g.mara.visibleLive ? 'Talk to Bella' : null),
     use: () => g.talkToMara(),
   });
   add({
@@ -194,9 +194,9 @@ export function registerInteractables(g: Game): void {
         return g.read({
           title: 'At the console',
           body: [
-            'A skeleton in a faded orange jacket, grey with 300 years of dust.',
-            'Her hand still rests on the shield controls. Her old goggles are still on her head.',
-            'On the desk: a badge, M. VENN · ENGINEER, and a mug with a chipped handle.',
+            'A skeleton in a faded black dress, grey with 300 years of dust.',
+            'Her hand still rests on the shield controls. Her glasses are still on her face.',
+            'On the desk: a badge, B. VENN · ENGINEER, and a mug with a chipped handle.',
             'Next to her chair, the beacon still plays its 7 seconds. Again. And again.',
           ],
           style: 'stone',
@@ -223,7 +223,7 @@ export function registerInteractables(g: Game): void {
           title: 'At the console',
           body: [
             'A big skeleton in a faded teal coverall and an old cap.',
-            'He sits where Mara used to sit. His hand rests on the controls of the Keeper.',
+            'He sits where Bella used to sit. His hand rests on the controls of the Keeper.',
             'On the desk: a badge, D. OKAFOR · MECHANIC.',
             c.facts.wrenchReturned ? 'His good wrench is in his pocket.' : 'His pockets are empty.',
           ],
@@ -318,7 +318,7 @@ export function registerInteractables(g: Game): void {
       g.toast(
         c.d.gardenAlive
           ? 'An air machine. It stopped long ago. But it ran long enough for a tree to grow.'
-          : 'An air machine. Sand in the rotor. A note on it, in Mara\'s hand: "Needs two people. One at the rotor, one at the breaker. Nobody had time. M."',
+          : 'An air machine. Sand in the rotor. A note on it, in Bella\'s hand: "Needs two people. One at the rotor, one at the breaker. Nobody had time. B."',
       );
     },
   });
@@ -331,7 +331,7 @@ export function registerInteractables(g: Game): void {
       if (c.timeline === 'past')
         return g.read({
           title: 'A brass plate',
-          body: ['"M. VENN · TREE. A seed from Tessaly."', 'Under it, small and new: "From Dad. Do not let them die."'],
+          body: ['"B. VENN · TREE. A seed from Tessaly."', 'Under it, small and new: "From Dad. Do not let them die."'],
           style: 'paper',
         });
       if (c.timeline === 'present')
@@ -340,9 +340,9 @@ export function registerInteractables(g: Game): void {
           body: c.d.gardenAlive
             ? [
                 'A huge tree in the middle of the hall. It grew up through the broken dome. Its thick roots grew into the fallen rocks, and they hold the rocks back from the two doors.',
-                'The brass plate is green with age: "M. VENN · TREE. A seed from Tessaly."',
+                'The brass plate is green with age: "B. VENN · TREE. A seed from Tessaly."',
               ]
-            : ['A dead tree in dry soil. Nobody kept the air clean for it.', 'The brass plate is green with age: "M. VENN · TREE. A seed from Tessaly."'],
+            : ['A dead tree in dry soil. Nobody kept the air clean for it.', 'The brass plate is green with age: "B. VENN · TREE. A seed from Tessaly."'],
           style: 'paper',
         });
       g.toast('Plants cover the whole hall now. They all came from one planter.');
@@ -356,7 +356,7 @@ export function registerInteractables(g: Game): void {
     use: (c) => {
       W.set('seenFallenDome', true, 'present');
       if (c.d.treeHoldsDome)
-        return g.toast("A piece of the dome fell on this wall. The roots of Mara's tree hold the rocks back from the doors. The gaps are low: crouch (C) to get through.", '', 7);
+        return g.toast("A piece of the dome fell on this wall. The roots of Bella's tree hold the rocks back from the doors. The gaps are low: crouch (C) to get through.", '', 7);
       g.read({
         title: 'The fallen dome',
         body: [
@@ -532,7 +532,7 @@ export function registerInteractables(g: Game): void {
   add({
     id: 'locker',
     position: ANCHORS.locker,
-    label: (c) => (c.timeline === 'present' ? 'Open the locker' : c.timeline === 'past' ? "Mara's locker" : null),
+    label: (c) => (c.timeline === 'present' ? 'Open the locker' : c.timeline === 'past' ? "Bella's locker" : null),
     use: (c) => {
       if (c.timeline === 'past') g.toast('Locked. A sticker: PRIVATE. YES, YOU.');
       else g.read(R.lockerNote(c));
@@ -650,7 +650,7 @@ export function registerInteractables(g: Game): void {
           ...(c.facts.readBrief ? ['Your assignment said: change nothing. This machine was waiting for you anyway.'] : []),
           !c.facts.heardRecording || !c.facts.readAnalysis
             ? 'It is quiet. You do not know enough about this history yet. Look at its future first.'
-            : "It is ready. But this is about Mara's life. She should hear it from you first.",
+            : "It is ready. But this is about Bella's life. She should hear it from you first.",
         ],
         style: 'stone',
       });

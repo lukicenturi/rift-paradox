@@ -42,7 +42,7 @@ describe('dialogue continuity', () => {
     expect(shown).not.toMatch(/comm array|shield|Keeper|Seam|Wormhole|Rift/i);
   });
 
-  it('Rourke: the comm array option shows once Mara asked for it', () => {
+  it('Rourke: the comm array option shows once Bella asked for it', () => {
     const facts = f({ pastUnlocked: true, lantern1: true });
     const { options } = play(pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set()).steps, facts);
     expect(options[0]).toContain('I need the code for the comm array cabinet.');
@@ -68,7 +68,7 @@ describe('dialogue continuity', () => {
     expect(play(conv.steps, facts).lines.join(' ')).toMatch(/Dosh Okafor/);
   });
 
-  it('after Mara tells the player about the Keeper, Dosh talks about it', () => {
+  it('after Bella tells the player about the Keeper, Dosh talks about it', () => {
     const facts = f({ heardRecording: true, readAnalysis: true, metDosh: true });
     const conv = pickConversation(facts, derive(facts), new Set());
     expect(conv.id).toBe('confront');
@@ -90,7 +90,7 @@ describe('dialogue continuity', () => {
 });
 
 describe('the air machine comes after the blocked door', () => {
-  it('Mara does not ask for the fan at the first meeting, and gives the key', () => {
+  it('Bella does not ask for the fan at the first meeting, and gives the key', () => {
     const facts = f({ pastUnlocked: true, enteredStation: true });
     const conv = pickConversation(facts, derive(facts), new Set());
     expect(conv.id).toBe('meet');
@@ -166,7 +166,7 @@ describe('the station beacon', () => {
   });
 });
 
-describe('Mara does not contradict what she already said', () => {
+describe('Bella does not contradict what she already said', () => {
   it('a late first "ask-work" talk does not send the player to a fixed generator', () => {
     const facts = f({ metMara: true, hasTorqueKey: true, generatorRepaired: true, talkedGenerator: true, valveReservoirOpen: false });
     const conv = pickConversation(facts, derive(facts), new Set(['meet', 'generator', 'ride']));
@@ -193,7 +193,7 @@ describe('Mara does not contradict what she already said', () => {
 });
 
 describe('Dosh and Rourke follow the order of play', () => {
-  it('a player with the relay core but no word from Mara can still ask Rourke for the code', () => {
+  it('a player with the relay core but no word from Bella can still ask Rourke for the code', () => {
     const facts = f({ metRourke: true, knowBeacon: true, metDosh: true, wrenchReturned: true, hasRelayCore: true });
     const conv = pickFrom(ROURKE_CONVERSATIONS, facts, derive(facts), new Set(['rourke-meet']));
     expect(conv.id).toBe('rourke-array');
@@ -202,7 +202,7 @@ describe('Dosh and Rourke follow the order of play', () => {
     expect(lines.join(' ')).not.toMatch(/Mara needs/);
   });
 
-  it('Dosh does not tell why Mara wants the array: that is her story to tell', () => {
+  it('Dosh does not tell why Bella wants the array: that is her story to tell', () => {
     const facts = f({ hasWrench: true });
     const text = play(pickFrom(DOSH_CONVERSATIONS, facts, derive(facts), new Set()).steps, facts).lines.join(' ');
     expect(text).not.toMatch(/call home|brother|Elias/);

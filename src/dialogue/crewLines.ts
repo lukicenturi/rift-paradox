@@ -16,7 +16,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
       { who: 'dosh', text: 'It holds the Rift shield all night, every night. With no person. Nobody has to sit alone in the dark.', emo: 'neutral', pose: 'gesture' },
       { who: 'dosh', text: "A person only guesses when the next surge comes. A machine that knows the Rift's own symbol knows the rhythm. It does not guess.", emo: 'smirk', pose: 'gesture' },
       { who: 'dosh', text: "Rourke said no. It needs two things: the Rift's symbol, and a power cell that lasts forever.", emo: 'frown', pose: 'arms' },
-      { who: 'dosh', text: "Only two cells on Halden can do it. The Wren's main cell. And the glowing thing in Mara's workshop.", emo: 'neutral', pose: 'point' },
+      { who: 'dosh', text: "Only two cells on Halden can do it. The Wren's main cell. And the glowing thing in Bella's workshop.", emo: 'neutral', pose: 'point' },
       { who: 'dosh', text: 'Take the Keeper. Set its dial on my bench. And when you take a cell, look its owner in the eye.', emo: 'sad', pose: 'idle' },
       { set: { hasGovernor: true } },
     ],
@@ -33,7 +33,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
           {
             text: "(Ask for the Wren's cell.)",
             then: [
-              { who: 'dosh', text: 'Mara is thirty. I am seventy-one. My knees hate shuttles anyway.', emo: 'sad', pose: 'hips' },
+              { who: 'dosh', text: 'Bella is thirty. I am seventy-one. My knees hate shuttles anyway.', emo: 'sad', pose: 'hips' },
               { who: 'dosh', text: 'Take it. Do not tell her yet. She will make a speech. I hate speeches.', emo: 'smile', pose: 'point' },
               { set: { carriedCell: 'wren' } },
               { who: 'dosh', text: 'The Keeper goes on the shield console, in the control room. Today.', emo: 'neutral', pose: 'point' },
@@ -54,7 +54,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
       { if: (f) => !f.metDosh, who: 'dosh', text: 'Dosh Okafor. Mechanic. D.O. ...You see? It is mine.', emo: 'smile', pose: 'hips' },
       { who: 'dosh', text: 'But why is it so old? I lost it at lunch. It was new at lunch.', emo: 'raise', pose: 'hips' },
       { who: 'dosh', text: 'No. Do not tell me. I am too old for that answer.', emo: 'frown', pose: 'arms' },
-      { who: 'dosh', text: 'I owe you. Here: the new relay core for the comm array. Mara wants that array working. Do not ask me why. Ask her.', emo: 'neutral', pose: 'point' },
+      { who: 'dosh', text: 'I owe you. Here: the new relay core for the comm array. Bella wants that array working. Do not ask me why. Ask her.', emo: 'neutral', pose: 'point' },
       { who: 'dosh', text: 'It goes in the cabinet at the foot of the tower, outside. The cabinet is locked. Commander Rourke has the code. She is in the control room.', emo: 'neutral', pose: 'point' },
       { set: { wrenchReturned: true, hasWrench: false, hasRelayCore: true, metDosh: true } },
     ],
@@ -69,9 +69,9 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
         choice: [
           {
             if: (f) => f.lantern1,
-            text: 'Mara needs the comm array.',
+            text: 'Bella needs the comm array.',
             then: [
-              { who: 'dosh', text: 'Mara sent you? Did she say please? ...She did not say please.', emo: 'raise', pose: 'arms' },
+              { who: 'dosh', text: 'Bella sent you? Did she say please? ...She did not say please.', emo: 'raise', pose: 'arms' },
               { who: 'dosh', text: 'A dust storm broke the relay core in 2608. Six years of messages are stuck inside. I have a new core.', emo: 'neutral', pose: 'gesture' },
             ],
           },
@@ -121,7 +121,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     id: 'dosh-idle-wren',
     repeat: true,
     when: (f) => f.governorCell === 'wren' || f.carriedCell === 'wren',
-    steps: [{ who: 'dosh', text: 'Do not look at me like that. Look at the Wren. She is a good ship. She will carry Mara.', emo: 'smile', pose: 'work' }],
+    steps: [{ who: 'dosh', text: 'Do not look at me like that. Look at the Wren. She is a good ship. She will carry Bella.', emo: 'smile', pose: 'work' }],
   },
   {
     id: 'dosh-idle',
@@ -137,7 +137,7 @@ const ROURKE_INTRO: Step = { who: 'rourke', text: 'I am Commander Ilse Rourke. T
 const ROURKE_APPROVE: Step[] = [
   { who: 'rourke', text: 'Full power, good cooling, nothing on fire. I hear that is because of you.', emo: 'raise', pose: 'arms' },
   { who: 'rourke', text: 'You are not on my crew list. You are not on any list. I checked three.', emo: 'frown', pose: 'arms' },
-  { who: 'rourke', text: 'Mara wants the comm array on. With safe full power, I can say yes. The cabinet code is 4-1-1-2.', emo: 'neutral', pose: 'gesture' },
+  { who: 'rourke', text: 'Bella wants the comm array on. With safe full power, I can say yes. The cabinet code is 4-1-1-2.', emo: 'neutral', pose: 'gesture' },
   { who: 'rourke', text: 'The cabinet is at the foot of the comms tower, outside the hangar.', emo: 'neutral', pose: 'gesture' },
   { who: 'rourke', text: 'And if you are what I think you are... I do not want to know.', emo: 'sad', pose: 'arms' },
   { set: { rourkeApproved: true, metRourke: true } },
@@ -177,7 +177,7 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
               { who: 'rourke', text: 'The control room. That console holds a shield over the Rift, the tear in space under this station.', emo: 'neutral', pose: 'gesture' },
               { who: 'rourke', text: 'The Rift surges, many times an hour, never in a pattern we can see. The shield must push back at every surge.', emo: 'neutral', pose: 'gesture' },
               { who: 'rourke', text: 'A machine reacts too late. A person watches the screen and pushes back by hand. All night. If nobody does, the Rift grows.', emo: 'neutral', pose: 'gesture' },
-              { who: 'rourke', text: 'Mara takes every night. I stopped asking why.', emo: 'sad', pose: 'idle' },
+              { who: 'rourke', text: 'Bella takes every night. I stopped asking why.', emo: 'sad', pose: 'idle' },
               { who: 'rourke', text: 'That box next to the console is the station beacon. When we leave, it plays our "station closed" message. Seven seconds. That is all it holds.', emo: 'neutral', pose: 'point' },
               { set: { knowBeacon: true } },
             ],
@@ -201,7 +201,7 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
     id: 'rourke-array',
     when: (f, d) => (f.lantern1 || f.hasRelayCore) && !f.askedArray && !f.rourkeApproved && !d.coolingRerouted,
     steps: [
-      { if: (f) => f.lantern1, who: 'you', text: 'Mara needs the comm array.' },
+      { if: (f) => f.lantern1, who: 'you', text: 'Bella needs the comm array.' },
       { if: (f) => !f.lantern1, who: 'you', text: 'Dosh gave me a relay core for the comm array. The cabinet needs your code.' },
       { who: 'rourke', text: 'We have only 40% power. All of it goes to the Rift shield. The array stays off.', emo: 'neutral', pose: 'gesture' },
       { who: 'rourke', text: 'Give me full power that is safe, and I will think again. But nobody can do that.', emo: 'smirk', pose: 'arms' },
@@ -240,13 +240,13 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
     id: 'rourke-idle-backup',
     repeat: true,
     when: (f) => f.hasTorqueKey && !f.generatorRepaired,
-    steps: [{ who: 'rourke', text: 'Mara says you want to stop the generator. If you touch that backup switch, you have one minute. I will be watching.', emo: 'frown', pose: 'arms' }],
+    steps: [{ who: 'rourke', text: 'Bella says you want to stop the generator. If you touch that backup switch, you have one minute. I will be watching.', emo: 'frown', pose: 'arms' }],
   },
   {
     id: 'rourke-idle',
     repeat: true,
     when: () => true,
-    steps: [{ who: 'rourke', text: 'Mara has the shield tonight. Again. Somebody should make her sleep.', emo: 'sad', pose: 'arms' }],
+    steps: [{ who: 'rourke', text: 'Bella has the shield tonight. Again. Somebody should make her sleep.', emo: 'sad', pose: 'arms' }],
   },
 ];
 

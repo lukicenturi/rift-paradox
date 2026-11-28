@@ -307,7 +307,7 @@ export class Game {
       if (e.fact === 'hasGovernor' && e.value) this.tracker.showItem('keeper');
       if (e.fact === 'hasWrench' && e.value) this.tracker.showItem('wrench');
       if (e.fact === 'carriedCell' && e.value !== 'none') this.tracker.showItem(e.value === 'lantern' ? 'lantern-core' : 'wren-cell');
-      if (e.fact === 'hasTorqueKey' && e.value) this.toast('Mara gave you her torque key. It opens tight bolts.', 'Item');
+      if (e.fact === 'hasTorqueKey' && e.value) this.toast('Bella gave you her torque key. It opens tight bolts.', 'Item');
       if (e.fact === 'hasRelayCore' && e.value) this.toast('Dosh gave you a new relay core for the comm array.', 'Item');
       if (e.fact === 'hasGovernor' && e.value) this.toast("Dosh gave you the Keeper. It is heavy.", 'Item');
       if (e.fact === 'carriedCell' && e.value !== 'none') this.toast(e.value === 'lantern' ? "You carry the Lantern's core. It is warm." : "You carry the Wren's power cell. It hums.", 'Item');
@@ -722,7 +722,7 @@ export class Game {
   }
 
   maraBark(text: string, intercom = false): void {
-    this.ui.bark(intercom ? 'Mara · intercom' : 'Mara', text);
+    this.ui.bark(intercom ? 'Bella · intercom' : 'Bella', text);
     this.mara.talking = 0.8;
     setTimeout(() => {
       if (!this.mara.engaged) this.mara.talking = 0;
@@ -1184,7 +1184,7 @@ export class Game {
         W.set('seenMaraRemains', true, 'present');
         this.quietUntil = this.time + 7;
         this.audio.grief();
-        setTimeout(() => this.ui.bark('You', '...Mara.', 4), 1200);
+        setTimeout(() => this.ui.bark('You', '...Bella.', 4), 1200);
       } else if (who === 'dosh' && !W.get('seenDoshRemains')) {
         W.set('seenDoshRemains', true, 'present');
         this.quietUntil = this.time + 7;
@@ -1194,7 +1194,7 @@ export class Game {
         // Not yet recognised: only somebody in the chair. The player knows who when they look closely.
         this.sawStranger = true;
         this.quietUntil = this.time + 5;
-        setTimeout(() => this.ui.bark('You', '...Somebody is in the chair. Not Mara. Not Dosh.', 4.5), 1000);
+        setTimeout(() => this.ui.bark('You', '...Somebody is in the chair. Not Bella. Not Dosh.', 4.5), 1000);
       }
       if (who === 'none' && W.get('seenMaraRemains') && !W.get('sawEmptyChair')) {
         W.set('sawEmptyChair', true, 'present');

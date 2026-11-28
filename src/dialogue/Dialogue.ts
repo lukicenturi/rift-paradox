@@ -46,9 +46,9 @@ export interface Conversation {
 }
 
 export const SPEAKER_NAME: Record<Speaker, string> = {
-  mara: 'Mara',
+  mara: 'Bella',
   you: 'You',
-  rec: 'Mara · recording',
+  rec: 'Bella · recording',
   note: '',
   dosh: 'Dosh',
   rourke: 'Commander Rourke',
