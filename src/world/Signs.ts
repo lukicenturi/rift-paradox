@@ -13,7 +13,7 @@ export const ROOM_NAMES: Record<RoomName, string> = {
   pump: 'Pump room · cooling',
   workshop: 'Workshop',
   corridor: 'Corridor to the control room',
-  control: 'Control room · Seam shield',
+  control: 'Control room · Rift shield',
   tunnel: 'Entrance tunnel',
   hangar: 'Hangar · comms',
 };
@@ -90,13 +90,13 @@ export function buildSigns(bc: BuildContext): void {
   doorSign(bc, 10, 8, 'w', 'Pump room', 'Cooling · pipes A and B');
   doorSign(bc, 10, 8, 'e', 'Main hall');
   // Hall <-> corridor to the control room (north).
-  doorSign(bc, 0, -2, 's', 'Control room', 'Seam shield · straight ahead');
+  doorSign(bc, 0, -2, 's', 'Control room', 'Rift shield · straight ahead');
   doorSign(bc, 0, -2, 'n', 'Main hall');
   // Hall <-> workshop (north-west).
   doorSign(bc, -5.1, -2, 's', 'Workshop', 'Engineering · M. Venn');
   doorSign(bc, -5.1, -2, 'n', 'Main hall');
   // The control room door itself.
-  doorSign(bc, 0, -10, 's', 'Control room', 'Seam shield · crew only', 3.25);
+  doorSign(bc, 0, -10, 's', 'Control room', 'Rift shield · crew only', 3.25);
   doorSign(bc, 0, -10, 'n', 'Corridor', 'To the main hall', 3.25);
   // The hangar (outside, north-east).
   doorSign(bc, 20, -6, 's', 'Hangar', 'Comms · the Wren · D. Okafor', 3.5);

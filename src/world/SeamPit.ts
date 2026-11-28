@@ -119,8 +119,8 @@ export function buildSeamPit(bc: BuildContext): void {
   bc.scene.add(light);
 
   // A plate on the rim, facing the room.
-  const platePast = labelPlane(['SEAM-7', 'SHIELD FIELD · KEEP CLEAR'], 0.9, 0.24, { bg: '#1d2640', color: '#e3c565', font: 44 });
-  const plateLater = labelPlane(['SEAM-7', 'DO NOT LOOK FOR LONG'], 0.9, 0.24, { bg: '#2a1a3a', color: '#d8c0ff', font: 44 });
+  const platePast = labelPlane(['RIFT-7', 'SHIELD FIELD · KEEP CLEAR'], 0.9, 0.24, { bg: '#1d2640', color: '#e3c565', font: 44 });
+  const plateLater = labelPlane(['RIFT-7', 'DO NOT LOOK FOR LONG'], 0.9, 0.24, { bg: '#2a1a3a', color: '#d8c0ff', font: 44 });
   for (const p of [platePast, plateLater]) {
     p.rotation.x = -Math.PI / 2;
     p.position.set(CX, 0.085, SEAM_PIT.maxZ + 0.08);

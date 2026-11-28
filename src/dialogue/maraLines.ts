@@ -12,7 +12,7 @@ const KEY_HANDOVER: Step[] = [
   { set: { hasTorqueKey: true } },
   { who: 'mara', text: 'The generator is in the generator room. West door of the main hall. It only gives 40% power.', emo: 'neutral', pose: 'point' },
   { who: 'mara', text: 'I think the coupler is on the wrong way. But it only turns when the generator stops.', emo: 'frown', pose: 'gesture' },
-  { who: 'mara', text: 'And the generator powers the shield over the Seam, the crack under this station. The shield has backup cells, but only for one minute. Nobody dares.', emo: 'sad', pose: 'arms' },
+  { who: 'mara', text: 'And the generator powers the shield over the Rift, the tear in space under this station. The shield has backup cells, but only for one minute. Nobody dares.', emo: 'sad', pose: 'arms' },
   { who: 'mara', text: 'If you are braver than me, I can finish my project. I will be here in the workshop.', emo: 'smile', pose: 'idle' },
 ];
 
@@ -22,8 +22,8 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     when: (f) => f.heardRecording && f.readAnalysis && !f.maraKnows,
     steps: [
       { who: 'mara', text: "Don't look at me like that. I saw the numbers too.", emo: 'frown', pose: 'arms' },
-      { who: 'mara', text: 'I did a small test with the Lantern. The Seam grew by 12%. You knew it would.', emo: 'frown', pose: 'arms' },
-      { who: 'mara', text: 'My real message is much stronger than a test. It can break the Seam open. And then it will not stop.', emo: 'sad', pose: 'arms', cue: 'dread' },
+      { who: 'mara', text: 'I did a small test with the Lantern. The Rift grew by 12%. You knew it would.', emo: 'frown', pose: 'arms' },
+      { who: 'mara', text: 'My real message is much stronger than a test. It can break the Rift open. And then it will not stop.', emo: 'sad', pose: 'arms', cue: 'dread' },
       { who: 'mara', text: 'So tell me. Where are you really from?', emo: 'neutral', pose: 'arms' },
       {
         choice: [
@@ -32,9 +32,9 @@ export const MARA_CONVERSATIONS: Conversation[] = [
             then: [
               { who: 'mara', text: '...', emo: 'sad', pose: 'arms' },
               { who: 'mara', text: "And if I don't send it?", emo: 'sad', pose: 'arms' },
-              { who: 'you', text: 'Then you stay here. You hold the Seam closed until the station falls. The fall closes it forever.' },
+              { who: 'you', text: 'Then you stay here. You hold the Rift closed until the station falls. The fall closes it forever.' },
               { who: 'mara', text: 'Okay. That is a very big thing to give to one person. Thanks.', emo: 'frown', pose: 'hips' },
-              { who: 'mara', text: "No. Sorry. It's not your fault. You did not make the Seam.", emo: 'sad', pose: 'idle' },
+              { who: 'mara', text: "No. Sorry. It's not your fault. You did not make the Rift.", emo: 'sad', pose: 'idle' },
               { who: 'mara', text: 'In your future... does Elias get my message?', emo: 'sad', pose: 'hug' },
               { who: 'you', text: 'He does.' },
               { who: 'mara', text: 'Then I feel a little better.', emo: 'smile', pose: 'hug' },
@@ -50,7 +50,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
           },
         ],
       },
-      { who: 'mara', text: 'Dosh once built a machine for this. A "Keeper". It holds the Seam with no person. Rourke said no to it. Ask him. He is in the hangar.', emo: 'neutral', pose: 'point' },
+      { who: 'mara', text: 'Dosh once built a machine for this. A "Keeper". It holds the Rift with no person. Rourke said no to it. Ask him. He is in the hangar.', emo: 'neutral', pose: 'point' },
       { who: 'mara', text: 'Whatever you do next... do it like Elias can hear you.', emo: 'sad', pose: 'idle' },
       { set: { maraKnows: true, knowGovernor: true } },
     ],
@@ -60,7 +60,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     repeat: true,
     when: (f) => f.maraKnows && f.hasGovernor && f.governorCalibrated && f.governorCell === 'none' && f.carriedCell !== 'lantern',
     steps: [
-      { who: 'mara', text: "Dosh told me about his Keeper. It holds the Seam, so nobody has to stay.", emo: 'neutral', pose: 'arms' },
+      { who: 'mara', text: "Dosh told me about his Keeper. It holds the Rift, so nobody has to stay.", emo: 'neutral', pose: 'arms' },
       { who: 'mara', text: "It needs a power cell that lasts forever. My Lantern has one. You want to ask. So ask.", emo: 'sad', pose: 'arms' },
       {
         choice: [
@@ -185,8 +185,8 @@ export const MARA_CONVERSATIONS: Conversation[] = [
         ],
       },
       { who: 'mara', text: 'But there is a problem. The Lantern has three rings. Each ring needs the right symbol.', emo: 'frown', pose: 'gesture' },
-      { who: 'mara', text: "Ring 1 is easy. Ring 2 needs the Seam's own symbol. Nobody knows it.", emo: 'neutral', pose: 'gesture' },
-      { who: 'mara', text: 'My survey machine, there on the wall, listens to the Seam. The Seam is loud, but almost all of it is noise.', emo: 'neutral', pose: 'point' },
+      { who: 'mara', text: "Ring 1 is easy. Ring 2 needs the Rift's own symbol. Nobody knows it.", emo: 'neutral', pose: 'gesture' },
+      { who: 'mara', text: 'My survey machine, there on the wall, listens to the Rift. The Rift is loud, but almost all of it is noise.', emo: 'neutral', pose: 'point' },
       { who: 'mara', text: 'Under the noise there is one steady symbol. The machine adds the data together, year after year. The noise cancels itself out, a little. The symbol does not.', emo: 'neutral', pose: 'gesture' },
       { who: 'mara', text: 'Five years so far. Still only noise. Maybe it needs ten years. Maybe a thousand. Nobody knows.', emo: 'sad', pose: 'arms' },
       { who: 'mara', text: 'And in nine days we all leave. So no ring 2. Not from this machine.', emo: 'sad', pose: 'arms', cue: 'sad' },
@@ -237,7 +237,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
         ],
       },
       { who: 'mara', text: "Now ring 3. Tessaly's address is on the comms desk in the hangar. Go and read it.", emo: 'neutral', pose: 'point' },
-      { who: 'mara', text: "Ring 2 is still a problem. My survey machine has five years of the Seam, and five years is only noise.", emo: 'sad', pose: 'arms', cue: 'sad' },
+      { who: 'mara', text: "Ring 2 is still a problem. My survey machine has five years of the Rift, and five years is only noise.", emo: 'sad', pose: 'arms', cue: 'sad' },
       { who: 'mara', text: 'It needs more years than anybody here has. ...Why are you smiling?', emo: 'raise', pose: 'arms' },
       { set: { letterTalk: true } },
     ],
@@ -247,7 +247,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     when: (f, d) => f.lantern1 && d.lanternTuned && !d.lanternCoreRemoved && !f.lantern2,
     steps: [
       { who: 'mara', text: 'The rings are locked. The Lantern can find Tessaly now!', emo: 'surprise', pose: 'gesture', cue: 'hope' },
-      { who: 'mara', text: 'How did you know the Seam symbol? We tried for five years.', emo: 'raise', pose: 'arms' },
+      { who: 'mara', text: 'How did you know the Rift symbol? We tried for five years.', emo: 'raise', pose: 'arms' },
       { who: 'you', text: 'Somebody kept measuring. For a very long time.' },
       { who: 'mara', text: "That is a strange answer. I will not ask more.", emo: 'smirk', pose: 'hips' },
       { who: 'mara', text: 'The message is only three sentences. I wrote it again and again, for four months.', emo: 'smirk', pose: 'arms' },
@@ -278,19 +278,19 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     id: 'ride',
     when: (f) => f.talkedGenerator && !f.rideTalk,
     steps: [
-      { who: 'mara', text: 'Can I ask about the thing in your hand? It hums at the same note as the Seam.', emo: 'raise', pose: 'arms' },
+      { who: 'mara', text: 'Can I ask about the thing in your hand? It hums at the same note as the Rift.', emo: 'raise', pose: 'arms' },
       { who: 'you', text: 'It is a signal tracker. That is all it does.' },
       { who: 'mara', text: 'No. I watched you. You appear. You disappear. And every time, that thing gets warm.', emo: 'neutral', pose: 'hips' },
-      { who: 'mara', text: 'Signals go into the Seam here and come out somewhere else. Some come out early. Our test pulses came back 3 days before we sent them.', emo: 'neutral', pose: 'gesture' },
-      { who: 'mara', text: "So I think you are not walking in. You are riding a signal through the Seam. Like a message.", emo: 'smirk', pose: 'point' },
+      { who: 'mara', text: 'Signals go into the Rift here and come out somewhere else. Some come out early. Our test pulses came back 3 days before we sent them.', emo: 'neutral', pose: 'gesture' },
+      { who: 'mara', text: "So I think you are not walking in. You are riding a signal through the Rift. Like a message.", emo: 'smirk', pose: 'point' },
       {
         choice: [
           { text: 'That sounds impossible.', then: [{ who: 'mara', text: 'So do you. And here you are, eating my biscuits.', emo: 'smirk', pose: 'arms' }] },
           {
             text: 'Which signal am I riding?',
             then: [
-              { who: 'mara', text: 'Something on this station shouts into the Seam, very loud. Your tracker follows the shout.', emo: 'neutral', pose: 'gesture' },
-              { who: 'mara', text: 'The Seam joins years, not places. So you always come out right here. Just... not right now.', emo: 'raise', pose: 'gesture' },
+              { who: 'mara', text: 'Something on this station shouts into the Rift, very loud. Your tracker follows the shout.', emo: 'neutral', pose: 'gesture' },
+              { who: 'mara', text: 'The Rift joins years, not places. So you always come out right here. Just... not right now.', emo: 'raise', pose: 'gesture' },
             ],
           },
         ],
@@ -337,9 +337,9 @@ export const MARA_CONVERSATIONS: Conversation[] = [
       {
         choice: [
           {
-            text: 'What is the Seam?',
+            text: 'What is the Rift?',
             then: [
-              { who: 'mara', text: 'Under the station there is a crack in space. Maybe in time too. We call it the Seam.', emo: 'neutral', pose: 'gesture' },
+              { who: 'mara', text: 'Under the station there is a rift. A tear in space, maybe in time too. Nobody made it. We just found it.', emo: 'neutral', pose: 'gesture' },
               { who: 'mara', text: 'A signal goes in here and comes out very far away. Very fast. That is why the station is here.', emo: 'smile', pose: 'gesture' },
               { who: 'you', text: 'Is it dangerous?' },
               { who: 'mara', text: 'Yes, if you give it energy. Then it grows. A shield in the control room keeps it small.', emo: 'neutral', pose: 'point' },
@@ -404,7 +404,7 @@ export const MARA_CONVERSATIONS: Conversation[] = [
     steps: [
       {
         who: 'mara',
-        text: "Ring 3: Tessaly's address, from the comms desk in the hangar. Ring 2: the Seam's symbol. My survey machine needs years and years. Nobody knows how many.",
+        text: "Ring 3: Tessaly's address, from the comms desk in the hangar. Ring 2: the Rift's symbol. My survey machine needs years and years. Nobody knows how many.",
         emo: 'neutral',
         pose: 'gesture',
       },
@@ -462,13 +462,13 @@ export function recording(f: Readonly<Facts>, d: Derived): Step[] {
   if (d.governorActive && f.governorCell === 'wren') {
     steps.push(
       { who: 'rec', text: 'I sent the message last night. There was a light, and a hum in my teeth.' },
-      { who: 'rec', text: "The Seam grew, like you said. Dosh's Keeper held it. But somebody had to stay and start it by hand." },
+      { who: 'rec', text: "The Rift grew, like you said. Dosh's Keeper held it. But somebody had to stay and start it by hand." },
       { who: 'rec', text: 'Dosh put me in the only seat of the Wren and closed the door. He stayed. He was humming.' },
       { who: 'rec', text: 'Thank you, Dosh. Thank you, stranger. I am a little angry with you both.' },
     );
   } else if (d.governorActive) {
     steps.push(
-      { who: 'rec', text: "I did not send the message. My Lantern core is in Dosh's Keeper. It holds the Seam." },
+      { who: 'rec', text: "I did not send the message. My Lantern core is in Dosh's Keeper. It holds the Rift." },
       { who: 'rec', text: 'We all left in the morning. All of us but one. The stranger stayed at the console to start it.' },
       { who: 'rec', text: 'I never learned their name. Rourke cried. Dosh did not talk for a whole day.' },
       { who: 'rec', text: 'I am going to Tessaly. I will say the three sentences to Elias, face to face. For both of us.' },
@@ -476,7 +476,7 @@ export function recording(f: Readonly<Facts>, d: Derived): Step[] {
   } else {
     steps.push(
       { who: 'rec', text: 'I sent the message last night. There was a light, and a hum in my teeth. It did not stop.' },
-      { who: 'rec', text: 'One hour later, the Seam started to grow. Too fast. Everybody had to leave at 21:40.' },
+      { who: 'rec', text: 'One hour later, the Rift started to grow. Too fast. Everybody had to leave at 21:40.' },
       { who: 'rec', text: 'I leave on the last shuttle. I left the control room open for you, my strange friend. You always come back.' },
     );
   }

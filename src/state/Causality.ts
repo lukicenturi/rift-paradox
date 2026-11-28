@@ -222,8 +222,8 @@ export const CAUSAL_LINKS: CausalLink[] = [
   },
   {
     id: 'seam',
-    cause: 'Mara sent her message through the Seam (Past).',
-    effect: 'The Seam opened and grew through the station (Future).',
+    cause: 'Mara sent her message through the Rift (Past).',
+    effect: 'The Rift opened and grew through the station (Future).',
     observeIn: 'future',
     holds: (c) => c.d.seamOpen,
   },
@@ -262,7 +262,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
   {
     id: 'sealed',
     cause: "Dosh's Keeper held the shield (Past).",
-    effect: 'The Seam is sealed, and Mara still left (Future).',
+    effect: 'The Rift is sealed, and Mara still left (Future).',
     observeIn: 'future',
     holds: (c) => c.d.governorActive,
   },

@@ -143,7 +143,7 @@ export function registerInteractables(g: Game): void {
     label: (c) => {
       const look = seamLook(c);
       if (!look.show) return null;
-      return look.broken ? 'Look at the Seam' : 'Look into the pit';
+      return look.broken ? 'Look at the Rift' : 'Look into the pit';
     },
     use: (c) => {
       W.set('sawSeam', true, c.timeline);
@@ -151,16 +151,16 @@ export function registerInteractables(g: Game): void {
       const body =
         c.timeline === 'past'
           ? [
-              'Under the glass, deep in the rock, a thin line of light moves slowly. It is like a crack in the air itself.',
-              'Three rings of light turn around it. That is the shield. It holds the Seam small.',
+              'Under the glass, deep in the rock, a thin line of light moves slowly. That is the Rift: a tear in space, open to somewhere else.',
+              'Three rings of light turn around it. That is the shield. It holds the Rift small.',
               'Your tracker hums when you stand here.',
             ]
           : look.broken
-            ? ['The Seam broke through the floor. It is a wall of light now, and it hums in your bones.', 'Nobody held the shield. This is what it does.']
+            ? ['The Rift broke through the floor. It is a wall of light now, and it hums in your bones.', 'Nobody held the shield. This is what it does.']
             : look.open > 0.3
               ? ['The line of light is wide now. It moves like something breathing. The rings are gone.', 'Nobody held the shield on the last night.']
               : ['Under the dusty glass, a faint line of light. After 300 years, it is still there. Quiet. Waiting.'];
-      g.read({ title: 'SEAM-7', body, style: 'stone' });
+      g.read({ title: 'RIFT-7', body, style: 'stone' });
     },
   });
 
@@ -220,7 +220,7 @@ export function registerInteractables(g: Game): void {
       g.read({
         title: 'The empty chair',
         body: c.d.seamOpen
-          ? ['An empty chair at the console. Dust, and nothing else.', 'She left on the last night. Nobody held the shield, and the Seam grew.']
+          ? ['An empty chair at the console. Dust, and nothing else.', 'She left on the last night. Nobody held the shield, and the Rift grew.']
           : ['An empty chair at the console. Dust, and nothing else.', 'Nobody had to stay on the last night.'],
         style: 'stone',
       });
@@ -418,7 +418,7 @@ export function registerInteractables(g: Game): void {
       W.set('knowCouplerRule', true, 'past');
       if (genProc.phase !== 'backup') {
         g.audio.timeShift('deny');
-        g.toast('The generator powers the Seam shield. If you stop it now, the shield drops. The shield needs another power source first.', 'Generator', 7);
+        g.toast('The generator powers the Rift shield. If you stop it now, the shield drops. The shield needs another power source first.', 'Generator', 7);
         return;
       }
       genProc.phase = 'stopped';
@@ -534,7 +534,7 @@ export function registerInteractables(g: Game): void {
   add({
     id: 'survey',
     position: ANCHORS.survey,
-    label: (c) => (c.timeline === 'past' ? 'Read the Seam survey' : c.timeline === 'present' ? (c.d.presentPowered ? 'Read the survey machine' : 'Look at the dark survey machine') : null),
+    label: (c) => (c.timeline === 'past' ? 'Read the Rift survey' : c.timeline === 'present' ? (c.d.presentPowered ? 'Read the survey machine' : 'Look at the dark survey machine') : null),
     use: (c) => {
       if (c.timeline === 'past') {
         W.set('readSeamBrief', true, 'past');
@@ -747,7 +747,7 @@ export function registerInteractables(g: Game): void {
     use: (c) => {
       if (!c.facts.hasGovernor)
         return g.toast(c.facts.knowGovernor ? "Dosh's Keeper. Ask him before you take it." : 'A brass box with a dial and an empty slot. A label: "IDEA 2611-04. REJECTED."');
-      if (!c.facts.knowResonance) return g.toast("The dial needs the Seam's symbol. You do not know it yet.");
+      if (!c.facts.knowResonance) return g.toast("The dial needs the Rift's symbol. You do not know it yet.");
       W.set('governorCalibrated', true, 'past');
       g.audio.chime();
       g.toast(`You set the dial to ${GLYPHS[RESONANCE]}. The Keeper starts to hum. Now it needs a power cell.`, 'Keeper', 5);
@@ -791,7 +791,7 @@ export function registerInteractables(g: Game): void {
     position: ANCHORS.archive,
     label: (c) => (c.timeline === 'present' && c.d.presentPowered ? 'Read the shield archive' : c.timeline === 'past' ? 'Read the survey terminal' : null),
     use: (c) => {
-      if (c.timeline === 'past') return g.toast('THE SEAM\'S SYMBOL: unknown. 5 years of data, only noise. "We need much more time."');
+      if (c.timeline === 'past') return g.toast('THE RIFT\'S SYMBOL: unknown. 5 years of data, only noise. "We need much more time."');
       g.read(R.archiveRecord());
     },
   });

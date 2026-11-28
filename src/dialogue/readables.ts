@@ -273,18 +273,18 @@ export function analysis(): Readable {
   return {
     title: 'Anchor record · Continuity Office',
     blocks: [
-      { kind: 'text', text: 'This Anchor watches SEAM-7 for the Continuity Office. It compares the histories of this place.' },
-      { kind: 'alert', text: 'SEAM: OPEN', tone: 'bad' },
+      { kind: 'text', text: 'This Anchor watches RIFT-7 for the Continuity Office. It compares the histories of this place.' },
+      { kind: 'alert', text: 'RIFT: OPEN', tone: 'bad' },
       rows(
-        { label: 'First history', value: 'CLOSED', tone: 'good', note: 'M. Venn stayed at the shield until the station fell. The fall closed the Seam forever.' },
+        { label: 'First history', value: 'CLOSED', tone: 'good', note: 'M. Venn stayed at the shield until the station fell. The fall closed the Rift forever.' },
         { label: 'This history', value: 'OPEN', tone: 'bad' },
       ),
       {
         kind: 'log',
         entries: [
-          { time: '20:12', text: 'A message went into the Seam. It gave the Seam energy.', tone: 'warn' },
+          { time: '20:12', text: 'A message went into the Rift. It gave the Rift energy.', tone: 'warn' },
           { time: '21:40', text: 'Everybody left. Nobody was at the shield.', tone: 'warn' },
-          { time: '21:41', text: 'The Seam opened.', tone: 'bad' },
+          { time: '21:41', text: 'The Rift opened.', tone: 'bad' },
         ],
       },
       { kind: 'meter', label: 'Worlds reached in 200 years', value: 1, text: '3 WORLDS', tone: 'bad' },
@@ -326,16 +326,16 @@ export function seamBrief(c: WorldContext): Readable {
       : [];
   if (shield > 0.7) now.push({ kind: 'alert', text: 'UP 12% AFTER A TEST FROM THE WORKSHOP. NOT SAFE.', tone: 'bad' });
   return {
-    title: 'About the Seam',
+    title: 'About the Rift',
     blocks: [
       ...now,
-      { kind: 'text', text: 'WHAT: The Seam is a crack in space (maybe in time too) under the north part of the station. Found in 2609.' },
-      { kind: 'text', text: 'WHY WE ARE HERE: A signal that goes into the Seam comes out very far away.' },
+      { kind: 'text', text: 'WHAT: The Rift is a tear in space (maybe in time too), under the north part of the station. Found in 2609.' },
+      { kind: 'text', text: 'WHY WE ARE HERE: A signal that goes into the Rift comes out very far away.' },
       { kind: 'alert', text: 'NOTE: Some signals also come out at another time. Our test pulses came back 3 days before we sent them.', tone: 'warn' },
-      { kind: 'alert', text: 'DANGER: Energy makes the Seam grow. If it opens, it does not stop.', tone: 'bad' },
-      { kind: 'text', text: 'THE SHIELD: The shield in the control room keeps the Seam small. It does not work alone. A person must sit at the console.' },
+      { kind: 'alert', text: 'DANGER: Energy makes the Rift grow. If it opens, it does not stop.', tone: 'bad' },
+      { kind: 'text', text: 'THE SHIELD: The shield in the control room keeps the Rift small. It does not work alone. A person must sit at the console.' },
       ...(c.timeline === 'past'
-        ? [rows({ label: "The Seam's symbol", value: 'SEARCHING', tone: 'warn', note: 'The data of each year is added to the rest. 5 years so far: only noise.' })]
+        ? [rows({ label: "The Rift's symbol", value: 'SEARCHING', tone: 'warn', note: 'The data of each year is added to the rest. 5 years so far: only noise.' })]
         : []),
     ],
     body: c.timeline === 'past' ? [] : ['The paper is yellow and old. Somebody underlined one sentence two times.'],
@@ -350,7 +350,7 @@ export function stationMap(): Readable {
 export function containmentConsolePast(c: WorldContext): Readable {
   const v = c.d.coolingRerouted ? 0.55 : 0.31;
   return {
-    title: 'Shield console · the Seam',
+    title: 'Shield console · the Rift',
     blocks: [
       { kind: 'meter', label: 'Shield load', value: v, text: pct(v), tone: v > 0.45 ? 'warn' : 'good', mark: 0.7, markLabel: 'not safe' },
       rows(
@@ -418,8 +418,8 @@ export function archiveRecord(): Readable {
     title: 'Shield archive',
     blocks: [
       { kind: 'meter', label: 'Shield data recorded', value: 1, text: '2609-2914', tone: 'good' },
-      { kind: 'text', text: "The archive only keeps the shield's numbers. The Seam itself was measured by another machine." },
-      rows({ label: 'Seam analysis', value: 'SEE SEAM-7 SURVEY', tone: 'warn', note: 'The survey machine on the wall of the workshop.' }),
+      { kind: 'text', text: "The archive only keeps the shield's numbers. The Rift itself was measured by another machine." },
+      rows({ label: 'Rift analysis', value: 'SEE RIFT-7 SURVEY', tone: 'warn', note: 'The survey machine on the wall of the workshop.' }),
     ],
     body: [],
     style: 'terminal',
@@ -429,11 +429,11 @@ export function archiveRecord(): Readable {
 /** Mara's survey machine in the workshop, 300 years later: it never stopped measuring, and it found the symbol. */
 export function surveyRecord(): Readable {
   return {
-    title: 'SEAM-7 survey · 300 years',
+    title: 'RIFT-7 survey · 300 years',
     blocks: [
-      { kind: 'meter', label: 'Seam data recorded', value: 1, text: '2609-2914', tone: 'good' },
-      { kind: 'text', text: 'Under the noise, the Seam has one steady symbol. It only shows after many years of data.' },
-      { kind: 'glyph', label: "The Seam's symbol", glyph: GLYPHS[RESONANCE], note: `Symbol ${RESONANCE + 1} of 6.` },
+      { kind: 'meter', label: 'Rift data recorded', value: 1, text: '2609-2914', tone: 'good' },
+      { kind: 'text', text: 'Under the noise, the Rift has one steady symbol. It only shows after many years of data.' },
+      { kind: 'glyph', label: "The Rift's symbol", glyph: GLYPHS[RESONANCE], note: `Symbol ${RESONANCE + 1} of 6.` },
     ],
     body: ['A label on the side, in Mara\'s hand: "Let it run. Maybe one day."', 'It never stopped measuring. Nobody came to read it.'],
     style: 'terminal',
@@ -446,7 +446,7 @@ export function governorNote(): Readable {
     blocks: [
       rows(
         { label: 'Idea 2611-04', value: 'THE KEEPER', note: 'By D. Okafor. A machine that holds the shield. No person needed.' },
-        { label: 'Status', value: 'REJECTED', tone: 'bad', note: 'Commander Rourke: "No power cell here lasts long enough. And we do not know the Seam\'s symbol."' },
+        { label: 'Status', value: 'REJECTED', tone: 'bad', note: 'Commander Rourke: "No power cell here lasts long enough. And we do not know the Rift\'s symbol."' },
       ),
       { kind: 'text', text: "The Keeper stayed on Okafor's bench in the hangar." },
     ],
@@ -467,7 +467,7 @@ export function missionBrief(): Readable {
       'Problem: a signal still comes from its control room. It is 7 seconds long, and it plays again and again. Every year it is a little stronger.',
       'Your job: land near the station. Find the source of the signal. Tell us what it is.',
       'Look. Listen. Report.',
-      'STANDING RULE OF THE OFFICE: Change nothing. At a Seam, small changes do not stay small.',
+      'STANDING RULE OF THE OFFICE: Change nothing. At a rift, small changes do not stay small.',
       'At the bottom, in pen: "Short job, 7. Be home for dinner."',
     ],
     style: 'paper',
@@ -501,7 +501,7 @@ export function trackerLabel(): Readable {
     title: 'Your signal tracker',
     blocks: [
       { kind: 'meter', label: 'Power', value: 0, text: 'NO CELL', tone: 'bad' },
-      rows({ label: 'Glass', value: 'CRACKED', tone: 'warn' }, { label: 'Model', value: 'FIELD TRACKER MK II', note: 'Continuity Office. Listens for signals that cross the Seam.' }),
+      rows({ label: 'Glass', value: 'CRACKED', tone: 'warn' }, { label: 'Model', value: 'FIELD TRACKER MK II', note: 'Continuity Office. Listens for signals that cross the Rift.' }),
       { kind: 'alert', text: 'WARNING: If the needle stops on one signal and stays there, let go of the tracker.', tone: 'bad' },
     ],
     body: ['In 6 years of work, the needle never stopped on a signal. It always shakes a little. Nobody ever told you what happens if it stops.'],

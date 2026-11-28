@@ -75,7 +75,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!d.lanternTuned && !d.lanternCoreRemoved) {
     if (!f.knowTessaly) return o("Read Tessaly's address at the comms desk in the hangar, in the past.");
     if (!f.knowResonance) {
-      if (!f.seenFallenDome && !d.treeHoldsDome) return o("Find the Seam's symbol. Mara's survey machine kept measuring for 300 years. Read it in her workshop, in the present (2).");
+      if (!f.seenFallenDome && !d.treeHoldsDome) return o("Find the Rift's symbol. Mara's survey machine kept measuring for 300 years. Read it in her workshop, in the present (2).");
       if (!d.treeHoldsDome && !f.fanAsked) return o('The workshop door is blocked in 2914. Beside it, Mara\'s tree is dead. Talk to Mara in the past (1).');
       if (!d.treeHoldsDome) return o('Help Mara with the air machine (past, main hall). Wait for her call of "now". Then pull the red handle on the east wall.');
       return o("Crouch (C) under the fallen dome into the workshop, in the present (2). Read Mara's survey machine.");
@@ -96,7 +96,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
     return o('Go to the Anchor in the control room, in the present (2). Choose.');
   }
   if (!f.hasGovernor) return o("Choose at the Anchor (control room, present). Or ask Dosh for his Keeper (hangar, past).");
-  if (!f.governorCalibrated) return o("Set the Keeper's dial to the Seam's symbol, on Dosh's bench in the hangar (past).");
+  if (!f.governorCalibrated) return o("Set the Keeper's dial to the Rift's symbol, on Dosh's bench in the hangar (past).");
   if (f.carriedCell === 'none') return o("The Keeper needs a cell. Ask Mara for the Lantern's core, or Dosh for the Wren's cell.");
   return o('Put the Keeper on the shield console in the control room, in the past.');
 }

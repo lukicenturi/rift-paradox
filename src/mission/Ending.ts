@@ -28,7 +28,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: 'Restored', cls: 'title', wait: 1800 },
       { text: 'The coupler turns back. In 2614, the lights of Halden get dark again.' },
       { text: 'The generator never gets full power. The Lantern never works.' },
-      { text: 'Mara stays. She holds the shield by hand until the station falls. The fall closes the Seam.', wait: 3600 },
+      { text: 'Mara stays. She holds the shield by hand until the station falls. The fall closes the Rift.', wait: 3600 },
       { text: '', cls: 'clear' },
       { text: 'The signal from the control room was never a call for help.' },
       { text: 'It was the beacon. It played her last words again and again. 7 seconds. 3 sentences.', wait: 3400 },
@@ -44,7 +44,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
         : { text: 'Her garden died with the air machine. Nothing grows in the hall.', wait: 3400 },
       { text: '', cls: 'clear' },
       { text: 'Your office sends the recording to Tessaly. Somebody there still has the name Venn.', wait: 3600 },
-      { text: 'The Seam is closed. Three worlds never know how close the danger was.', cls: 'small', wait: 2400 },
+      { text: 'The Rift is closed. Three worlds never know how close the danger was.', cls: 'small', wait: 2400 },
       BEACON,
       CREDIT,
     ];
@@ -64,9 +64,9 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       e.toldTruth
         ? { text: 'She knows the price, and she tells him. They carry it together.', wait: 3800 }
         : { text: 'She never learns why the sky behind her broke open.', wait: 3800 },
-      ...(e.garden ? [{ text: 'She left her garden behind. It grew anyway, until the Seam reached it.', wait: 3600 }] : []),
+      ...(e.garden ? [{ text: 'She left her garden behind. It grew anyway, until the Rift reached it.', wait: 3600 }] : []),
       { text: '', cls: 'clear' },
-      { text: 'The Seam does not close. In 200 years it reaches Kesh, then Oro Station, then a third world.' },
+      { text: 'The Rift does not close. In 200 years it reaches Kesh, then Oro Station, then a third world.' },
       { text: 'Most people leave in time. Not all. Your office still counts them.', wait: 3400 },
       { text: 'One life saved. One hole in the sky, kept too.', cls: 'small', wait: 2400 },
       BEACON,
@@ -75,11 +75,11 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
   if (kind === 'wren')
     return [
       { text: 'The Keeper · the Wren', cls: 'title', wait: 1800 },
-      { text: 'The Lantern sends 3 sentences to Tessaly. The Seam grows, as it must.' },
+      { text: 'The Lantern sends 3 sentences to Tessaly. The Rift grows, as it must.' },
       { text: "Dosh's Keeper holds the shield, with the Wren's cell. Somebody must start it by hand when the shield drops." },
       { text: 'Dosh puts Mara in the only seat. He closes the door, and stays. He is humming.', wait: 3800 },
       { text: '', cls: 'clear' },
-      { text: 'The station falls before morning. The fall closes the Seam. Nothing grows.', wait: 3400 },
+      { text: 'The station falls before morning. The fall closes the Rift. Nothing grows.', wait: 3400 },
       { text: 'On Tessaly, Elias plays the message 11 times. Then he goes to the spaceport and waits.', wait: 3600 },
       { text: '"Mara. I got it. Come home."', cls: 'quote', wait: 4000 },
       e.wrench
@@ -88,7 +88,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: '', cls: 'clear' },
       ...(e.garden ? [{ text: 'On the last night, Dosh watered her garden. Then he sat down at the console.', wait: 3800 }] : []),
       { text: 'Every year, on the night Halden fell, Mara lights one lamp for Dosh. She does not make a speech. He hated speeches.', wait: 4200 },
-      { text: 'The Seam is closed. Mara lives. Dosh paid the price.', cls: 'small', wait: 2400 },
+      { text: 'The Rift is closed. Mara lives. Dosh paid the price.', cls: 'small', wait: 2400 },
       BEACON,
       CREDIT,
     ];
@@ -100,10 +100,10 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
     { text: '', cls: 'clear' },
     { text: 'The Keeper needs one spark to start. The last cell on the station is in your tracker.', wait: 3600 },
     { text: 'You give it. The tracker goes dark. 2614 is the only year you have now.', wait: 4200 },
-    { text: 'The station falls before morning. The fall closes the Seam.', wait: 3600 },
+    { text: 'The station falls before morning. The fall closes the Rift.', wait: 3600 },
     { text: '', cls: 'clear' },
     { text: 'Before the end, you record 7 seconds into the beacon.', wait: 3000 },
-    { text: '"If anybody hears this: the Seam is closed. Mara Venn and her crew are safe. Nobody needs to come."', cls: 'quote', wait: 5200 },
+    { text: '"If anybody hears this: the Rift is closed. Mara Venn and her crew are safe. Nobody needs to come."', cls: 'quote', wait: 5200 },
     { text: 'The beacon plays it for 300 years. Then one night it pulls a lander out of the sky. Somebody wakes up in it.', wait: 4800 },
     { text: '', cls: 'clear' },
     { text: 'The trip to Tessaly takes Mara 2 years. She practises the 3 sentences all the way.', wait: 3600 },
@@ -115,7 +115,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       : { text: 'She never learns who the stranger was. Every year, on the night Halden fell, she lights one lamp for them.', wait: 4200 },
     ...(e.garden ? [{ text: "She took one seed from her garden. On Tessaly, she plants it next to Elias's door. It grows.", wait: 3800 }] : []),
     { text: '', cls: 'clear' },
-    { text: 'The Seam is closed. Everybody lives. Except you.', cls: 'small', wait: 2800 },
+    { text: 'The Rift is closed. Everybody lives. Except you.', cls: 'small', wait: 2800 },
     { text: 'Your office finds the record years later. Somebody writes next to it: "Hard won."', cls: 'small', wait: 3000 },
     CREDIT,
   ];
@@ -127,22 +127,22 @@ export function preserveDescription(kind: EndingKind): { title: string; text: st
     case 'seam':
       return {
         title: 'Preserve this history',
-        text: 'Mara sends her message and leaves on the last shuttle. She lives. Nobody holds the shield. The Seam opens and grows to other worlds.',
+        text: 'Mara sends her message and leaves on the last shuttle. She lives. Nobody holds the shield. The Rift opens and grows to other worlds.',
       };
     case 'wren':
       return {
         title: 'Preserve this history',
-        text: "Mara sends her message and lives. The Keeper, with the Wren's cell, holds the Seam until the station falls and closes it. Dosh stays to start it.",
+        text: "Mara sends her message and lives. The Keeper, with the Wren's cell, holds the Rift until the station falls and closes it. Dosh stays to start it.",
       };
     case 'lantern':
       return {
         title: 'Preserve this history',
-        text: "The Keeper, with the Lantern's core, holds the Seam. Mara and the crew leave on the Wren. You stay to start the Keeper on the last night. Mara never sends her message.",
+        text: "The Keeper, with the Lantern's core, holds the Rift. Mara and the crew leave on the Wren. You stay to start the Keeper on the last night. Mara never sends her message.",
       };
     default:
       return {
         title: 'Preserve this history',
-        text: 'Nothing you changed reached the last night. This is the first history: Mara stays and holds the Seam.',
+        text: 'Nothing you changed reached the last night. This is the first history: Mara stays and holds the Rift.',
       };
   }
 }

@@ -838,7 +838,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     if (c.timeline === 'present' && c.d.presentPowered)
       // 300 years later, the survey still runs: it found the Seam's symbol.
       return drawReadout(survey, {
-        title: 'SEAM-7 SURVEY',
+        title: 'RIFT-7 SURVEY',
         rows: [{ label: 'YEARS', value: '300', tone: 'violet' }],
         foot: Math.sin(time * 3) > 0 ? 'SYMBOL FOUND · READ' : 'SYMBOL FOUND',
         footTone: 'good',
@@ -847,7 +847,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     const rising = c.d.coolingRerouted && c.facts.heardRecording;
     const v = c.d.coolingRerouted ? (rising ? 0.82 : 0.55) : 0.31;
     drawReadout(survey, {
-      title: 'SEAM-7 SURVEY',
+      title: 'RIFT-7 SURVEY',
       rows: [{ label: 'FIELD', value: String(Math.round(v * 100)).padStart(3, ' '), unit: '%', tone: rising ? 'bad' : 'violet' }],
       foot: rising ? 'UNSTABLE · UP 12%' : 'CONTAINED',
       footTone: rising ? 'bad' : 'violet',
@@ -943,7 +943,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   props.animators.push((_dt, time, ctxOf, t) => {
     const c = ctxOf(t);
     const blink = Math.sin(time * 4) > 0 ? '> ' : '  ';
-    if (c.timeline === 'past') archiveScreen.set({ lines: ['SEAM-7 SURVEY', 'SEAM SYMBOL: ?', 'DATA: 5 YEARS'], color: '#b8a0ff', bg: '#140f24' });
+    if (c.timeline === 'past') archiveScreen.set({ lines: ['RIFT-7 SURVEY', 'RIFT SYMBOL: ?', 'DATA: 5 YEARS'], color: '#b8a0ff', bg: '#140f24' });
     else if (c.timeline === 'present' && c.d.presentPowered) archiveScreen.set({ lines: ['ARCHIVE', '300 YEARS OF DATA', blink + 'READ'], color: '#7fb0ff', bg: '#0d1424' });
     else archiveScreen.set({ lines: [], color: '#000', bg: '#080a0c' });
   });
@@ -1015,19 +1015,19 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     orb.rotation.y = time * 0.5;
     if (c.timeline === 'past') {
       drawReadout(consoleScreen, {
-        title: 'SEAM SHIELD',
+        title: 'RIFT SHIELD',
         rows: [{ label: 'SHIELD', value: c.d.coolingRerouted ? ' 55' : ' 31', unit: '%', tone: 'violet' }],
         foot: 'PERSON ON DUTY',
         footTone: 'good',
       });
     } else if (c.timeline === 'present') {
       if (c.d.seamOpen)
-        consoleScreen.set({ lines: ['SEAM-7: UNSEALED', 'ANCHOR LINK READY', Math.sin(time * 3) > 0 ? '> CONNECT' : '  CONNECT'], color: '#d0b8ff', bg: '#1a0f2e' });
+        consoleScreen.set({ lines: ['RIFT-7: UNSEALED', 'ANCHOR LINK READY', Math.sin(time * 3) > 0 ? '> CONNECT' : '  CONNECT'], color: '#d0b8ff', bg: '#1a0f2e' });
       else drawReadout(consoleScreen, { title: 'BEACON LOOP · AUDIO FRAGMENT', rows: [{ label: 'LENGTH', value: '00:00:07', tone: 'info' }], foot: 'PLAYING SINCE 2614', footTone: 'info' });
     } else {
       consoleScreen.set(
         c.d.seamOpen
-          ? { lines: ['ANCHOR RECORD', 'SEAM-7 · 2609-3207', Math.sin(time * 3) > 0 ? '> READ' : '  READ'], color: '#d0b8ff', bg: '#1a0f2e' }
+          ? { lines: ['ANCHOR RECORD', 'RIFT-7 · 2609-3207', Math.sin(time * 3) > 0 ? '> READ' : '  READ'], color: '#d0b8ff', bg: '#1a0f2e' }
           : { lines: [], color: '#000', bg: '#080a0c' },
       );
     }

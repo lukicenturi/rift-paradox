@@ -39,7 +39,7 @@ describe('dialogue continuity', () => {
     expect(conv.id).toBe('rourke-meet');
     const { options } = play(conv.steps, facts);
     const shown = options.flat().join(' | ');
-    expect(shown).not.toMatch(/comm array|shield|Keeper|Seam/i);
+    expect(shown).not.toMatch(/comm array|shield|Keeper|Seam|Wormhole|Rift/i);
   });
 
   it('Rourke: the comm array option shows once Mara asked for it', () => {

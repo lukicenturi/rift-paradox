@@ -9,10 +9,10 @@ The mission has 4 acts and takes approximately 1 hour. The game saves your progr
 | Prologue | The Fall | Wake up in your crashed lander. Find your chronometer. Power it with the cell of your emergency beacon (then nobody can find you). Follow the signal until the chronometer locks on to the past. |
 | I | The Silent Station | Get into the station, meet Mara, repair the generator, fix the cooling. |
 | II | The Crew | Meet Dosh and Commander Rourke. Repair the comm array. Mara's father's letter arrives after 6 years. |
-| III | The Lantern | Tune the Lantern with the Tessaly code (past) and the Seam resonance (present). Learn what her message costs. |
+| III | The Lantern | Tune the Lantern with the Tessaly code (past) and the Rift's symbol (present). Learn what her message costs. |
 | IV | The Door | Tell Mara. Then decide at the anchor, or build Dosh's governor and choose whose cell it takes. |
 
-There are 4 endings: restore the original history, keep the open Seam, or use the governor with the Wren's cell or the Lantern's core.
+There are 4 endings: restore the original history, keep the open Rift, or use the governor with the Wren's cell or the Lantern's core.
 
 ## Run the game
 
@@ -84,7 +84,7 @@ player action → `WorldState` (facts) → `CausalModel` (derived consequences) 
 
 | Folder | Content |
 | --- | --- |
-| `src/state` | `WorldState` keeps the history as facts. `Causality.ts` derives the consequences (flood, fire, power, the Seam, Mara's survival) and lists the causal links of the journal. `CharacterState.ts` gives Mara's state in each timeline. |
+| `src/state` | `WorldState` keeps the history as facts. `Causality.ts` derives the consequences (flood, fire, power, the Rift, Mara's survival) and lists the causal links of the journal. `CharacterState.ts` gives Mara's state in each timeline. |
 | `src/core` | `Game` (main loop and modes), `TimelineManager` (the time wave and the reversal), `Input`, and dev-only debug helpers. |
 | `src/world` | The station layout, the exterior, the room dressing for each look, the atmosphere of each timeline, collisions, and `TimelineProps`. A timeline prop has one variant for each look and a select function. It morphs when the time wave passes it. |
 | `src/characters` | The stylized character model (one rig, with a style for Mara, Dosh and Rourke), the shared animator, Mara's behaviour and her hologram. |
