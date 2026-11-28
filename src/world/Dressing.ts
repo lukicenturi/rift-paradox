@@ -1,11 +1,11 @@
 /**
  * Procedural room dressing. Each generator fills a room with instanced details
- * for one look of the station: tidy crates, debris, moss, crystals, ash or ice.
+ * for one look of the station: debris, moss, crystals, ash or ice (a tidy room gets nothing extra).
  * The details stay near the walls, so they do not block the player.
  */
 import * as THREE from 'three';
 import { SEAM_PIT } from './Layout';
-import { mat, glow, PALETTE, materials } from './Materials';
+import { mat, glow, materials } from './Materials';
 import { rockGeo, rbox, wobble } from './Geo';
 
 export interface Rect {
@@ -96,9 +96,6 @@ let G: ReturnType<typeof buildShared> | null = null;
 function buildShared() {
   const m = materials();
   return {
-    crate: rbox(0.8, 0.6, 0.6, 0.06),
-    crateMat: mat(PALETTE.ochre, { map: undefined }),
-    crateTeal: mat(PALETTE.teal),
     rubble: rockGeo(0.28, 3, 0),
     rubbleMat: m.rubble,
     panel: rbox(1.2, 0.06, 0.8, 0.02),
@@ -139,29 +136,6 @@ export function dressRoom(kind: DressingKind, r: Rect, seed: number, ceiling = 4
   const area = (r.maxX - r.minX) * (r.maxZ - r.minZ);
   const n = (k: number) => Math.max(2, Math.round(area * k));
 
-  if (kind === 'tidy') {
-    const c = n(0.03);
-    const bottoms: { x: number; z: number; rot: number }[] = [];
-    g.add(
-      instanced(s.crate, s.crateMat, c, (_i, o) => {
-        const p = edgePoint(r, rand, 0.5, 0.4);
-        const rot = p.rot + (rand() - 0.5) * 0.2;
-        o.position.set(p.x, 0.3, p.z);
-        o.rotation.y = rot;
-        bottoms.push({ x: p.x, z: p.z, rot });
-      }),
-    );
-    // The small teal crates stand ON the big crates (top of a big crate: 0.6 m; a small crate is 0.48 m high).
-    g.add(
-      instanced(s.crate, s.crateTeal, Math.ceil(c / 2), (i, o) => {
-        const b = bottoms[(i * 2) % bottoms.length];
-        o.position.set(b.x + (rand() - 0.5) * 0.12, 0.6 + 0.24, b.z + (rand() - 0.5) * 0.08);
-        o.scale.setScalar(0.8);
-        o.rotation.y = b.rot + (rand() - 0.5) * 0.3;
-      }),
-    );
-  }
-
   if (kind === 'debris' || kind === 'burned') {
     g.add(
       instanced(s.rubble, kind === 'burned' ? s.ashMat : s.rubbleMat, n(0.22), (_i, o) => {
@@ -176,13 +150,6 @@ export function dressRoom(kind: DressingKind, r: Rect, seed: number, ceiling = 4
         const p = edgePoint(r, rand, 0.4, 0.8);
         o.position.set(p.x, 0.25, p.z);
         o.rotation.set((rand() - 0.5) * 1.2, rand() * 3, (rand() - 0.5) * 0.8);
-      }),
-    );
-    g.add(
-      instanced(s.crate, s.crateMat, n(0.012), (_i, o) => {
-        const p = edgePoint(r, rand, 0.5, 0.6);
-        o.position.set(p.x, 0.28, p.z);
-        o.rotation.set(0, rand() * 3, rand() < 0.5 ? Math.PI / 2 : 0);
       }),
     );
     g.add(

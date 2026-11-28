@@ -833,7 +833,6 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
   survey.mesh.position.set(-3.22, 1.8, -8.6); // Between two wall pillars.
   survey.mesh.rotation.y = -Math.PI / 2;
   scene.add(survey.mesh);
-  mesh(rbox(0.1, 0.95, 1.55, 0.04), m.trim, -3.15, 1.8, -7, scene);
   props.animators.push((_dt, time, ctxOf, t) => {
     const c = ctxOf(t);
     if (c.timeline === 'present' && c.d.presentPowered)
