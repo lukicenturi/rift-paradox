@@ -76,7 +76,12 @@ export function registerInteractables(g: Game): void {
     range: 2.2,
     label: (c) => (c.timeline === 'present' ? 'Read the lander screen' : c.timeline === 'future' ? 'Look at the old lander' : null),
     use: (c) => {
-      if (c.timeline === 'future') return g.toast('Your lander, 300 years later. Rust and moss. Nobody ever came for it.');
+      if (c.timeline === 'future') {
+        W.set('sawOldLander', true, 'future');
+        g.toast('Your lander, 300 years later. Rust and moss. The beacon on its wall is dark. Nobody ever came for it.', 'Lander', 7);
+        setTimeout(() => g.ui.bark('You', '(In every history I can make, nobody comes. Kesh is out of reach for me now.)', 6), 7500);
+        return;
+      }
       g.read(R.landerStatus(c));
     },
   });
@@ -187,10 +192,26 @@ export function registerInteractables(g: Game): void {
     label: (c) => {
       const look = seamLook(c);
       if (!look.show) return null;
+      if (c.timeline === 'future' && c.d.seamOpen && !c.facts.replyRecorded) return 'Listen to the Rift with your tracker';
       return look.broken ? 'Look at the Rift' : 'Look into the pit';
     },
     use: (c) => {
       W.set('sawSeam', true, c.timeline);
+      // The orphan signal: in the open future, the Rift still holds Elias's reply to her message.
+      if (c.timeline === 'future' && c.d.seamOpen && !c.facts.replyRecorded) {
+        W.set('replyRecorded', true, 'future');
+        g.audio.solved();
+        g.read({
+          title: 'RIFT-7 · a signal',
+          body: [
+            'The open Rift keeps every signal that ever went through it. Your tracker listens. Noise, and more noise. Then one signal, faint, from Tessaly, in 2614.',
+            'A man\'s voice: "Bella. I got it. Come home."',
+            'Your tracker records it. It is the only copy, in any history. It is the answer to a message that she has not sent yet.',
+          ],
+          style: 'stone',
+        });
+        return;
+      }
       const look = seamLook(c);
       const body =
         c.timeline === 'past'
@@ -668,31 +689,35 @@ export function registerInteractables(g: Game): void {
       if (!anchorVisible(c)) return null;
       if (c.timeline === 'future') return 'Read the Anchor record';
       if (!c.facts.futureUnlocked) return 'Look at the strange machine';
-      return c.facts.heardRecording && c.facts.readAnalysis && c.facts.bellaKnows ? 'Connect to the Anchor' : 'Look at the Anchor';
+      return c.facts.bellaKnows ? 'Connect to the Anchor' : 'Read the Anchor record';
     },
     use: (c) => {
-      if (c.timeline === 'future') {
-        W.set('readAnalysis', true);
-        W.set('knowGovernor', true);
-        return g.read(R.analysis());
+      if (c.timeline === 'present' && !c.facts.futureUnlocked) {
+        return g.read({
+          title: 'The Anchor',
+          body: [
+            'A tall, clean machine. It is not from this station. A plate: "CONTINUITY OFFICE · ANCHOR · 2914 · BROUGHT BY ASSIGNMENT 6."',
+            'Your office uses Anchors to lock one history of a place, forever. Agent 6 carried this one here.',
+            'It is dark. Maybe it wakes when a tracker comes near.',
+          ],
+          style: 'stone',
+        });
       }
-      if (c.facts.heardRecording && c.facts.readAnalysis && c.facts.bellaKnows) {
+      if (c.timeline === 'present' && c.facts.bellaKnows) {
         // The Anchor locks a history through the tracker: it must have its cell.
         if (!c.facts.chronoPowered) return g.toast('The Anchor reaches for your tracker, but the tracker is dark. Its cell is back in the beacon.', 'Anchor', 5);
         return g.openDecision();
       }
-      g.read({
-        title: 'The Anchor',
-        body: [
-          'A tall, clean machine. It is not from this station. A plate: "CONTINUITY OFFICE · 3207 · LOCK POINT FOR ASSIGNMENT 7."',
-          'Your office uses Anchors to lock one history of a place, forever. Nobody told you that one waits here.',
-          ...(c.facts.readBrief ? ['Your assignment said: change nothing. This machine was waiting for you anyway.'] : []),
-          !c.facts.heardRecording || !c.facts.readAnalysis
-            ? 'It is quiet. You do not know enough about this history yet. Look at its future first.'
-            : "It is ready. But this is about Bella's life. She should hear it from you first.",
-        ],
-        style: 'stone',
-      });
+      // The full record (the price, the Keeper, the note for agent 7) only after the Lantern decision (M3).
+      const full = c.d.lanternTuned || c.facts.keptSymbol || c.d.lanternCoreRemoved;
+      const first = full && !W.get('readHomeRecord');
+      if (full) {
+        W.set('readAnalysis', true);
+        W.set('readHomeRecord', true);
+        W.set('knowGovernor', true);
+      }
+      g.read(R.analysis(c, full));
+      if (first) setTimeout(() => g.ui.bark('You', '(You cannot go home to the place you left...) ...I saved your seat. Don\'t be late.', 7), 900);
     },
   });
   add({
@@ -844,6 +869,7 @@ export function registerInteractables(g: Game): void {
   });
 
   // ---------- The Lantern rings and the archive ----------
+  let ring2Warned = false;
   const ring = (n: 2 | 3) =>
     add({
       id: 'ring' + n,
@@ -855,12 +881,19 @@ export function registerInteractables(g: Game): void {
         return `Turn ring ${n}  (now ${GLYPHS[v]})`;
       },
       use: (c) => {
+        // M3: ring 2 is the dangerous one. The first time, the agent remembers the warning on the poster.
+        if (n === 2 && c.facts.knowResonance && !c.facts.gaveSymbol && !ring2Warned) {
+          ring2Warned = true;
+          g.ui.bark('You', '(If I set the Rift\'s symbol, she sends her message tonight. The poster said: a big transmitter can open the Rift wide.)', 7);
+        }
         const key = n === 2 ? 'ring2' : 'ring3';
         const next = ((n === 2 ? c.facts.ring2 : c.facts.ring3) + 1) % GLYPHS.length;
         W.set(key, next, 'past');
         g.audio.ring();
         const d = g.causal.get();
         if (d.lanternTuned) {
+          W.set('gaveSymbol', true, 'past');
+          W.set('keptSymbol', false, 'past');
           g.audio.solved();
           g.toast('The rings lock with a soft sound. The screen says: TARGET: TESSALY.', 'Lantern', 5);
         }

@@ -142,6 +142,8 @@ describe('mission objectives', () => {
       lantern2: true,
       heardRecording: true,
       readAnalysis: true,
+      sawOldLander: true,
+      replyRecorded: true,
       bellaKnows: true,
       commsRepaired: true,
       letterTalk: true,

@@ -88,7 +88,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   // ---------- Act III: the Lantern ----------
   if (f.heardBeacon && !f.heardBellaVoice && !d.bellaSurvived && !d.governorActive)
     return o("Now you know her brother's name. In your time, clean the beacon's recording with your tracker (control room, present)."); 
-  if (!d.lanternTuned && !d.lanternCoreRemoved) {
+  if (!d.lanternTuned && !d.lanternCoreRemoved && !f.keptSymbol) {
     if (!f.knowTessaly) return o("Read Tessaly's address at the comms desk in the hangar, in the past.");
     if (!f.knowResonance) {
       // The workshop in 2914 is behind the fallen dome: the way in goes through the roots of Bella's tree.
@@ -99,14 +99,17 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
       }
       return o("Find the Rift's symbol. Bella's survey machine kept measuring for 300 years. Crouch (C) under the roots into her workshop, in the present (2), and read it.");
     }
-    return o('In the past, in the workshop: set ring 2 and ring 3 of the Lantern to the two symbols.');
+    if (!f.gaveSymbol)
+      return o("You know the Rift's symbol. If Bella gets it, she sends her message tonight, and a big transmitter can open the Rift. Talk to Bella (past): give it to her, or keep it.");
+    return o("In the past, in the workshop: set ring 3 of the Lantern to Tessaly's address.");
   }
-  if (!f.lantern2 && !d.lanternCoreRemoved) return o('The Lantern is ready. Talk to Bella.');
-  if (!f.heardRecording) {
+  if (d.lanternTuned && !f.lantern2 && !d.lanternCoreRemoved) return o('The Lantern is ready. Talk to Bella.');
+  if (!f.readAnalysis) {
     if (!f.futureUnlocked) return o('Your tracker hears a second signal. Hold it up (F) and turn until it is loudest: it is in the control room, in the present (2).');
-    return o('Go to the future (3). Go to the control room. See what her message changed.');
+    return o("Read the Anchor's record in the control room (present, 2). It shows the future of this history.");
   }
-  if (!f.readAnalysis) return o('Something went wrong. Read the Anchor record in the control room, in the future (3).');
+  if (!f.sawOldLander) return o('The record says that you cannot go home. Go to 3207 (press 3) and look at your lander, outside.');
+  if (d.seamOpen && !f.replyRecorded) return o('In 3207 the Rift is open. It keeps every signal that went into it. Listen to it with your tracker (control room, future).');
 
   // ---------- Act IV: the door ----------
   if (!f.bellaKnows) return o('Tell Bella the truth. Go to her in the workshop, in the past.');

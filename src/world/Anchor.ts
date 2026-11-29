@@ -43,7 +43,7 @@ export function buildAnchor(bc: BuildContext): void {
   ring.rotation.x = Math.PI / 2;
   const core = mesh(new THREE.OctahedronGeometry(0.1, 0), slitOff, 0, 2.55, 0, g);
   // The plate.
-  const plate = labelPlane(['CONTINUITY OFFICE · 3207', 'LOCK POINT', 'FOR ASSIGNMENT 7'], 0.46, 0.26, { bg: '#e9ecf2', color: '#2a2f45', font: 34 });
+  const plate = labelPlane(['CONTINUITY OFFICE', 'ANCHOR · 2914', 'BROUGHT BY ASSIGNMENT 6'], 0.46, 0.26, { bg: '#e9ecf2', color: '#2a2f45', font: 34 });
   plate.position.set(0, 0.5, 0.22);
   g.add(plate);
   bc.col.circle(ANCHOR_POS.x, ANCHOR_POS.z, 0.6, anchorVisible);

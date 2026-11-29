@@ -6,6 +6,7 @@
 import type { Conversation, Step } from './Dialogue';
 import type { Facts } from '../state/WorldState';
 import type { Derived } from '../state/Causality';
+import { RESONANCE } from '../state/glyphs';
 
 /** The torque key and the plan, after the player tells her the fault (M2). */
 const KEY_HANDOVER: Step[] = [
@@ -20,7 +21,7 @@ const KEY_HANDOVER: Step[] = [
 export const BELLA_CONVERSATIONS: Conversation[] = [
   {
     id: 'confront',
-    when: (f) => f.heardRecording && f.readAnalysis && !f.bellaKnows,
+    when: (f) => f.readAnalysis && !f.bellaKnows,
     steps: [
       { who: 'bella', text: "Don't look at me like that. I saw the numbers too.", emo: 'frown', pose: 'arms' },
       { who: 'bella', text: 'I did a small test with the Lantern. The Rift grew by 12%. You knew it would.', emo: 'frown', pose: 'arms' },
@@ -289,12 +290,44 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     ],
   },
   {
+    // M3: the player knows the Rift's symbol. Give it to her (she sends tonight), or say it was not found.
+    id: 'symbol-ask',
+    when: (f, d) => f.letterTalk && f.knowResonance && !d.lanternTuned && !f.gaveSymbol && !f.keptSymbol && !d.lanternCoreRemoved,
+    steps: [
+      { who: 'bella', text: 'You went somewhere again. You always come back with that face.', emo: 'raise', pose: 'arms' },
+      { who: 'bella', text: "Did you find it? The Rift's symbol?", emo: 'neutral', pose: 'arms' },
+      { who: 'you', text: '(The poster in the control room: a big transmitter can open the Rift wide. If I give it to her, she sends her message tonight.)' },
+      {
+        choice: [
+          {
+            text: 'Yes. Here it is.',
+            then: [
+              { who: 'you', text: '(I need to know what her message does. The machine that Agent 6 left in my time will show me.)' },
+              { who: 'bella', text: '...That one? It looks so ordinary.', emo: 'surprise', pose: 'gesture' },
+              { set: { ring2: RESONANCE, gaveSymbol: true } },
+              { who: 'bella', text: 'There. Ring 2 is set. Now the Lantern only needs ring 3.', emo: 'smile', pose: 'point' },
+            ],
+          },
+          {
+            text: 'No. I did not find it.',
+            then: [
+              { who: 'bella', text: 'You are a bad liar. You had it. I can see that you had it.', emo: 'frown', pose: 'arms' },
+              { who: 'bella', text: 'That was my only way to him.', emo: 'sad', pose: 'arms', cue: 'sad' },
+              { who: 'bella', text: 'Fine. Keep it. I will not beg.', emo: 'frown', pose: 'idle' },
+              { set: { keptSymbol: true } },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'lantern2',
     when: (f, d) => f.lantern1 && d.lanternTuned && !d.lanternCoreRemoved && !f.lantern2,
     steps: [
       { who: 'bella', text: 'The rings are locked. The Lantern can find Tessaly now!', emo: 'surprise', pose: 'gesture', cue: 'hope' },
       { who: 'bella', text: 'How did you know the Rift symbol? We tried for five years.', emo: 'raise', pose: 'arms' },
-      { who: 'you', text: 'Somebody kept measuring. For a very long time.' },
+      { if: (f) => f.gaveSymbol, who: 'you', text: 'Somebody kept measuring. For a very long time.' },
       { who: 'bella', text: "That is a strange answer. I will not ask more.", emo: 'smirk', pose: 'hips' },
       { who: 'bella', text: 'The message is only three sentences. I wrote it again and again, for four months.', emo: 'smirk', pose: 'arms' },
       {
@@ -313,9 +346,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
         ],
       },
       { who: 'bella', text: 'I will send it tonight. Before I get scared.', emo: 'smile', pose: 'idle' },
-      { if: (f) => f.futureUnlocked, who: 'you', text: '(Tonight. I can see what her message changes. I should go to the future: press 3.)' },
-      { if: (f) => !f.futureUnlocked && f.heardSecondSignal, who: 'you', text: '(Tonight. What does her message change? I can only see as far as 2914. My tracker found a second signal there.)' },
-      { if: (f) => !f.futureUnlocked && !f.heardSecondSignal, who: 'you', text: '(Tonight. What does her message change? I can only see as far as 2914.)' },
+      { who: 'you', text: '(Tonight. What does her message do? The machine that Agent 6 left in my time shows the future of this history. I must read it.)' },
       { set: { lantern2: true } },
     ],
   },

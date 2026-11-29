@@ -1554,15 +1554,14 @@ export class Game {
       setTimeout(
         () =>
           this.toast(
-            'The Anchor wakes. Its plate: CONTINUITY OFFICE · 3207 · LOCK POINT FOR ASSIGNMENT 7. It sends a signal from 3207, like the beacon sends one from 2614. Your tracker locks on. Press 3 for the future.',
+            "Agent 6's Anchor wakes. In 3207 it still stands here, and it sends a signal back through the Rift, like the beacon sends one from 2614. Your tracker locks on. Press 3 for the future.",
             'Tracker',
             12,
           ),
         1800,
       );
       // The payoff of the standing rule on the assignment paper.
-      if (this.world.get('readBrief'))
-        setTimeout(() => this.ui.bark('You', 'My assignment said: change nothing. This machine was waiting for me anyway.', 6), 14500);
+      setTimeout(() => this.ui.bark('You', '(Agent 6 left this for me. "If I fail, 7, it is yours.")', 6), 14500);
     }
   }
 

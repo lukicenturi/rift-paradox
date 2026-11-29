@@ -285,31 +285,55 @@ export function presentGenerator(c: WorldContext): Readable {
 
 // ---------- Control room ----------
 
-export function analysis(): Readable {
-  return {
-    title: 'Anchor record · Continuity Office',
-    blocks: [
-      { kind: 'text', text: 'This Anchor watches RIFT-7 for the Continuity Office. It compares the histories of this place.' },
-      { kind: 'alert', text: 'RIFT: OPEN', tone: 'bad' },
-      rows(
-        { label: 'First history', value: 'CLOSED', tone: 'good', note: 'B. Venn stayed at the shield until the station fell. The fall closed the Rift forever.' },
-        { label: 'This history', value: 'OPEN', tone: 'bad' },
-      ),
+/**
+ * The Anchor record. Agent 6 set the Anchor up in 2914. It watches this place, and it shows the future of the
+ * history that exists now (3207). It also holds the Office's notes on the Keeper, and a note for agent 7.
+ */
+export function analysis(c: WorldContext, full = true): Readable {
+  const d = c.d;
+  const thisHistory: StatusRow = d.governorActive
+    ? { label: 'This history', value: 'CLOSED', tone: 'good', note: 'The Keeper holds the shield in the fall. No tear. No echo. Kesh: safe. Somebody must start the Keeper. The record does not say who.' }
+    : d.seamOpen
+      ? { label: 'This history', value: 'OPEN', tone: 'bad', note: 'A message from the Lantern gave the Rift energy. Everybody left. Nobody held the shield. The Rift opened in 2614.' }
+      : d.flooded || d.burned
+        ? { label: 'This history', value: 'TORN', tone: 'bad', note: 'The station failed on day 2. The shield went dark, and the Rift tore. Kesh: lost.' }
+        : { label: 'This history', value: 'TORN', tone: 'bad', note: 'The same as the first history. Kesh: lost.' };
+  const blocks: Block[] = [
+    { kind: 'text', text: 'Assignment 6 set up this Anchor in 2914. It watches RIFT-7, and it shows the future of the history that exists now.' },
+    rows(
+      {
+        label: 'First history',
+        value: 'TORN',
+        tone: 'bad',
+        note: 'On the last night, B. Venn held the shield alone. She was 1 second late on the last surge. The shield dropped, the Rift tore, and her last 7 seconds went into it. The echo came out over Kesh in 2911. Kesh: lost in 2914.',
+      },
+      thisHistory,
+    ),
+  ];
+  if (!full) {
+    blocks.push({ kind: 'text', text: 'More records are locked. They open when this history reaches a choice.' });
+    return { title: 'Anchor record · Continuity Office', blocks, body: [], style: 'terminal' };
+  }
+  if (d.seamOpen)
+    blocks.push(
       {
         kind: 'log',
         entries: [
-          { time: '20:12', text: 'A message went into the Rift. It gave the Rift energy.', tone: 'warn' },
+          { time: '20:12', text: 'A message went into the Rift, to Tessaly. It gave the Rift energy.', tone: 'warn' },
           { time: '21:40', text: 'Everybody left. Nobody was at the shield.', tone: 'warn' },
           { time: '21:41', text: 'The Rift opened.', tone: 'bad' },
         ],
       },
-      { kind: 'meter', label: 'Worlds reached in 200 years', value: 1, text: '3 WORLDS', tone: 'bad' },
-      { kind: 'text', text: "SEE ALSO: Dosh Okafor's \"Keeper\", a machine that holds the shield with no person. Rejected. It is still in the hangar." },
-      { kind: 'text', text: 'An Anchor can lock one history forever. A lock point waits in this room, in the year 2914.' },
-    ],
-    body: [],
-    style: 'terminal',
-  };
+      { kind: 'meter', label: 'Worlds reached in 200 years', value: 1, text: 'OSTRA · TESSALY · KESH', tone: 'bad' },
+    );
+  blocks.push(
+    {
+      kind: 'text',
+      text: "OFFICE NOTE: Dosh Okafor's Keeper (2611) is the only design that can close RIFT-7 for good. It needs the Rift's symbol, a strong cell (the Wren's main cell, or the Lantern's core), and one person who holds its start lever while the station falls. That person cannot get out.",
+    },
+    { kind: 'alert', text: 'TO AGENT 7: You came from a history where Kesh was dying. You changed the past. That history is no longer here. But you are. You cannot go home to the place you left.', tone: 'warn' },
+  );
+  return { title: 'Anchor record · Continuity Office', blocks, body: [], style: 'terminal' };
 }
 
 export function controlDoor(c: WorldContext): Readable {
