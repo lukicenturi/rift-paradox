@@ -490,45 +490,76 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     mesh(new THREE.SphereGeometry(0.0028, 8, 6), mat(0x7a4436, { flat: false }), nx, noseY + 0.0015, zAt(nx, noseY + 0.0015) - 0.0012, head).scale.set(1.4, 0.6, 1);
   }
 
-  // The mouth, on the mouth line, about as wide as the pupils are apart. Resting: a thin upper lip with a
-  // cupid's bow, a fuller lower lip, and a fine line between them. Smiling: corners up. Talking: open.
+  // The mouth, on the mouth line, about as wide as the pupils are apart. Each lip is one sculpted shape that
+  // lies on the skin. The upper lip: a cupid's bow (2 soft peaks with a dip between them), a small bump in the
+  // middle, thin at the corners. The lower lip: fuller and rounder. A fine dark line where they meet.
+  // Smiling: the corners go up. Talking: open.
   const MOUTH_W = EYE_W * 1.32;
-  const mz = zAt(0, mouthY) - 0.0015;
-  const lipCol = mat(0xb86a6e, { flat: false, roughness: 0.45 });
-  const mouthLine = mat(0x7a3438, { flat: false });
-  // Bend a mouth part around the face, so that its ends follow the cheeks back and do not stand out.
-  const mouthBase = zAt(0, mouthY);
-  const zCache = new Map<number, number>();
-  const curveAt = (x: number) => {
-    const k = Math.round(x * 2000);
-    if (!zCache.has(k)) zCache.set(k, zAt(k / 2000, mouthY) - mouthBase);
-    return zCache.get(k)!;
+  const mz = zAt(0, mouthY);
+  const upperCol = mat(0xa95c62, { flat: false, roughness: 0.4 });
+  const lowerCol = mat(0xbe7076, { flat: false, roughness: 0.35 });
+  const lineCol = mat(0x5e2a2e, { flat: false });
+  // The skin under the mouth (relative to the middle of the mouth line), so that the lips lie on the face.
+  const skinCache = new Map<string, number>();
+  const skinAt = (x: number, y: number) => {
+    const key = `${Math.round(x * 2000)},${Math.round(y * 2000)}`;
+    if (!skinCache.has(key)) skinCache.set(key, zAt(Math.round(x * 2000) / 2000, mouthY + Math.round(y * 2000) / 2000) - mz);
+    return skinCache.get(key)!;
   };
-  const wrap = (m: THREE.Mesh) => {
-    m.updateMatrix();
-    const q = m.geometry.attributes.position as THREE.BufferAttribute;
-    const w = new THREE.Vector3();
-    for (let i = 0; i < q.count; i++) {
-      w.fromBufferAttribute(q, i).applyMatrix4(m.matrix);
-      q.setZ(i, q.getZ(i) + curveAt(w.x) / m.scale.z);
-    }
-    m.geometry.computeVertexNormals();
-  };
+  const gauss1 = (d: number, w: number) => Math.exp(-(d * d) / (w * w));
   const lipSet = (into: THREE.Group, smile: number) => {
-    const half = MOUTH_W / 2;
-    for (const s of [-1, 1]) {
-      const up = mesh(new THREE.SphereGeometry(1, 16, 10), lipCol, s * half * 0.3, 0.0034 + smile * 0.001, -0.001, into);
-      up.scale.set(half * 0.68, 0.0036, 0.0036);
-      up.rotation.z = s * (-0.16 + smile * 0.3);
-      wrap(up);
+    const half = (MOUTH_W / 2) * (1 + 0.06 * smile);
+    // The line between the lips: corners up for a smile; the middle a little down, under the bump.
+    const lineY = (u: number) => smile * 0.0035 * u * u - 0.0006 * gauss1(u, 0.25);
+    const NU = 48;
+    const NV = 10;
+    const lip = (upper: boolean) => {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= NU; i++) {
+        const u = -1 + (2 * i) / NU;
+        const au = Math.abs(u);
+        const taper = Math.pow(Math.max(0, 1 - au * au), 0.75);
+        // Height from the line to the lip's edge, and how far the lip stands out from the skin.
+        const h = upper
+          ? 0.0056 * taper * (1 - 0.24 * gauss1(u, 0.1)) * (1 + 0.2 * gauss1(au - 0.3, 0.16))
+          : 0.0076 * Math.pow(Math.max(0, 1 - Math.pow(au, 2.2)), 0.65);
+        const d = upper ? 0.0032 * Math.pow(taper, 0.8) * (1 + 0.15 * gauss1(u, 0.12)) : 0.005 * Math.pow(Math.max(0, 1 - au * au), 0.6);
+        for (let j = 0; j <= NV; j++) {
+          const v = j / NV; // 0 at the line, 1 at the edge
+          const x = u * half;
+          const y = lineY(u) + (upper ? 1 : -1) * h * v;
+          // Fullest a little away from the line; meets the skin at the edge.
+          const z = d * Math.pow(Math.sin(Math.PI * (0.22 + 0.78 * v)), 0.7) - 0.0005;
+          pos.push(x, y, skinAt(x, y) + z);
+        }
+      }
+      for (let i = 0; i < NU; i++) {
+        for (let j = 0; j < NV; j++) {
+          const a = i * (NV + 1) + j;
+          const b = a + NV + 1;
+          if (upper) idx.push(a, b, a + 1, b, b + 1, a + 1);
+          else idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return mesh(g, upper ? upperCol : lowerCol, 0, 0, 0, into);
+    };
+    lip(true);
+    lip(false);
+    // The line where the lips meet: deepest in the middle, and a small dimple at each corner.
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const u = -1.02 + (2.04 * i) / 24;
+      const x = u * half;
+      const y = lineY(u);
+      const d = 0.0032 * Math.pow(Math.max(0, 1 - u * u), 0.6) * Math.pow(Math.sin(Math.PI * 0.22), 0.7);
+      pts.push(new THREE.Vector3(x, y, skinAt(x, y) + d - 0.0003));
     }
-    const low = mesh(new THREE.SphereGeometry(1, 18, 12), lipCol, 0, -0.0058, -0.0015, into);
-    low.scale.set(half * 0.74, 0.0054, 0.0044);
-    wrap(low);
-    const bend = smile ? 0.06 : 0.25;
-    const line = mesh(new THREE.TorusGeometry(bend, 0.001, 4, 18, (MOUTH_W * 0.95) / bend), mouthLine, 0, bend - smile * 0.002, 0.004, into);
-    line.rotation.z = Math.PI * 1.5 - (MOUTH_W * 0.95) / bend / 2;
-    wrap(line);
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.00042, 5, false), lineCol, 0, 0, 0, into);
   };
   const mouthFlat = new THREE.Group();
   mouthFlat.position.set(0, mouthY, mz);
@@ -539,7 +570,7 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   head.add(mouthSmile);
   lipSet(mouthSmile, 1);
   const mouthOpen = new THREE.Group();
-  mouthOpen.position.set(0, mouthY - 0.002, mz - 0.002);
+  mouthOpen.position.set(0, mouthY - 0.002, mz - 0.0035);
   head.add(mouthOpen);
   mesh(new THREE.SphereGeometry(0.012, 14, 10), mat(0x4a1a1e, { flat: false }), 0, 0, 0, mouthOpen).scale.set(1.6, 0.9, 0.5);
   mesh(rbox(0.02, 0.003, 0.003, 0.001), mat(0xf2ece4, { flat: false }), 0, 0.008, 0.003, mouthOpen);
@@ -615,5 +646,6 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     // A long coat: a little shorter steps, so the legs stay inside it.
     stride: 0.7,
     browY,
+    lips: true,
   };
 }

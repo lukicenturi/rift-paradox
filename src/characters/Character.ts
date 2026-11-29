@@ -131,9 +131,13 @@ export class RigAnimator {
     r.browR.rotation.z += (0.08 + browTilt - r.browR.rotation.z) * k;
     const smiling = em === 'smile' || em === 'smirk';
     r.mouthSmile.visible = smiling && this.talking < 0.2;
-    r.mouthSmile.rotation.z = em === 'smirk' ? Math.PI - 0.25 : Math.PI;
     r.mouthFlat.visible = !smiling && this.talking < 0.2;
-    r.mouthFlat.rotation.z = em === 'sad' || em === 'frown' ? 0.12 : 0;
+    if (r.lips) {
+      r.mouthSmile.rotation.z = em === 'smirk' ? -0.06 : 0;
+    } else {
+      r.mouthSmile.rotation.z = em === 'smirk' ? Math.PI - 0.25 : Math.PI;
+      r.mouthFlat.rotation.z = em === 'sad' || em === 'frown' ? 0.12 : 0;
+    }
     const open = this.talking > 0.05 ? (0.3 + 0.7 * Math.abs(Math.sin(time * 15) * Math.sin(time * 6.3))) * this.talking : 0;
     r.mouthOpen.visible = open > 0.05;
     r.mouthOpen.scale.set(1.2, 0.2 + open * 1.0, 0.4);

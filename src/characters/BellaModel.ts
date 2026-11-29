@@ -36,6 +36,11 @@ export interface BellaRig {
   stride: number;
   /** The rest height of the eyebrows on the head. */
   browY: number;
+  /**
+   * True when the mouth is sculpted lips, built upright for each mood. Then the animator does not turn the
+   * mouth upside down for a smile, and tilts it only a little for a smirk.
+   */
+  lips?: boolean;
 }
 
 const capsule = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 4, 10);
