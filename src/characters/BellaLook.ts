@@ -178,7 +178,6 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   const hair = new THREE.MeshStandardMaterial({ map: hairTex, roughness: 0.62, metalness: 0, alphaTest: 0.5, side: THREE.DoubleSide });
   // The cap and fringe: the same strands, without the ragged tips (they would leave holes on top).
   const hairTop = new THREE.MeshStandardMaterial({ map: drawHair(false), roughness: 0.62, metalness: 0, side: THREE.DoubleSide });
-  const eyeMat = mat(0x2a1a12, { flat: false, roughness: 0.3 });
   const shine = mat(0xffffff, { flat: false, emissive: 0xffffff, emissiveIntensity: 0.6 });
   const lash = mat(0x0c0a0e, { flat: false, roughness: 0.6 });
 
@@ -374,7 +373,6 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   const mouthY = CHIN_Y + 0.22 * FACE_L;
   const toN = (y: number) => (y - 0.13) / 0.16; // head space to the unit sphere's height
   const EYE_N = toN(eyeY);
-  const NOSE_N = toN(noseY);
   const MOUTH_N = toN(mouthY);
   const EYE_W = 0.2 * FACE_L;
   // Eye centres. One eye width from the middle on a flat chart; on the curved face they must sit a little
@@ -391,15 +389,12 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
       const front = THREE.MathUtils.smoothstep(z, 0.2, 0.7);
       const ax = Math.abs(x);
       // Soft eye sockets; light cheekbones; a slight hollow toward the jaw.
-      z -= 0.035 * front * gauss(ax - EYE_XN, 0.12) * gauss(y - EYE_N, 0.09);
+      z -= 0.06 * front * gauss(ax - EYE_XN, 0.17) * gauss(y - EYE_N, 0.1);
+      // Deeper at the inner corner of each eye, beside the nose, so the whole eye stands clear of the face.
+      z -= 0.11 * front * gauss(ax - EYE_XN * 0.55, 0.12) * gauss(y - EYE_N + 0.01, 0.06);
       z += 0.012 * front * gauss(ax - 0.5, 0.15) * gauss(y + 0.2, 0.13);
       z -= 0.012 * front * gauss(ax - 0.52, 0.15) * gauss(y + 0.5, 0.12);
-      // The nose: a low, narrow bridge from between the eyes to a small tip just above the nose base.
-      const top = EYE_N + 0.06;
-      const tip = NOSE_N + 0.045;
-      const t = THREE.MathUtils.clamp((top - y) / (top - tip), 0, 1);
-      const rise = y > tip ? 0.006 + 0.15 * Math.pow(t, 2.1) : 0.156 * Math.max(0, 1 - (tip - y) / 0.07);
-      z += front * rise * gauss(x, 0.045 + 0.07 * t);
+      // (The nose is its own finer shape, made below.)
       // Lips and chin: a little forward.
       z += 0.028 * front * gauss(x, 0.22) * gauss(y - MOUTH_N, 0.07);
       z += 0.015 * front * gauss(x, 0.3) * gauss(y - (chinN + 0.15), 0.12);
@@ -421,47 +416,162 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     return ray.intersectObject(probe, false)[0]?.point.z ?? 0.14;
   };
 
-  // The eyes: almond shaped (about 0.43 as tall as wide), level. A brown iris with a dark rim, a pupil, a catch
-  // light; an upper lid over the top of the iris, a lash line that thickens to a small lift at the outer
-  // corner, a soft crease, a light lower lid, and a little pink at the inner corner. The rig scales the eye
-  // group for blinks.
-  const sclera = mat(0xf2ece4, { flat: false, roughness: 0.35 });
-  const iris = mat(0x3d2416, { flat: false, roughness: 0.3 });
-  const rim = mat(0x160c08, { flat: false, roughness: 0.4 });
-  const crease = mat(0xc49a84, { flat: false, roughness: 0.8 });
-  const lowerLid = mat(0xd9b19c, { flat: false, roughness: 0.8 });
-  const caruncle = mat(0xd8908a, { flat: false, roughness: 0.6 });
-  // The white's radius, before its almond stretch. Bigger than the plain eye width: the edges of the eye sink
-  // into the curve of the face, so the visible eye is smaller than the shape.
-  const ER = (EYE_W / 2 / 1.3) * 1.32;
+  // The eyes, built like human eyes: a round eyeball with a painted iris, set into the face. Lids of skin
+  // cover the eyeball except for an almond opening, about 0.37 as tall as wide, with the outer corner a
+  // little higher than the inner corner. The upper lid covers the top of the iris, and the lower lid touches
+  // its bottom. A thin lash line on the upper lid, a soft crease above it, and a little pink at the inner
+  // corner. The rig scales the eye group for blinks.
+  const RE = EYE_W / 2 / Math.sin(0.89); // the eyeball: its front 0.89 rad to each side gives the eye width
+  const IRIS = 0.335; // the iris radius, in radians on the eyeball
+  const eyeTex = (() => {
+    const [c, g] = canvas(1024, 512);
+    // The white: a little warmer and darker toward the sides.
+    const wg = g.createRadialGradient(256, 256, 40, 256, 256, 300);
+    wg.addColorStop(0, '#f4efe9');
+    wg.addColorStop(0.6, '#ebe2da');
+    wg.addColorStop(1, '#d7bfb6');
+    g.fillStyle = wg;
+    g.fillRect(0, 0, 1024, 512);
+    const cx = 256;
+    const cy = 256 + (0.02 / Math.PI) * 512;
+    const ir = (IRIS / (2 * Math.PI)) * 1024;
+    // The iris: dark brown, with fine lines from the pupil, lighter near the pupil and a dark outer ring.
+    const ig = g.createRadialGradient(cx, cy, ir * 0.3, cx, cy, ir);
+    ig.addColorStop(0, '#6b4127');
+    ig.addColorStop(0.55, '#4a2a17');
+    ig.addColorStop(0.85, '#2e1a0f');
+    ig.addColorStop(1, '#120a06');
+    g.fillStyle = ig;
+    g.beginPath();
+    g.arc(cx, cy, ir, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = 0.35;
+    for (let i = 0; i < 90; i++) {
+      const a = (i / 90) * Math.PI * 2 + Math.sin(i * 7.3) * 0.03;
+      g.strokeStyle = i % 3 ? '#7a5034' : '#24140b';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * ir * 0.4, cy + Math.sin(a) * ir * 0.4);
+      g.lineTo(cx + Math.cos(a) * ir * 0.9, cy + Math.sin(a) * ir * 0.9);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = '#060404';
+    g.beginPath();
+    g.arc(cx, cy, ir * 0.36, 0, Math.PI * 2);
+    g.fill();
+    return texture(c);
+  })();
+  const eyeball = new THREE.MeshStandardMaterial({ map: eyeTex, roughness: 0.18, metalness: 0 });
+  const lidRim = mat(0xd9a593, { flat: false, roughness: 0.6 });
+  const crease = mat(0xc89c86, { flat: false, roughness: 0.8 });
+  const caruncle = mat(0xd99c92, { flat: false, roughness: 0.5 });
+  const lowLash = mat(0x5a3c32, { flat: false, roughness: 0.8 });
+  // The opening, in radians on the eyeball. a: across (negative toward the nose), returns the lid edges.
+  const SPAN = 0.89;
+  const lidEdges = (a: number) => {
+    const t = THREE.MathUtils.clamp(a / SPAN, -1, 1);
+    const base = THREE.MathUtils.lerp(-0.02, 0.06, (t + 1) / 2);
+    const open = Math.max(0, 1 - t * t);
+    return {
+      up: base + 0.3 * Math.pow(open, 0.7) * (1 - 0.15 * t),
+      low: base - 0.27 * Math.pow(open, 0.8) * (1 + 0.15 * t),
+    };
+  };
   const eyes: THREE.Object3D[] = [];
   for (const s of [-1, 1]) {
     const ex = s * EYE_X;
-    const e = group(head, ex, eyeY, zAt(ex, eyeY) - 0.003);
-    mesh(new THREE.SphereGeometry(ER, 24, 14), sclera, 0, 0, 0, e).scale.set(1.3, 0.5, 0.45);
-    const ir = ER * 1.3 * 0.44; // the iris: about 44% of the eye's width, as in the chart
-    mesh(new THREE.SphereGeometry(ir, 20, 14), iris, 0, 0.0008, ER * 0.32, e).scale.set(1, 1, 0.35);
-    mesh(new THREE.TorusGeometry(ir * 0.98, 0.0011, 6, 28), rim, 0, 0.0008, ER * 0.32 + ir * 0.33, e);
-    mesh(new THREE.SphereGeometry(ir * 0.42, 14, 10), eyeMat, 0, 0.0008, ER * 0.32 + ir * 0.3, e).scale.set(1, 1, 0.3);
-    mesh(new THREE.SphereGeometry(0.0021, 6, 5), shine, s * 0.0036, 0.0036, ER * 0.32 + ir * 0.38, e);
-    const lid = mesh(new THREE.SphereGeometry(ER * 1.05, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.34), skin, 0, 0.0018, 0.0004, e);
-    lid.scale.set(1.3, 0.54, 0.48);
-    mesh(new THREE.TorusGeometry(ER * 1.32, 0.0019, 5, 24, Math.PI), lash, 0, 0.0016, ER * 0.2, e).scale.set(1, 0.39, 1);
-    const lift = mesh(rbox(0.008, 0.0021, 0.004, 0.001), lash, s * (EYE_W / 2 + 0.0015), 0.0028, ER * 0.18, e);
-    lift.rotation.z = s * 0.32;
-    const fold = mesh(new THREE.TorusGeometry(ER * 1.42, 0.0007, 4, 24, Math.PI * 0.8), crease, 0, 0.0062, ER * 0.1, e);
-    fold.rotation.z = Math.PI * 0.1;
-    fold.scale.set(1, 0.42, 1);
-    const low = mesh(new THREE.TorusGeometry(ER * 1.28, 0.0007, 4, 22, Math.PI * 0.8), lowerLid, 0, -0.0004, ER * 0.2, e);
-    low.rotation.z = Math.PI + Math.PI * 0.1;
-    low.scale.set(1, 0.4, 1);
-    mesh(new THREE.SphereGeometry(0.0021, 8, 6), caruncle, -s * (EYE_W / 2 - 0.002), -0.0006, ER * 0.25, e);
+    // The eyeball is a little flat front to back, so that the whole opening stands clear of the face.
+    const e = group(head, ex, eyeY, zAt(ex, eyeY) + 0.0026 - RE * 0.55);
+    e.scale.z = 0.55;
+    // Turned a little toward the nose, as the face curves; the eyeball turns back, so the eyes look ahead.
+    e.rotation.y = s * 0.3;
+    // Points on a sphere around the eyeball centre; a > 0 is toward the outer corner.
+    const onBall = (a: number, b: number, r: number) =>
+      new THREE.Vector3(s * r * Math.sin(a) * Math.cos(b), r * Math.sin(b), r * Math.cos(a) * Math.cos(b));
+    mesh(new THREE.SphereGeometry(RE, 48, 32), eyeball, 0, 0, 0, e).rotation.y = -s * 0.2;
+    // The lids: skin shells just outside the eyeball, open in the almond.
+    const lid = (upper: boolean) => {
+      const NA = 48;
+      const NB = 12;
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= NA; i++) {
+        const a = -1.08 + (2.16 * i) / NA;
+        const edge = upper ? lidEdges(a).up : lidEdges(a).low;
+        for (let j = 0; j <= NB; j++) {
+          const f = j / NB;
+          const b = upper ? THREE.MathUtils.lerp(edge, edge + 0.5, f) : THREE.MathUtils.lerp(edge, edge - 0.26, f);
+          // The lid is thickest at its edge, where it lies on the eyeball.
+          const r = RE + 0.0006 + 0.0009 * (1 - f) * (1 - f) - 0.008 * f * f;
+          const q = onBall(a, b, r);
+          pos.push(q.x, q.y, q.z);
+        }
+      }
+      for (let i = 0; i < NA; i++) {
+        for (let j = 0; j < NB; j++) {
+          const p0 = i * (NB + 1) + j;
+          const p1 = p0 + NB + 1;
+          if (upper === (s > 0)) idx.push(p0, p1, p0 + 1, p1, p1 + 1, p0 + 1);
+          else idx.push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      mesh(g, skin, 0, 0, 0, e);
+    };
+    lid(true);
+    lid(false);
+    // A line along a curve on the eyeball, as a thin tube; w gives the thickness along the curve (0..1).
+    const line = (fn: (a: number) => number, r: number, w: (t: number) => number, m: THREE.Material, a0 = -SPAN, a1 = SPAN) => {
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 28; i++) {
+        const a = a0 + ((a1 - a0) * i) / 28;
+        pts.push(onBall(a, fn(a), r));
+      }
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 56, 1, 6, false);
+      // Taper the tube: scale each ring around its centre point.
+      const q = geo.attributes.position as THREE.BufferAttribute;
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const ring = 7;
+      for (let i = 0; i <= 56; i++) {
+        const c = curve.getPointAt(i / 56);
+        const k = w(i / 56);
+        for (let j = 0; j < ring; j++) {
+          const n = i * ring + j;
+          q.setXYZ(n, c.x + (q.getX(n) - c.x) * k, c.y + (q.getY(n) - c.y) * k, c.z + (q.getZ(n) - c.z) * k);
+        }
+      }
+      geo.computeVertexNormals();
+      return mesh(geo, m, 0, 0, 0, e);
+    };
+    const edgeUp = (a: number) => lidEdges(a).up;
+    const edgeLow = (a: number) => lidEdges(a).low;
+    // The rounded edges of the lids.
+    line(edgeUp, RE + 0.0011, () => 0.0006, lidRim);
+    line(edgeLow, RE + 0.001, () => 0.0005, lidRim);
+    // The upper lash line: thin at the inner corner, fuller toward the outer corner, with a short lift.
+    line((a) => lidEdges(a).up + 0.006, RE + 0.0016, (t) => 0.0003 + 0.0007 * Math.pow(t, 1.2), lash, -SPAN * 0.95, SPAN * 1.02);
+    const flick = line((a) => lidEdges(SPAN).up + 0.006 + (a - SPAN) * 0.9, RE + 0.0016, (t) => 0.001 * (1 - t) + 0.0002, lash, SPAN * 0.95, SPAN * 1.14);
+    flick.renderOrder = 1;
+    // A fine, soft line of lower lashes toward the outer corner.
+    line(edgeLow, RE + 0.0016, (t) => 0.00025 * Math.sin(Math.PI * Math.min(1, t * 1.3)), lowLash, -SPAN * 0.2, SPAN * 0.95);
+    // The crease of the upper lid.
+    line((a) => lidEdges(a).up + 0.17 + 0.03 * (a / SPAN), RE + 0.0009, (t) => 0.0003 * Math.sin(Math.PI * t), crease, -SPAN * 0.75, SPAN * 0.95);
+    // The pink at the inner corner.
+    const car = onBall(-SPAN * 0.93, 0.0, RE + 0.0002);
+    mesh(new THREE.SphereGeometry(0.0015, 10, 8), caruncle, car.x, car.y, car.z, e).scale.set(1, 0.8, 0.7);
+    // A small catch light on the iris.
+    const cl = onBall(-0.12 * s, 0.13, RE + 0.0003);
+    mesh(new THREE.SphereGeometry(0.0011, 8, 6), shine, cl.x, cl.y, cl.z, e);
     eyes.push(e);
   }
 
   // The brows: from above the inner eye corner, peaking above the outer iris (two-thirds along), ending on
   // the line from the nose wing past the outer eye corner. Thicker inside, thin at the tail.
-  const browMat = mat(0x1d1514, { flat: false, roughness: 0.8 });
+  const browMat = mat(0x2a1c17, { flat: false, roughness: 0.8 });
   const BROW_X = EYE_X;
   const brow = (s: number) => {
     const bx = s * BROW_X;
@@ -469,12 +579,12 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     const inner = EYE_X - EYE_W / 2; // above the inner eye corner
     const tail = EYE_X + EYE_W * 0.95;
     // Many small, close pieces that follow the skin: one smooth stroke, not a row of dots.
-    for (let i = 0; i < 40; i++) {
-      const t = i / 39;
+    for (let i = 0; i < 64; i++) {
+      const t = i / 63;
       const x = s * (THREE.MathUtils.lerp(inner, tail, t) - BROW_X);
       const arch = t < 0.65 ? Math.sin((t / 0.65) * Math.PI * 0.5) : Math.cos(((t - 0.65) / 0.35) * Math.PI * 0.5);
       const y = 0.0075 * arch - 0.003 * Math.max(0, t - 0.65) / 0.35;
-      const r = t < 0.65 ? THREE.MathUtils.lerp(0.0031, 0.0026, t / 0.65) : THREE.MathUtils.lerp(0.0026, 0.0011, (t - 0.65) / 0.35);
+      const r = t < 0.65 ? THREE.MathUtils.lerp(0.0024, 0.002, t / 0.65) : THREE.MathUtils.lerp(0.002, 0.0008, (t - 0.65) / 0.35);
       mesh(new THREE.SphereGeometry(r, 8, 6), browMat, x, y, zAt(bx + x, browY + y) - b.position.z + 0.0008, b).scale.set(1.7, 1, 0.55);
     }
     b.rotation.z = s * -0.08;
@@ -483,11 +593,92 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   const browL = brow(1);
   const browR = brow(-1);
 
-  // The nose base: soft wings (as wide as the gap between the eyes) and small nostrils.
-  const noseHalf = EYE_X - EYE_W / 2;
-  for (const s of [-1, 1]) {
-    const nx = s * noseHalf * 0.38;
-    mesh(new THREE.SphereGeometry(0.0028, 8, 6), mat(0x7a4436, { flat: false }), nx, noseY + 0.0015, zAt(nx, noseY + 0.0015) - 0.0012, head).scale.set(1.4, 0.6, 1);
+  // The nose: its own fine shape on the face, as wide as the gap between the eyes. A narrow bridge from
+  // between the eyes, a rounded tip, a wing on each side of the tip with a soft groove around it, and the
+  // nostrils under the tip.
+  {
+    const noseHalf = EYE_X - EYE_W / 2;
+    const topY = eyeY + 0.004;
+    const baseY = noseY;
+    const len = topY - baseY;
+    const x0 = -noseHalf * 1.45;
+    const x1 = -x0;
+    const y0 = baseY - 0.007;
+    const y1 = topY + 0.006;
+    // The skin under the nose, from a coarse grid of rays (the face is smooth there).
+    const GX = 12;
+    const GY = 16;
+    const grid: number[] = [];
+    for (let j = 0; j <= GY; j++) for (let i = 0; i <= GX; i++) grid.push(zAt(x0 + ((x1 - x0) * i) / GX, y0 + ((y1 - y0) * j) / GY));
+    const skinZ = (x: number, y: number) => {
+      const fx = THREE.MathUtils.clamp(((x - x0) / (x1 - x0)) * GX, 0, GX - 1e-6);
+      const fy = THREE.MathUtils.clamp(((y - y0) / (y1 - y0)) * GY, 0, GY - 1e-6);
+      const i = Math.floor(fx);
+      const j = Math.floor(fy);
+      const u = fx - i;
+      const w = fy - j;
+      const at = (a: number, b: number) => grid[b * (GX + 1) + a];
+      return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - w) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * w;
+    };
+    const smax = (a: number, b: number, k: number) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2 - k / 2;
+    const alaX = noseHalf * 0.7;
+    const alaY = baseY + 0.0042;
+    const alaR = 0.0062;
+    const height = (x: number, y: number) => {
+      const t = (topY - y) / len; // 0 between the eyes, 1 at the nose base
+      if (t < 0) return 0;
+      // The bridge: rises slowly, narrow, a little wider toward the tip; it ends under the tip.
+      const bw = 0.0052 + 0.0022 * Math.min(t, 1);
+      const rise = 0.0012 * THREE.MathUtils.smoothstep(t, 0, 0.25) + 0.0112 * Math.pow(Math.min(t, 0.9), 1.7);
+      const bridge = rise * gauss(x, bw) * (1 - THREE.MathUtils.smoothstep(t, 0.88, 1.03));
+      // The tip: a soft ball at the end of the bridge.
+      const tip = 0.0142 * gauss(x, 0.0068) * gauss((t - 0.87) * len, 0.0062);
+      // The wings: a round lobe on each side of the tip, lower than the tip.
+      const da = Math.hypot((Math.abs(x) - alaX) / alaR, (y - alaY) / (alaR * 0.95));
+      const wing = 0.0034 * Math.exp(-da * da * 1.1);
+      // The groove that goes around the top and the back of each wing.
+      const groove = 0.0006 * gauss(da - 1.15, 0.28) * THREE.MathUtils.smoothstep(y - alaY, -0.004, 0.002);
+      // Where the nose meets the upper lip, in the middle.
+      const columella = 0.0042 * gauss(x, 0.0026) * gauss(y - (baseY + 0.0012), 0.0024);
+      return Math.max(0, smax(smax(bridge, tip, 0.0025), smax(wing, columella, 0.002), 0.004) - groove);
+    };
+    const NX = 64;
+    const NY = 72;
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let j = 0; j <= NY; j++) {
+      for (let i = 0; i <= NX; i++) {
+        const y = y0 + ((y1 - y0) * j) / NY;
+        // Narrower toward the top, so that the patch stays clear of the inner corners of the eyes.
+        const halfW = THREE.MathUtils.lerp(x1, noseHalf * 0.7, THREE.MathUtils.smoothstep(y, baseY + 0.012, topY - 0.01));
+        const x = -halfW + (2 * halfW * i) / NX;
+        // Fade to nothing at the edge of the patch, so the nose grows out of the face.
+        const ex = 1 - THREE.MathUtils.smoothstep(Math.abs(x) / halfW, 0.75, 1);
+        const ey = THREE.MathUtils.smoothstep(y, y0, y0 + 0.003) * (1 - THREE.MathUtils.smoothstep(y, y1 - 0.004, y1));
+        pos.push(x, y, skinZ(x, y) + height(x, y) * ex * ey - 0.0004);
+      }
+    }
+    for (let j = 0; j < NY; j++) {
+      for (let i = 0; i < NX; i++) {
+        const a = j * (NX + 1) + i;
+        idx.push(a, a + 1, a + NX + 1, a + 1, a + NX + 2, a + NX + 1);
+      }
+    }
+    const noseGeo = new THREE.BufferGeometry();
+    noseGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    noseGeo.setIndex(idx);
+    noseGeo.computeVertexNormals();
+    mesh(noseGeo, skin, 0, 0, 0, head);
+    // The nostrils: dark ovals on the under side of the tip, between the tip and each wing.
+    const nostril = mat(0x5a2c24, { flat: false, roughness: 0.9 });
+    for (const s of [-1, 1]) {
+      const nx = s * noseHalf * 0.36;
+      const ny = baseY + 0.0019;
+      const nz = skinZ(nx, ny) + height(nx, ny) - 0.0009;
+      const n = mesh(new THREE.SphereGeometry(1, 12, 8), nostril, nx, ny, nz, head);
+      n.scale.set(0.0021, 0.0008, 0.0016);
+      n.rotation.set(-1.2, 0, s * 0.35);
+    }
   }
 
   // The mouth, on the mouth line, about as wide as the pupils are apart. Each lip is one sculpted shape that
