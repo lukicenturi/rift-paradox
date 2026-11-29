@@ -32,21 +32,45 @@ export interface SaveData {
   talk?: TalkEntry[];
 }
 
-export function writeSave(s: SaveData): void {
+/** Write the save. False when the browser refused (storage full or blocked). */
+export function writeSave(s: SaveData): boolean {
+  const data = JSON.stringify(s);
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, data);
+    return true;
   } catch {
-    // Storage can be full or blocked. The game still runs without a save.
+    // Storage is full: the log photos are the big part. Remove them (the log shows blank frames) and try again.
+    try {
+      localStorage.removeItem(KEY + '-photos');
+      localStorage.setItem(KEY, data);
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 export function loadSave(): SaveData | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as SaveData;
-    if (!s || typeof s !== 'object' || !s.facts || !['past', 'present', 'future'].includes(s.timeline)) return null;
-    return s;
+    if (!s || typeof s !== 'object' || !s.facts || typeof s.facts !== 'object' || !['past', 'present', 'future'].includes(s.timeline)) return null;
+    // Fill in what an older or damaged save does not have, so that Continue always works.
+    return {
+      ...s,
+      x: num(s.x, 0),
+      z: num(s.z, 40),
+      yaw: num(s.yaw, 0),
+      done: strings(s.done),
+      links: strings(s.links),
+      known: s.known === undefined ? undefined : strings(s.known),
+      seenLog: s.seenLog === undefined ? undefined : strings(s.seenLog),
+      talk: Array.isArray(s.talk) ? s.talk.filter((t) => t && typeof t.title === 'string' && Array.isArray(t.lines)) : undefined,
+    };
   } catch {
     return null;
   }

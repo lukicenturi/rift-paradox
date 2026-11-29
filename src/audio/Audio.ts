@@ -216,6 +216,24 @@ export class AudioSystem {
     if (this.master && this.ac) this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ac.currentTime, 0.1);
   }
 
+  private paused = false;
+
+  /**
+   * Pause: stop all sound in place (the music and the sounds continue from the same point after the pause).
+   * This is not the player's mute (M): a pause does not change it.
+   */
+  setPaused(p: boolean): void {
+    this.paused = p;
+    if (!this.ac) return;
+    if (p) void this.ac.suspend();
+    else void this.ac.resume();
+  }
+
+  /** The browser can stop the sound (another tab, a phone call). Start it again when the page is back. */
+  wake(): void {
+    if (this.ac && !this.paused && this.ac.state !== 'running') void this.ac.resume();
+  }
+
   /** Called each frame with the mix of the two timelines (during a transition). */
   update(dt: number, mix: AudioMix): void {
     const ac = this.ac;

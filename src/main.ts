@@ -21,10 +21,33 @@ async function loadFonts(): Promise<void> {
 // Development only: open the page with ?test to play on a separate save slot.
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('test')) useTestSave();
 
+// A phone or a tablet (a touch screen and no mouse): the game needs a keyboard and a mouse. Say so on the start screen.
+if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) {
+  document.querySelector('#start .touch-note')?.classList.remove('hidden');
+}
+
+/** The game cannot start (no WebGL, or the graphics card refused): tell the player, in place of the buttons. */
+function showStartError(): void {
+  const start = document.getElementById('start')!;
+  start.classList.remove('loading');
+  start.querySelectorAll('button').forEach((b) => b.classList.add('hidden'));
+  const note = start.querySelector('.loading-note')!;
+  note.textContent = 'Your browser cannot show 3D graphics (WebGL). Turn on hardware acceleration in the browser settings, or try another browser.';
+  start.classList.add('error');
+}
+
 void loadFonts().then(() => {
   const container = document.getElementById('app')!;
-  const game = new Game(container);
+  let game: Game;
+  try {
+    game = new Game(container);
+  } catch (e) {
+    console.error(e);
+    showStartError();
+    return;
+  }
   game.start();
+  document.getElementById('start')!.classList.remove('loading');
   if (import.meta.env.DEV) {
     void import('./core/debug').then((m) => m.installDebug(game));
   }

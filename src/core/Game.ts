@@ -41,7 +41,7 @@ import { alarmCycle } from '../state/AlarmClock';
 import { mat } from '../world/Materials';
 import { Mirror } from '../world/Mirror';
 import { LANDER_ANCHORS } from '../world/Lander';
-import { loadQuality, setQuality, type QualityLevel, type QualitySettings } from './Quality';
+import { detectQuality, loadQuality, lowerQuality, playerChoseQuality, setQuality, type QualityLevel, type QualitySettings } from './Quality';
 import { BASE_SENSITIVITY, loadSensitivity, saveSensitivity } from './Settings';
 import { setScatterDensity } from '../world/Scatter';
 import { TrackerView, type TrackerScreen } from '../fx/Tracker';
@@ -97,6 +97,15 @@ export class Game {
   private barkCooldown = 0;
   private arrivals = 0;
   private suppressPause = false;
+  /** When the pause started (ms): the Esc that paused the game must not also resume it. */
+  private pausedAt = 0;
+  private relockShown = false;
+  private saveWarned = false;
+  /** The frame rate check: frames and real time in play, to lower the graphics on a slow computer. */
+  private perf = { frames: 0, since: 0, checks: 0 };
+  /** The Restart button asks again before it deletes the progress. */
+  private restartArmed = false;
+  private restartTimer: ReturnType<typeof setTimeout> | undefined;
   private dialogueSpeakers: Partial<Record<string, Speaker>> = {};
   private shownAct = 1;
   private saveTimer = 0;
@@ -141,6 +150,7 @@ export class Game {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
+    this.quality = detectQuality(this.renderer.getContext());
 
     this.input = new Input(this.renderer.domElement);
     this.props = new PropSystem(this.scene, this.causal);
@@ -196,6 +206,9 @@ export class Game {
     this.wireEvents();
     this.resetWorld();
     window.addEventListener('resize', () => this.onResize());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) this.audio.wake();
+    });
     // The mouse wheel scrolls the open log or reader card (the mouse is locked, so the scrollbar cannot be dragged).
     window.addEventListener(
       'wheel',
@@ -256,7 +269,11 @@ export class Game {
     document.querySelectorAll<HTMLElement>('.btn-settings').forEach((b) => b.addEventListener('click', () => show(true)));
     document.getElementById('btn-settings-back')!.addEventListener('click', () => show(false));
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Escape' && !document.getElementById('settings')!.classList.contains('hidden')) show(false);
+      if (e.code === 'Escape' && !document.getElementById('settings')!.classList.contains('hidden')) {
+        show(false);
+        // This Esc only closes the Settings screen: it must not also leave the pause menu.
+        this.pausedAt = performance.now();
+      }
     });
   }
 
@@ -268,7 +285,10 @@ export class Game {
     document.getElementById('btn-continue')!.addEventListener('click', () => this.begin(true));
     document.getElementById('btn-continue')!.classList.toggle('hidden', !loadSave());
     document.getElementById('btn-resume')!.addEventListener('click', () => this.resume());
-    document.getElementById('btn-restart')!.addEventListener('click', () => this.restart());
+    document.getElementById('btn-restart')!.addEventListener('click', () => {
+      if (this.restartArmed) this.restart();
+      else this.armRestart(true);
+    });
     this.wireSettings();
     document.getElementById('btn-again')!.addEventListener('click', () => this.restart());
     this.wireFullscreen();
@@ -277,7 +297,11 @@ export class Game {
       b.addEventListener('click', () => this.decide(b.dataset.c as 'restore' | 'preserve')),
     );
     this.renderer.domElement.addEventListener('click', () => {
-      if (this.mode === 'play' && !this.input.locked) this.input.lock();
+      if ((this.mode === 'play' || this.mode === 'dialogue') && !this.input.locked) {
+        // The first click only takes the mouse back. It does not also skip a line.
+        this.input.lock();
+        return;
+      }
       if (this.mode === 'dialogue') this.dialogue.advance();
     });
 
@@ -382,6 +406,7 @@ export class Game {
     this.seenLog.clear();
     this.logSelected = null;
     this.hintTimer = 0;
+    this.goal = { text: '', time: 0, nudged: false, showAt: 0 };
     this.updateLog(true);
   }
 
@@ -510,6 +535,8 @@ export class Game {
       [21, () => {
         this.toast('Halden Station, planet Ostra. Year 2914. Tab: your log. H: a hint when you are stuck.', 'Awake', 7);
         this.introTime = -1;
+        // The first goal, shown once by itself (the player does not know the H key yet), after this message.
+        this.goal.showAt = this.time + 7.5;
       }],
     ];
     while (this.introStep < steps.length && t >= steps[this.introStep][0]) steps[this.introStep++][1]();
@@ -666,7 +693,7 @@ export class Game {
     if (this.mode === 'start' || this.mode === 'ending' || this.world.get('ending') !== 'none') return;
     // Not in the middle of a conversation: a reload then plays the whole conversation again, from the start.
     if (this.dialogue.active) return;
-    writeSave({
+    const ok = writeSave({
       facts: this.world.snapshot(),
       timeline: this.timeline.active ? this.timeline.from : this.timeline.current,
       x: this.player.position.x,
@@ -678,6 +705,11 @@ export class Game {
       seenLog: [...this.seenLog],
       talk: this.talk,
     });
+    // Tell the player once: without a save, closing the page loses the progress.
+    if (!ok && !this.saveWarned) {
+      this.saveWarned = true;
+      this.toast('Your progress cannot be saved: the browser storage is full or blocked. Keep this page open.', 'Save', 8);
+    }
   }
 
   private loadGame(): void {
@@ -710,18 +742,31 @@ export class Game {
     this.ui.show('#journal', false);
     this.mode = 'pause';
     this.ui.show('#pause', true);
-    this.audio.setMuted(true);
+    this.pausedAt = performance.now();
+    this.armRestart(false);
+    this.audio.setPaused(true);
   }
 
   private resume(): void {
     this.ui.show('#pause', false);
     this.mode = this.dialogue.active ? 'dialogue' : 'play';
     this.dialogue.redraw();
-    this.audio.setMuted(false);
+    this.audio.setPaused(false);
     this.input.lock();
   }
 
+  /** The first click on Restart only asks; a second click within a few seconds restarts. */
+  private armRestart(on: boolean): void {
+    this.restartArmed = on;
+    clearTimeout(this.restartTimer);
+    const b = document.getElementById('btn-restart')!;
+    b.textContent = on ? 'Click again: lose all progress' : 'Restart mission';
+    b.classList.toggle('armed', on);
+    if (on) this.restartTimer = setTimeout(() => this.armRestart(false), 4000);
+  }
+
   restart(): void {
+    this.armRestart(false);
     this.ui.show('#pause', false);
     this.ui.show('#ending', false);
     this.ui.show('#decision', false);
@@ -733,7 +778,7 @@ export class Game {
     this.resetWorld();
     this.mode = 'play';
     this.suppressPause = false;
-    this.audio.setMuted(false);
+    this.audio.setPaused(false);
     this.input.lock();
     this.startIntro();
   }
@@ -992,6 +1037,12 @@ export class Game {
     if (this.mode !== 'pause') this.time += dt;
     const tm = this.timeline;
     this.handleInput();
+    // In the game, but the browser gave the mouse back (a refused lock, Esc in a keypad): ask for a click.
+    const relock = (this.mode === 'play' || this.mode === 'dialogue') && !this.input.locked && this.coldT < 0;
+    if (relock !== this.relockShown) {
+      this.relockShown = relock;
+      this.ui.show('#relock', relock);
+    }
 
     if (this.mode === 'start') this.updateTitleCamera();
     if (this.mode !== 'pause' && this.mode !== 'start') {
@@ -1065,6 +1116,7 @@ export class Game {
     if (this.mode !== 'ending') {
       const obj = currentObjective(this.world.snapshot(), this.causal.get());
       if (this.hintTimer > 0) this.hintTimer -= dt;
+      this.updateGoalHelp(obj.text, obj.act, dt);
       this.ui.setObjective(obj.text, this.hintTimer > 0 && (this.mode === 'play' || this.mode === 'journal'));
       if (this.mode !== 'start') this.updateLog(false);
       if (obj.act > this.shownAct && this.mode !== 'start' && (this.introTime < 0 || this.introTime > 14) && this.time >= this.actHoldUntil && !this.firstJump) {
@@ -1095,6 +1147,7 @@ export class Game {
 
     this.takeLogPhoto();
     this.post.render(dt);
+    this.checkFrameRate();
     this.input.endFrame();
   }
 
@@ -1102,6 +1155,12 @@ export class Game {
     const i = this.input;
     if (i.wasPressed('KeyM')) this.audio.toggleMute();
     switch (this.mode) {
+      case 'pause': {
+        // Esc again: back to the game. Not while the Settings screen is open (Esc closes that first).
+        const settingsOpen = !document.getElementById('settings')!.classList.contains('hidden');
+        if (i.wasPressed('Escape') && !settingsOpen && performance.now() - this.pausedAt > 400) this.resume();
+        break;
+      }
       case 'play': {
         // The cold open: E, Space or Enter skips to the crash.
         if (this.coldT >= 0) {
@@ -1284,7 +1343,35 @@ export class Game {
 
   // ---------- The field log and the hint ----------
 
+  /**
+   * Help with the goal, without spoilers. In the prologue, a new goal shows by itself (the player learns the game).
+   * Later, when one goal stays the same for 3 minutes of play, a short note says that H gives a hint.
+   */
+  private goal = { text: '', time: 0, nudged: false, showAt: 0 };
+  private updateGoalHelp(text: string, act: number, dt: number): void {
+    const g = this.goal;
+    if (g.showAt > 0 && this.time >= g.showAt) {
+      g.showAt = 0;
+      if (act === 0) this.hintTimer = 9;
+    }
+    const ready = this.mode === 'play' && this.coldT < 0 && this.introTime < 0;
+    if (text !== g.text) {
+      g.text = text;
+      g.time = 0;
+      g.nudged = false;
+      if (act === 0 && text && this.introTime < 0) this.hintTimer = 8;
+      return;
+    }
+    if (!ready || !text) return;
+    g.time += dt;
+    if (!g.nudged && g.time > 180 && this.hintTimer <= 0 && !this.ui.toastBusy()) {
+      g.nudged = true;
+      this.toast('Stuck? Press H for a hint.', 'Hint', 5);
+    }
+  }
+
   private showHint(): void {
+    this.goal.time = 0;
     this.hintTimer = 10;
     this.audio.click();
   }
@@ -1610,6 +1697,33 @@ export class Game {
       m.receiveShadow = solid && !o.userData.noReceive;
       m.castShadow = solid && !o.userData.noCast;
     });
+  }
+
+  /**
+   * A slow computer: when the game runs under 35 frames a second for 6 seconds of play, use one level lower.
+   * Only when the player did not choose a level, and at most two times.
+   */
+  private checkFrameRate(): void {
+    const now = performance.now();
+    const playing = this.mode === 'play' && !document.hidden && this.coldT < 0 && this.introTime < 0 && !this.timeline.active;
+    if (!playing || this.perf.checks >= 2 || playerChoseQuality()) {
+      this.perf.frames = 0;
+      this.perf.since = now;
+      return;
+    }
+    this.perf.frames++;
+    const sec = (now - this.perf.since) / 1000;
+    if (sec < 6) return;
+    const fps = this.perf.frames / sec;
+    this.perf.frames = 0;
+    this.perf.since = now;
+    if (fps >= 35) return;
+    const lower = lowerQuality(this.quality);
+    this.perf.checks++;
+    if (!lower) return;
+    this.quality = lower;
+    this.applyQuality();
+    this.toast(`The game runs slowly, so the graphics are now ${lower.label}. You can change this in Settings.`, 'Graphics', 6);
   }
 
   private applyQuality(): void {

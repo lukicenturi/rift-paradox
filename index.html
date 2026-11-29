@@ -37,13 +37,14 @@
         <div class="state"></div>
       </div>
       <div id="crosshair"></div>
+      <div id="relock" class="hidden"><b>Click</b>to continue</div>
       <div id="prompt"></div>
       <div id="toast"></div>
       <div id="bark"></div>
       <div id="cause-card"></div>
       <div id="coldopen" class="hidden"><div class="log"></div><div class="skip"><b>E</b> Skip</div></div>
       <div id="actcard"><div class="sub"></div><div class="title"></div></div>
-      <div id="hint"><span class="k-tracker"><b>F</b>Tracker</span><span><b>Tab</b>Log</span><span><b>H</b>Hint</span><span><b>Esc</b>Pause</span></div>
+      <div id="hint"><span class="k-move"><b>WASD</b>Move</span><span class="k-move"><b>Shift</b>Run</span><span class="k-move"><b>E</b>Use</span><span class="k-tracker"><b>F</b>Tracker</span><span><b>Tab</b>Log</span><span><b>H</b>Hint</span><span><b>Esc</b>Pause</span></div>
     </div>
 
     <div id="dialogue" class="hidden">
@@ -150,7 +151,7 @@
       </div>
     </div>
 
-    <div id="start">
+    <div id="start" class="loading">
       <div class="inner">
         <img class="emblem" src="/favicon.svg" alt="" width="88" height="88" />
         <h1>Rift Paradox</h1>
@@ -159,6 +160,8 @@
         <button id="btn-start">New game</button>
         <button id="btn-fullscreen" class="ghost">Play in fullscreen</button>
         <button class="btn-settings ghost">Settings</button>
+        <div class="loading-note">Loading the station...</div>
+        <div class="touch-note hidden">This game needs a keyboard and a mouse. Please play on a computer.</div>
         <div class="small">Headphones are recommended. About one hour, in four acts. Your progress saves itself.</div>
       </div>
     </div>

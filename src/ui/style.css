@@ -47,6 +47,7 @@ body {
 /* ---------- Key caps (used everywhere: <b>E</b>) ---------- */
 #prompt b,
 #hint b,
+#relock b,
 .controls b,
 .close b,
 #dialogue .more b,
@@ -2571,4 +2572,73 @@ body {
   border: 0;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   cursor: pointer;
+}
+
+/* ---------- Player help ---------- */
+/* The ghost buttons on the start screen: a dark back, so that the signs of the station behind do not show through. */
+#start button.ghost {
+  background: rgba(10, 13, 24, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+/* In the game, but the mouse is free: one click takes it back. */
+#relock {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: rgba(8, 10, 18, 0.78);
+  border: 1px solid rgba(243, 234, 216, 0.25);
+  border-radius: 6px;
+  pointer-events: none;
+  animation: relock-pulse 1.6s ease-in-out infinite;
+}
+@keyframes relock-pulse {
+  50% {
+    border-color: var(--ochre);
+  }
+}
+
+/* Restart, asked a second time. */
+#pause #btn-restart.armed {
+  color: #10131c;
+  background: #e0573f;
+  letter-spacing: 0.12em;
+}
+
+/* The start screen while the world loads: the buttons wait. */
+#start.loading button {
+  opacity: 0.35;
+  pointer-events: none;
+}
+#start .loading-note,
+#start .touch-note {
+  margin-top: 10px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--ochre);
+}
+#start:not(.loading) .loading-note {
+  display: none;
+}
+
+/* The keys to move, in the hint strip until the player knows them. */
+#hint .k-move {
+  color: var(--ochre);
+}
+#start.error .loading-note {
+  display: block;
+  max-width: 420px;
+  color: #ff8a70;
+}
+#hud.has-tracker .k-move {
+  display: none;
 }
