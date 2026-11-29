@@ -255,3 +255,104 @@ function face(g: CanvasRenderingContext2D, x: number, y: number, s: number, laug
     g.fill();
   }
 }
+
+/**
+ * The child's drawing in the agent's lander: wax crayon on paper. A table with plates for a family, one empty
+ * chair pulled out, a window with the line of light in the sky of Kesh, and the words "I SAVED YOUR SEAT".
+ * Nobody in it has a face that says who they are, so the agent can be anybody.
+ */
+export function childDrawing(): HTMLCanvasElement {
+  const hit = cache.get('drawing');
+  if (hit) return hit;
+  const W = 560;
+  const H = 420;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  // Paper, a little creased.
+  g.fillStyle = '#f4efe2';
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(120,100,70,0.12)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(W * 0.5, 0);
+  g.lineTo(W * 0.52, H);
+  g.stroke();
+  // A wobbly crayon line: a few passes with small random offsets.
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
+  const crayon = (color: string, width: number, pts: [number, number][], close = false) => {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x + rnd() * 2, y + rnd() * 2) : g.moveTo(x + rnd() * 2, y + rnd() * 2)));
+      if (close) g.closePath();
+      g.stroke();
+    }
+  };
+  const fill = (color: string, pts: [number, number][]) => {
+    g.fillStyle = color;
+    g.globalAlpha = 0.55;
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.fill();
+    g.globalAlpha = 1;
+  };
+  // The window, with the night sky of Kesh and the line of light in it.
+  fill('#2c3a78', [[340, 40], [520, 40], [520, 150], [340, 150]]);
+  crayon('#1d2450', 4, [[340, 40], [520, 40], [520, 150], [340, 150]], true);
+  crayon('#1d2450', 3, [[430, 40], [430, 150]]);
+  crayon('#c9b6ff', 5, [[360, 120], [395, 95], [440, 80], [500, 58]]);
+  for (const [x, y] of [[360, 60], [470, 120], [500, 100], [380, 140]]) crayon('#ffe680', 3, [[x - 4, y], [x + 4, y]]);
+  // The table, with plates.
+  fill('#b5713a', [[60, 250], [330, 250], [330, 270], [60, 270]]);
+  crayon('#7a4520', 5, [[60, 250], [330, 250], [330, 270], [60, 270]], true);
+  crayon('#7a4520', 5, [[80, 270], [80, 360]]);
+  crayon('#7a4520', 5, [[310, 270], [310, 360]]);
+  for (const x of [105, 175, 245, 300]) {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.ellipse(x, 246, 22, 7, 0, 0, Math.PI * 2);
+    g.fill();
+    crayon('#8aa0b8', 2, [[x - 22, 246], [x + 22, 246]]);
+  }
+  // Two people at the table (the child and a grown-up): round heads, smiles, stick arms.
+  const person = (x: number, h: number, color: string) => {
+    fill(color, [[x - 18, 250], [x + 18, 250], [x + 14, 250 - h], [x - 14, 250 - h]]);
+    g.strokeStyle = '#5a3a28';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(x, 250 - h - 18, 17, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.arc(x, 250 - h - 16, 8, 0.2, Math.PI - 0.2);
+    g.stroke();
+    crayon('#5a3a28', 3, [[x - 18, 250 - h * 0.6], [x - 34, 250 - h * 0.3]]);
+    crayon('#5a3a28', 3, [[x + 18, 250 - h * 0.6], [x + 34, 250 - h * 0.3]]);
+  };
+  person(110, 70, '#e86a5a');
+  person(185, 45, '#58b06a');
+  // The empty chair, pulled out a little, with a big heart over it.
+  crayon('#3a6fd0', 6, [[262, 300], [262, 180], [300, 180], [300, 300]]);
+  crayon('#3a6fd0', 6, [[262, 300], [330, 300]]);
+  crayon('#3a6fd0', 6, [[330, 300], [330, 360]]);
+  crayon('#e0405a', 4, [[281, 160], [266, 140], [270, 125], [281, 132], [292, 125], [296, 140]], true);
+  // The words, in big uneven crayon letters.
+  g.fillStyle = '#d0403a';
+  g.font = 'bold 30px "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif';
+  g.save();
+  g.translate(40, 395);
+  g.rotate(-0.03);
+  g.fillText('I SAVED YOUR SEAT.', 0, 0);
+  g.restore();
+  g.fillStyle = '#3a6fd0';
+  g.font = 'bold 22px "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif';
+  g.fillText("DON'T BE LATE!", 360, 220);
+  cache.set('drawing', c);
+  return c;
+}

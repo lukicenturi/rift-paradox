@@ -24,7 +24,7 @@ import { InteractionSystem } from '../interaction/Interaction';
 import { DialogueRunner, SPEAKER_NAME, type Step } from '../dialogue/Dialogue';
 import { pickConversation, ARRIVAL_BARKS, ARRIVAL_BARKS_FIRST } from '../dialogue/bellaLines';
 import type { Readable } from '../dialogue/readables';
-import { currentObjective, currentAct, ACT_TITLES } from '../mission/Mission';
+import { currentObjective, currentAct, dayOf, ACT_TITLES } from '../mission/Mission';
 import { registerInteractables } from '../mission/Interactables';
 import { AudioSystem, type Surface } from '../audio/Audio';
 import { UI, TIMELINE_COLOR } from '../ui/UI';
@@ -380,7 +380,7 @@ export class Game {
       if (e.fact === 'hasGovernor' && e.value) this.tracker.showItem('keeper');
       if (e.fact === 'hasWrench' && e.value) this.tracker.showItem('wrench');
       if (e.fact === 'carriedCell' && e.value !== 'none') this.tracker.showItem(e.value === 'lantern' ? 'lantern-core' : 'wren-cell');
-      if (e.fact === 'hasTorqueKey' && e.value) this.toast('Bella gave you her torque key. It opens tight bolts.', 'Item');
+      if (e.fact === 'hasTorqueKey' && e.value) this.toast(this.world.get('keptQuiet') ? 'Dosh gave you his spare torque key. It opens tight bolts.' : 'Bella gave you her torque key. It opens tight bolts.', 'Item');
       if (e.fact === 'hasRelayCore' && e.value) this.toast('Dosh gave you a new relay core for the comm array.', 'Item');
       if (e.fact === 'hasGovernor' && e.value) this.toast("Dosh gave you the Keeper. It is heavy.", 'Item');
       if (e.fact === 'carriedCell' && e.value !== 'none') this.toast(e.value === 'lantern' ? "You carry the Lantern's core. It is warm." : "You carry the Wren's power cell. It hums.", 'Item');
@@ -452,10 +452,10 @@ export class Game {
   private coldT = -1;
   private coldBeep = 0;
   private static readonly COLD_LINES: { at: number; text: string; cls?: string }[] = [
-    { at: 0.5, text: 'CONTINUITY OFFICE · ASSIGNMENT 7', cls: 'head' },
-    { at: 1.5, text: 'LANDER K-7 · APPROACH TO OSTRA' },
+    { at: 0.5, text: 'CONTINUITY OFFICE · ASSIGNMENT 7 · LAST LANDER', cls: 'head' },
+    { at: 1.5, text: 'LANDER K-7 · FROM KESH TO OSTRA' },
     { at: 2.5, text: 'TARGET: HALDEN RELAY STATION' },
-    { at: 3.6, text: 'SIGNAL FROM THE STATION: 7 SECONDS, AGAIN AND AGAIN' },
+    { at: 3.6, text: 'THE SIGNAL: 7 SECONDS, AGAIN AND AGAIN' },
     { at: 4.6, text: '', cls: 'gap' },
     { at: 5.0, text: '21:09  SIGNAL STRENGTH 140%' },
     { at: 6.2, text: '21:10  SIGNAL STRENGTH 380%', cls: 'warn' },
@@ -538,17 +538,17 @@ export class Game {
       [2.5, () => this.audio.heartbeat(0.5)],
       [3.2, () => {
         this.audio.radioStatic(0.8);
-        this.ui.bark('Radio', '...gent? Agent, do you hear me? Your lander is down.', 4);
+        this.ui.bark('Radio', '...gent? Agent 7, do you hear me? Your lander is down.', 4);
       }],
       [3.6, () => this.audio.heartbeat(0.4)],
       [4.8, () => this.audio.heartbeat(0.35)],
       [7.6, () => {
         this.audio.radioStatic(0.6);
-        this.ui.bark('Radio', 'That signal from the station... it pulled you out of the sky. We are losing y...', 4.5);
+        this.ui.bark('Radio', 'The signal pulled you down, like the others. You are the last lander we have...', 4.5);
       }],
       [12.2, () => {
         this.audio.radioStatic(1.2);
-        this.ui.bark('Radio', 'Keep your beacon on. Whatever happens, keep the beacon on. We will come for y...', 5);
+        this.ui.bark('Radio', 'Keep your beacon on. We will come for you when it is over. Kesh is counting on y...', 5);
       }],
       [17.5, () => this.audio.radioStatic(1.6)],
       [21, () => {
@@ -1003,6 +1003,14 @@ export class Game {
         5200,
       );
     }
+    // After her remains in the chair: the first time back, she laughs somewhere in the station. She does not know.
+    if (this.world.get('seenBellaRemains') && !this.world.get('heardLaugh') && this.bella.visibleLive) {
+      this.world.set('heardLaugh', true, 'past');
+      this.barkCooldown = 30;
+      setTimeout(() => this.bellaBark('Ha! Dosh, that is the worst joke I ever heard. Tell it again.', this.distToBella() > 10), 1500);
+      setTimeout(() => this.ui.bark('You', '(She laughs. She does not know about the chair.)', 5), 6000);
+      return;
+    }
     if (this.distToBella() < 10 && this.bella.visibleLive && this.barkCooldown <= 0 && !this.dialogue.active) {
       const pool = this.arrivals === 0 && !this.world.get('metBella') ? ARRIVAL_BARKS_FIRST : ARRIVAL_BARKS;
       this.bellaBark(pool[this.arrivals % pool.length]);
@@ -1122,7 +1130,9 @@ export class Game {
     this.ui.setTimeline(tm.active ? tm.from : tm.current, tm.active ? tm.to : null, tm.active ? tm.progress : 0);
     const room = insideStation(this.player.position.x, this.player.position.z);
     const inLander = tm.current !== 'past' && Math.abs(this.player.position.x - 6) < 2.3 && Math.abs(this.player.position.z - 40.6) < 1.5;
-    const yearTag = this.world.get('pastUnlocked') ? { past: '2614 · Past', present: '2914 · Present', future: '3207 · Future' }[tm.current] : 'Location';
+    const yearTag = this.world.get('pastUnlocked')
+      ? { past: `2614 · Day ${dayOf(this.world.snapshot(), this.causal.get())} of 9`, present: '2914 · Present', future: '3207 · Future' }[tm.current]
+      : 'Location';
     this.ui.setLocation(room ? ROOM_NAMES[room] : inLander ? 'Your lander · crashed' : 'Outside · planet Ostra', yearTag);
     this.updateTracker(dt);
     if (this.mode === 'play' || this.mode === 'dialogue') {
@@ -1283,7 +1293,7 @@ export class Game {
     if (ctx.timeline === 'present' && insideStation(p.x, p.z) === 'hall' && p.z < 4 && Math.abs(p.x + 0.1) < 7.5) {
       if (!ctx.d.treeHoldsDome && !W.get('seenFallenDome')) {
         W.set('seenFallenDome', true, 'present');
-        this.ui.bark('You', 'The control room door and the workshop door are blocked. A big piece of the dome fell on this wall.', 5);
+        this.ui.bark('You', 'The control room door and the workshop door are blocked. A big piece of the dome fell on this wall. Dead roots from the tree still hold a few rocks back. (If these roots were alive and strong...)', 8);
       } else if (ctx.d.treeHoldsDome && !W.get('sawTreeHold')) {
         // The roots of the tree hold the rocks back. There is a gap at each door, but a low one.
         const changed = W.get('seenFallenDome');

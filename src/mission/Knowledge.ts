@@ -142,7 +142,7 @@ export const LOG_CARDS: LogCard[] = [
     x: 120,
     y: 350,
     facts: [
-      { id: 'q1', text: "Bella's tree, in the middle of the main hall, grows from a seed that her father sent from Tessaly. The air machine keeps it alive.", when: (f) => f.metBella },
+      { id: 'q1', text: "Bella's tree, in the middle of the main hall, grows from a seed that her father brought from Tessaly. The air machine keeps it alive.", when: (f) => f.metBella },
       { id: 'q2', text: 'In my time, a piece of the dome fell on the north wall of the hall. It blocks the control room door and the workshop door.', when: (f) => f.seenFallenDome },
       { id: 'q5', text: 'The air machine needs two people: one holds the rotor free, one pulls the breaker. Bella was alone. Dosh never came.', when: (f) => f.metBella },
       { id: 'q6', text: 'In my time, a note on the dead machine says: "Needs two people. Nobody had time." In the first history, nobody came, and the tree died.', when: (f) => f.readRecyclerNote },
@@ -158,7 +158,7 @@ export const LOG_CARDS: LogCard[] = [
     y: 205,
     facts: [
       { id: 'v1', text: 'The engineer of Halden, in 2614. She fixes everything. She lives only in the past.', when: (f) => f.metBella },
-      { id: 'v2', text: 'I helped her fix the air machine. She gave me her torque key. It opens tight bolts.', when: (f) => f.hasTorqueKey },
+      { id: 'v2', text: 'I got a torque key for the coupler. It opens tight bolts.', when: (f) => f.hasTorqueKey },
       { id: 'v3', text: 'Her brother Elias lives on Tessaly. They have not talked for 6 years, since their father died.', when: (f) => f.lantern1 },
       { id: 'v4', text: 'Her father wrote: "I chose." It was not her fault. She knows it now.', when: (f) => f.letterTalk },
       { id: 'v5', text: 'In the future there is a stone for her. She died at the station in 2614.', when: (f, d) => f.visitedFuture && !d.bellaSurvived },
@@ -176,8 +176,8 @@ export const LOG_CARDS: LogCard[] = [
     y: 205,
     facts: [
       { id: 'g1', text: 'In the generator room (west door of the main hall). In my time it is dead. In 2614 it gives only 40% power.', when: (f) => f.seenGenerator || f.readGeneratorLog || f.metBella },
-      { id: 'g1b', text: 'At 40% the generator is wearing itself out: the coupler is upside down. In the first history it burns out in 2614. Then the shield has no power.', when: (f) => f.readGeneratorLog || f.hasTorqueKey },
-      { id: 'g2', text: 'The coupler on its side is upside down. Its arrow points down, but the label says UP. Nobody fixed it.', when: (f) => f.readGeneratorLog },
+      { id: 'g1b', text: 'At 40% the generator is wearing itself out: the coupler is upside down. In the first history it dies on the last night, during the fall. The shield gets weak.', when: (f) => f.readGeneratorLog || f.hasTorqueKey },
+      { id: 'g2', text: 'In my time the cover is off, and I can see it: the coupler is upside down. In 2614 the cover hides it. Bella cannot see it.', when: (f) => f.readGeneratorLog },
       { id: 'g6', text: 'The coupler only turns while the generator is stopped. But the generator powers the Rift shield. That is why nobody fixed it.', when: (f) => f.knowCouplerRule || (f.hasTorqueKey && f.metBella) },
       { id: 'g7', text: 'The shield has backup cells in the control room. They last 60 seconds.', when: (f) => f.knowBackup || f.hasTorqueKey },
       { id: 'g3', text: 'I put the shield on backup, stopped the generator, turned the coupler and started it again. Full power now.', when: (f) => f.generatorRepaired },
@@ -196,8 +196,8 @@ export const LOG_CARDS: LogCard[] = [
     x: 620,
     y: 205,
     facts: [
-      { id: 'c1', text: 'With full power, the ice tank broke. In my time the station is under water.', when: (f) => f.seenFlood },
-      { id: 'c2', text: 'With full power and no cooling, the generator room burned.', when: (f) => f.seenFire },
+      { id: 'c1', text: "With full power, the ice tank breaks on day 2, at 03:10, on Bella's shift. She is never found. In 2614 it is still day 1.", when: (f) => f.seenFlood },
+      { id: 'c2', text: "With full power and no cooling, the generator room burns on day 2, on Bella's shift. She is never found. In 2614 it is still day 1.", when: (f) => f.seenFire },
       { id: 'c3', text: 'Pump room (east door). Pipe B sends the heat to the ice tank. It is too small for full power.', when: (f) => f.readCoolingLog || f.talkedCooling },
       { id: 'c4', text: 'Pipe A sends the heat outside, to the radiator. Valves A and B are in the pump room.', when: (f) => f.readCoolingLog || f.talkedCooling },
       { id: 'c5', text: 'The radiator shutters are closed since the dust storm. They are outside, on the wall of the pump room.', when: (f) => f.talkedCooling || f.shutterOpen },

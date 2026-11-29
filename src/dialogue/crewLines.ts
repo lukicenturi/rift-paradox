@@ -9,6 +9,20 @@ import type { Derived } from '../state/Causality';
 
 export const DOSH_CONVERSATIONS: Conversation[] = [
   {
+    // M2, the quiet way: the player did not tell Bella the fault. She found it herself at dawn, too late to fix it.
+    id: 'dosh-key',
+    when: (f) => f.keptQuiet && !f.hasTorqueKey && !f.generatorRepaired,
+    steps: [
+      { who: 'dosh', text: 'You are the stranger Bella talks about. Good. I need to talk to you.', emo: 'neutral', pose: 'hips' },
+      { who: 'dosh', text: 'Bella was just here. She thinks she found the fault: the coupler is upside down. Upside down! For years!', emo: 'surprise', pose: 'gesture' },
+      { who: 'dosh', text: 'But she is too tired from her night shifts. And Rourke says nobody stops that generator. Not with the shield on it.', emo: 'frown', pose: 'arms' },
+      { who: 'dosh', text: 'You looked at it too, she says. You did not look surprised. Hm.', emo: 'raise', pose: 'arms' },
+      { who: 'dosh', text: 'Here. My spare torque key. Switch the shield to its backup cells in the control room. Then you have one minute to stop it, turn the coupler, and start it again.', emo: 'neutral', pose: 'point' },
+      { who: 'dosh', text: 'If you break my generator, I break you. Go.', emo: 'smirk', pose: 'point' },
+      { set: { hasTorqueKey: true } },
+    ],
+  },
+  {
     id: 'dosh-governor',
     when: (f) => f.knowGovernor && !f.hasGovernor,
     steps: [
@@ -33,7 +47,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
           {
             text: "(Ask for the Wren's cell.)",
             then: [
-              { who: 'dosh', text: 'Bella is thirty. I am seventy-one. My knees hate shuttles anyway.', emo: 'sad', pose: 'hips' },
+              { who: 'dosh', text: 'Bella is twenty-eight. I am seventy-one. My knees hate shuttles anyway.', emo: 'sad', pose: 'hips' },
               { who: 'dosh', text: 'My cell, my Keeper. So I start it. Do not argue with an old man.', emo: 'neutral', pose: 'arms' },
               { who: 'dosh', text: 'Take it. Do not tell her yet. She will make a speech. I hate speeches.', emo: 'smile', pose: 'point' },
               { set: { carriedCell: 'wren' } },

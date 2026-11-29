@@ -22,6 +22,16 @@ export function registerInteractables(g: Game): void {
   const add = g.interaction.add.bind(g.interaction);
   const W = g.world;
 
+  /** The day-2 log, read in 2914: it is still day 1 in 2614, so the agent can stop it. Said once for each disaster. */
+  const thoughtFor = new Set<string>();
+  const dayTwoThought = (c: Parameters<typeof remainsOf>[0]) => {
+    if (c.timeline !== 'present' || !(c.d.flooded || c.d.burned)) return;
+    const key = c.d.flooded ? 'flood' : 'fire';
+    if (thoughtFor.has(key)) return;
+    thoughtFor.add(key);
+    setTimeout(() => g.ui.bark('You', '(Day 2. On her shift. I did that.) ...(But in 2614 it is still day 1. She is still alive. I can stop it.)', 8), 900);
+  };
+
   // ---------- Bella ----------
   add({
     id: 'bella',
@@ -82,6 +92,26 @@ export function registerInteractables(g: Game): void {
       g.toast('Press F to look at your tracker.', 'Item', 6);
     },
   });
+  // The child's drawing, behind the seat: the promise ("I saved your seat").
+  add({
+    id: 'drawing',
+    position: LANDER_ANCHORS.drawing,
+    range: 1.8,
+    label: (c) => (c.timeline === 'present' ? 'Look at the drawing' : null),
+    use: () => g.read(R.drawing()),
+  });
+  // The wreck of Assignment 6: the lander before yours.
+  add({
+    id: 'wreck6',
+    position: LANDER_ANCHORS.wreck6,
+    range: 3.4,
+    label: (c) => (c.timeline === 'present' ? 'Read the old lander' : c.timeline === 'future' ? 'Look at the old lander' : null),
+    use: (c) => {
+      if (c.timeline === 'future') return g.toast('Assignment 6. The lander before yours. Rust and moss.');
+      W.set('readWreck6', true, 'present');
+      g.read(R.wreck6Log());
+    },
+  });
   let beaconRead = false;
   add({
     id: 'lander-beacon',
@@ -133,6 +163,7 @@ export function registerInteractables(g: Game): void {
       g.audio.cellOut();
       g.audio.trackerOn();
       g.toast('The beacon light dies. The alarm stops. It is very quiet. Your tracker wakes up. Hold it up (F) and turn: the signal is loudest where it comes from.', 'Tracker', 8);
+      setTimeout(() => g.ui.bark('You', '(Nobody can find me now. Then I have to find my own way home.)', 5), 8500);
     },
   });
 
@@ -271,7 +302,7 @@ export function registerInteractables(g: Game): void {
     id: 'memorial',
     position: ANCHORS.memorial,
     label: (c) => (c.timeline === 'future' && !c.d.bellaSurvived ? 'Read the stone' : null),
-    use: () => g.read(R.memorial()),
+    use: (c) => g.read(R.memorial(c)),
   });
 
   // ---------- Hall ----------
@@ -387,7 +418,13 @@ export function registerInteractables(g: Game): void {
         return;
       }
       if (!c.facts.hasTorqueKey) {
-        g.toast('The coupler arrow points down. Its label says UP. The bolts are very tight. You need a special key.');
+        g.toast(
+          c.facts.readGeneratorLog
+            ? 'The coupler sits under a steel cover. You cannot see the arrow from here. But you know: it is upside down. The bolts are very tight. You need a special key.'
+            : 'A big coupler on the shaft, under a steel cover. It shakes with the generator. The bolts are very tight. You need a special key.',
+          '',
+          6,
+        );
         g.audio.timeShift('deny');
         return;
       }
@@ -479,10 +516,11 @@ export function registerInteractables(g: Game): void {
     use: (c) => {
       if (c.timeline === 'present') W.set('readGeneratorLog', true);
       g.read(R.generatorLog(c));
+      dayTwoThought(c);
       // The first history: the generator burned out in 2614. Say the link out loud, once.
       if (c.timeline === 'present' && !c.d.presentPowered && !c.d.burned && !W.get('thoughtGenerator')) {
         W.set('thoughtGenerator', true, 'present');
-        setTimeout(() => g.ui.bark('You', '(It burned out in 2614. If somebody had turned that coupler then, it might still run. And the control room door would open.)', 7), 700);
+        setTimeout(() => g.ui.bark('You', '(It died in 2614. If somebody turned that coupler then, it might still run. And the control room door would open.)', 7), 700);
       }
     },
   });
@@ -525,6 +563,7 @@ export function registerInteractables(g: Game): void {
     use: (c) => {
       if (c.d.flooded || c.d.burned) W.set('readCoolingLog', true);
       g.read(R.coolingLog(c));
+      dayTwoThought(c);
     },
   });
 

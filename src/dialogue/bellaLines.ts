@@ -7,16 +7,13 @@ import type { Conversation, Step } from './Dialogue';
 import type { Facts } from '../state/WorldState';
 import type { Derived } from '../state/Causality';
 
+/** The torque key and the plan, after the player tells her the fault (M2). */
 const KEY_HANDOVER: Step[] = [
-  // Why the generator matters: it feeds the shield, and the shield must run long after the crew leaves.
-  { who: 'bella', text: 'The generator gives the station its power. It runs at only 40% now, and at 40% it shakes itself apart. I give it a few weeks.', emo: 'neutral', pose: 'gesture' },
-  { who: 'bella', text: 'It also powers the shield over the Rift. That is a tear in space, under this station. Without the shield, the Rift grows.', emo: 'sad', pose: 'arms', cue: 'dread' },
-  { who: 'bella', text: 'The crew leaves soon. The shield must run for years after that. So the generator must run at full power, not at 40%.', emo: 'frown', pose: 'arms' },
-  { who: 'bella', text: 'I know the fault. The coupler is on the wrong way. But it only turns when the generator stops, and then the shield runs on backup cells. For one minute.', emo: 'frown', pose: 'gesture' },
-  { who: 'bella', text: 'One minute to stop it, turn the coupler, and start it again. Alone, I am too slow. And nobody here dares to try.', emo: 'sad', pose: 'arms' },
-  { who: 'bella', text: 'Here. Take my torque key. It opens the bolts on the coupler.', emo: 'smirk', pose: 'point' },
+  { who: 'bella', text: 'Here. My torque key. It opens the bolts on the coupler.', emo: 'smirk', pose: 'point' },
   { set: { hasTorqueKey: true } },
-  { who: 'bella', text: 'First put the shield on its backup cells: the switch is on the shield console, in the control room. Then you have one minute in the generator room, the west door of the main hall.', emo: 'neutral', pose: 'point' },
+  { who: 'bella', text: 'But the coupler only turns when the generator stops. And when it stops, the shield runs on its backup cells. For one minute.', emo: 'frown', pose: 'gesture' },
+  { who: 'bella', text: 'So: switch the shield to its backup cells. The switch is on the shield console, in the control room. Then you have one minute.', emo: 'neutral', pose: 'point' },
+  { who: 'bella', text: 'Stop the generator, turn the coupler, start it again. West door of the main hall. Alone, I am too slow. Maybe you are not.', emo: 'neutral', pose: 'point' },
   { who: 'bella', text: 'If it works, I can finish my own project too. I will be in my workshop.', emo: 'smile', pose: 'idle' },
 ];
 
@@ -109,7 +106,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     id: 'meet',
     when: (f) => !f.metBella && !f.recyclerFixed,
     steps: [
-      { who: 'bella', text: 'Dosh, look at these leaves. Brown at the edges again... oh.', emo: 'surprise', pose: 'work' },
+      { who: 'bella', text: 'Come on. One more day... Dosh, look at these leaves. Brown at the edges again... oh.', emo: 'surprise', pose: 'work' },
       { who: 'bella', text: "You're not Dosh.", emo: 'raise', pose: 'idle' },
       { who: 'bella', text: 'Who let you in? Never mind. The door has been broken since spring.', emo: 'neutral', pose: 'hips' },
       {
@@ -123,8 +120,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
       },
       { who: 'bella', text: 'That tree is from Dad. He brought the seed from Tessaly when he came here.', emo: 'sad', pose: 'idle' },
       { who: 'bella', text: 'If the air stops, the tree dies. It is the last thing he gave me.', emo: 'sad', pose: 'arms' },
-      { who: 'bella', text: 'The rotor is jammed. To start it, somebody holds the rotor free, and somebody pulls the breaker at the same moment. A job for two people.', emo: 'neutral', pose: 'work' },
-      { who: 'bella', text: 'I called Dosh an hour ago. He is in the hangar with his ship. He is in love with his ship.', emo: 'frown', pose: 'arms' },
+      { who: 'bella', text: 'The rotor is jammed. Somebody must hold it free, and somebody must pull the breaker at the same moment. A job for two people.', emo: 'neutral', pose: 'work' },
       { who: 'bella', text: 'But the tree can wait a day. The generator cannot.', emo: 'frown', pose: 'arms' },
       { set: { metBella: true } },
       {
@@ -136,7 +132,43 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
           },
         ],
       },
-      ...KEY_HANDOVER,
+      { who: 'bella', text: 'It runs at only 40%, and it shakes. A little more every day. I check it every night. I cannot find why.', emo: 'frown', pose: 'gesture' },
+      { who: 'bella', text: 'It powers the shield over the Rift. That is a tear in space, under this station. Without the shield, the Rift grows.', emo: 'sad', pose: 'arms', cue: 'dread' },
+      { who: 'bella', text: 'In nine days we close the station. On the last night, we bring the station down on top of the Rift. The fall seals it.', emo: 'neutral', pose: 'gesture' },
+      { who: 'bella', text: 'The shield must hold until the very end. At 40%, the generator will not last that long.', emo: 'frown', pose: 'arms' },
+      { who: 'bella', text: 'If you know machines, look at it. West door of the main hall. If you do not, stay out of my way.', emo: 'smirk', pose: 'point' },
+    ],
+  },
+  {
+    // M2: the player read the dead generator in 2914, so they know the fault. Tell her, or keep the Office's rule.
+    id: 'fault',
+    when: (f) => f.metBella && f.readGeneratorLog && !f.hasTorqueKey && !f.keptQuiet && !f.generatorRepaired,
+    steps: [
+      { who: 'bella', text: 'You looked at my generator. I can see it on your face. You found something.', emo: 'raise', pose: 'arms' },
+      { who: 'you', text: '(My office has one rule: change nothing. If I tell her, I change her history.)' },
+      {
+        choice: [
+          {
+            text: 'The coupler is upside down.',
+            then: [
+              { who: 'bella', text: '...Upside down. Nobody checks that, because nobody puts it on wrong.', emo: 'surprise', pose: 'gesture' },
+              { who: 'bella', text: 'Nobody knows that. Not even me. How do YOU know?', emo: 'raise', pose: 'hips' },
+              { who: 'you', text: '(The office is not here. Kesh has 30 days.) I just know.' },
+              { who: 'bella', text: 'Fine. Keep your secret. You are right, and that is enough for me today.', emo: 'smirk', pose: 'arms' },
+              { set: { toldFault: true } },
+              ...KEY_HANDOVER,
+            ],
+          },
+          {
+            text: '(Say nothing.)',
+            then: [
+              { who: 'you', text: '(Maybe she finds it herself. Then it is her change, not mine.)' },
+              { who: 'bella', text: 'Nothing? Okay. I will look again tonight, after my shift.', emo: 'frown', pose: 'arms' },
+              { set: { keptQuiet: true } },
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -317,15 +349,18 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     when: (f, d) => f.generatorRepaired && !f.talkedGenerator && !d.coolingRerouted,
     steps: [
       { who: 'bella', text: 'The lights went out. Then they came back BRIGHTER. Did you stop the generator?!', emo: 'surprise', pose: 'gesture' },
-      { who: 'bella', text: 'With the shield on one minute of backup? I wanted to do that for two years. I never dared.', emo: 'frown', pose: 'hips' },
-      { who: 'bella', text: 'Stop, turn, start, all in one minute. I said I was too slow. You were not.', emo: 'raise', pose: 'arms' },
+      { who: 'bella', text: 'With the shield on one minute of backup? For two years, I never dared to stop it.', emo: 'frown', pose: 'hips' },
+      { if: (f) => f.toldFault, who: 'bella', text: 'Stop, turn, start, all in one minute. I said I was too slow. You were not.', emo: 'raise', pose: 'arms' },
       {
         choice: [
           { text: 'It was close.', then: [{ who: 'bella', text: 'Close is good. Close means it worked.', emo: 'smirk', pose: 'hips' }] },
           { text: "You're welcome.", then: [{ who: 'bella', text: "I didn't say thank you yet. But... thank you.", emo: 'smirk', pose: 'arms' }] },
         ],
       },
-      { who: 'bella', text: 'But full power makes a lot of heat. More than this station ever had. I hope the cooling can take it for long.', emo: 'neutral', pose: 'point' },
+      { if: (f) => f.keptQuiet, who: 'bella', text: 'Dosh says that you knew the fault. You knew, and you watched me look for it for hours.', emo: 'frown', pose: 'arms' },
+      { if: (f) => f.keptQuiet, who: 'bella', text: 'I do not know what you are. But next time, tell me.', emo: 'frown', pose: 'arms' },
+      { who: 'bella', text: 'But full power makes a lot of heat. More than this station ever had. I hope the cooling can take it.', emo: 'neutral', pose: 'point' },
+      { who: 'bella', text: 'See you tonight. My shift at the shield starts at midnight.', emo: 'smile', pose: 'idle' },
       { set: { talkedGenerator: true } },
     ],
   },
@@ -380,6 +415,12 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     repeat: true,
     when: (f) => f.fanAsked && !f.recyclerFixed,
     steps: [{ who: 'bella', text: 'The red handle, on the wall at the left of the machine. Wait for my "now", then pull. I need both hands for the rotor.', emo: 'frown', pose: 'work' }],
+  },
+  {
+    id: 'idle-search',
+    repeat: true,
+    when: (f) => f.keptQuiet && !f.hasTorqueKey && !f.generatorRepaired,
+    steps: [{ who: 'bella', text: 'I still cannot find why it shakes. Dosh will look at it too. Go and bother him, not me.', emo: 'frown', pose: 'work' }],
   },
   {
     id: 'idle-generator',

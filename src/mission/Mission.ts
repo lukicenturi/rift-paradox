@@ -18,6 +18,15 @@ export const ACT_TITLES: Record<number, { title: string; sub: string }> = {
   4: { title: 'The Door', sub: 'Act IV' },
 };
 
+/**
+ * The day in 2614 (the station closes on day 9). Time there moves only with the story: each big event is a new day.
+ * The cooling fix ends day 1, so the day-2 disaster in the logs is always still in the future.
+ */
+export function dayOf(f: Readonly<Facts>, d: Derived): number {
+  const events = [d.coolingRerouted, f.recyclerFixed, f.commsRepaired, f.letterTalk, d.lanternTuned || f.keptSymbol, f.bellaKnows, f.governorCell !== 'none'];
+  return Math.min(8, 1 + events.filter(Boolean).length);
+}
+
 /** The act follows the important events in the history. */
 export function currentAct(f: Readonly<Facts>, d: Derived): number {
   if (!f.pastUnlocked) return 0;
@@ -44,17 +53,19 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
     if (f.seenCollapse) return o('The way in is closed in this time. Press 1 to go to the past. Then walk in.');
     return o('Walk to the station (ahead of you) and find a way in.');
   }
-  if (!f.metBella && !f.seenFallenDome) return o('Find the signal. Go to the control room: the north-east door of the main hall.');
+  if (!f.metBella && !f.seenFallenDome) return o('Find the signal. It comes from the control room: the north-east door of the main hall.');
   if (!f.metBella) return o('In this time, rocks block the doors on the north wall of the hall. Press 1 and look at the hall in the past.');
-  if (!f.hasTorqueKey) return o('Talk to Bella (past, main hall).');
-  if (!f.generatorRepaired) {
-    if (!f.readGeneratorLog) return o('Why is the generator weak? Read its terminal in the generator room, in the present (2).');
-    return o('In the past (1): put the shield on its backup cells (control room). Then you have 60 seconds: stop the generator, turn the coupler, start it again.');
+  if (!f.hasTorqueKey) {
+    if (!f.readGeneratorLog) return o('Bella cannot find why the generator shakes. Its terminal in your time may know: the generator room (west door of the hall), in the present (2).');
+    if (f.keptQuiet) return o('You said nothing. Dosh, the mechanic, may help. He is in the hangar, in the past: go outside, then north-east.');
+    return o('You know the fault now. Talk to Bella (past, main hall). Tell her, or keep the rule of your office.');
   }
+  if (!f.generatorRepaired)
+    return o('In the past (1): switch the shield to its backup cells (control room). Then you have 60 seconds: stop the generator, turn the coupler, start it again.');
   if (d.flooded && !f.seenFlood) return o('Go to the present (2). See what full power changed.');
   if (d.burned && !f.seenFire) return o('Go to the present (2). See what full power changed.');
   if (!d.coolingRerouted) {
-    if (!f.readCoolingLog && !f.talkedCooling) return o('The cooling failed. Read the log in the pump room (east door of the main hall), in the present.');
+    if (!f.readCoolingLog && !f.talkedCooling) return o('Something goes wrong on day 2. Read the log in the pump room (east door of the main hall), in the present.');
     if (!f.shutterOpen && f.valveRadiatorOpen) return o('Pipe A has no flow. In the past, go outside. Open the radiator shutters on the wall of the pump room.');
     return o('In the past, in the pump room: open valve A (radiator). Close valve B (ice tank).');
   }

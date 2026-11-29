@@ -13,6 +13,7 @@ import type { Emitter } from './Station';
 import { buildTrackerModel } from './TrackerModel';
 import { alarmLight } from '../state/AlarmClock';
 import { Screen, drawReadout } from './Screen';
+import { childDrawing } from '../ui/Illustrations';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -32,6 +33,10 @@ export const LANDER_ANCHORS = {
   beacon: V(LX + 1.55, 1.2, LZ - HALF_Z - 0.5),
   /** The mission paper, clipped to the inside of the north wall, left of the hatch. */
   brief: V(LX - 1.25, 1.55, LZ - HALF_Z + 0.1),
+  /** The child's drawing, taped to the inside of the south wall, behind the seat. */
+  drawing: V(LX - 1.0, 1.6, LZ + HALF_Z - 0.12),
+  /** The wreck of Assignment 6, west of the second landing pad. Its log screen faces the pad. */
+  wreck6: V(-14.2, 1.1, 36.2),
   /** On the landing pad: the pad top is 0.3 m above the ground. */
   chronometer: V(2.6, 0.31, 35.4),
 };
@@ -97,6 +102,14 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
   sheet.position.z = 0.002;
   brief.add(sheet);
   mesh(rbox(0.1, 0.035, 0.02, 0.006), mat(0x8a8f96, { metalness: 0.7, roughness: 0.35 }), 0, 0.16, 0.008, brief); // The clip.
+  // The child's drawing, taped behind the seat: the promise that the agent carries ("I saved your seat").
+  const drawTex = new THREE.CanvasTexture(childDrawing());
+  drawTex.colorSpace = THREE.SRGBColorSpace;
+  const drawing = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshStandardMaterial({ map: drawTex, roughness: 0.9 }));
+  drawing.position.set(-1.0, 1.6, HALF_Z - 0.08);
+  drawing.rotation.set(0, Math.PI, 0.04);
+  body.add(drawing);
+  for (const sx of [-0.17, 0.17]) mesh(new THREE.BoxGeometry(0.07, 0.025, 0.005), mat(0xd8d0a8, { roughness: 1 }), -1.0 + sx, 1.74, HALF_Z - 0.085, body); // Tape.
   // The hatch release on the inside, next to the hatch (a yellow and black handle).
   mesh(rbox(0.2, 0.34, 0.08, 0.03), warn, 1.25, 1.25, -HALF_Z + 0.12, body);
   mesh(new THREE.BoxGeometry(0.06, 0.2, 0.12), mat(0x111111), 1.25, 1.2, -HALF_Z + 0.18, body);
@@ -131,6 +144,32 @@ export function buildLander(bc: BuildContext, emitters: Emitter[]): void {
     piece.rotation.set(rand() * 0.4, rand() * 6, rand() * 0.4);
   }
   P.prop('lander', { wreck }, (c) => (c.timeline === 'past' ? '' : 'wreck'), V(LX, 1, LZ));
+
+  // ---------- The wreck of Assignment 6 (present and future): the lander before yours ----------
+  // It came down hard and broke in two. Its log screen still glows a little (present).
+  const six = new THREE.Group();
+  const W6 = LANDER_ANCHORS.wreck6;
+  const rust = mat(0x5a4636, { roughness: 0.9, metalness: 0.2 });
+  const front = group(six, W6.x, 0, W6.z);
+  front.rotation.set(0.08, 0.7, -0.12);
+  mesh(rbox(2.4, 2.0, 2.6, 0.08), hull, 0, 1.0, 0, front);
+  mesh(rbox(2.5, 0.18, 2.7, 0.06), hullDark, 0, 2.05, 0, front);
+  mesh(new THREE.SphereGeometry(1.15, 12, 8, 0, Math.PI).rotateY(-Math.PI / 2).scale(0.9, 0.85, 1), hull, -1.2, 1.1, 0, front);
+  mesh(rbox(0.06, 1.6, 2.5, 0.02), scorch, 1.21, 1.0, 0, front); // The torn end.
+  const plate6 = labelPlane(['CONTINUITY OFFICE', 'ASSIGNMENT 6'], 0.9, 0.3, { bg: '#e9ecf2', color: '#2a2f45', font: 40 });
+  plate6.position.set(0, 1.5, 1.31);
+  front.add(plate6);
+  const back = group(six, W6.x + 3.2, 0, W6.z + 1.4);
+  back.rotation.set(-0.1, 0.35, 0.2);
+  mesh(rbox(1.6, 1.6, 2.2, 0.08), hullDark, 0, 0.7, 0, back);
+  mesh(new THREE.CylinderGeometry(0.6, 0.8, 0.9, 10).rotateZ(Math.PI / 2), rust, 1.1, 0.8, 0, back);
+  mesh(new THREE.PlaneGeometry(7, 2.2).rotateX(-Math.PI / 2), scorch, W6.x + 1.8, 0.016, W6.z + 0.7, six).rotation.y = 0.4;
+  // The log screen, on the side of the front piece that faces the pad: a faint green glow.
+  const log6 = mesh(new THREE.PlaneGeometry(0.5, 0.32), glow(0x7dffb0, 0.3), 0.6, 1.1, 1.32, front);
+  log6.rotation.y = 0;
+  P.prop('wreck6', { six }, (c) => (c.timeline === 'past' ? '' : 'six'), V(W6.x, 1, W6.z));
+  bc.col.circle(W6.x, W6.z, 1.9, (c) => c.timeline !== 'past');
+  bc.col.circle(W6.x + 3.2, W6.z + 1.4, 1.3, (c) => c.timeline !== 'past');
 
   // ---------- The hatch (it swings down into a ramp) ----------
   const hatch = new THREE.Group();

@@ -40,7 +40,7 @@ export interface Readable {
   body: string[];
   style?: 'terminal' | 'paper' | 'stone' | 'gauge';
   /** A picture that the game draws (see ui/Illustrations.ts), shown above the text. */
-  image?: 'family-photo';
+  image?: 'family-photo' | 'drawing';
   /** Console widgets, shown above the text. */
   blocks?: Block[];
 }
@@ -58,14 +58,14 @@ export function generatorLog(c: WorldContext): Readable {
       blocks: [
         { kind: 'meter', label: 'Power', value: fixed ? 1 : 0.4, text: fixed ? '100%' : '40%', tone: fixed ? 'good' : 'warn', mark: 1, markLabel: 'design' },
         { kind: 'meter', label: 'Wear', value: fixed ? 0.12 : 0.87, text: fixed ? '12%' : '87%', tone: fixed ? 'good' : 'bad', mark: 0.9, markLabel: 'fails' },
-        ...(fixed ? [] : [{ kind: 'alert', text: 'THE COUPLER IS UPSIDE DOWN. THE GENERATOR RUNS HOT AND SHAKES. IT WILL NOT LAST LONG.', tone: 'bad' } as Block]),
+        ...(fixed ? [] : [{ kind: 'alert', text: 'THE GENERATOR RUNS HOT AND SHAKES. CAUSE: UNKNOWN. IT WILL NOT LAST LONG.', tone: 'bad' } as Block]),
         rows(
           { label: 'Coupler', value: fixed ? 'OK' : 'NOT CHECKED', tone: fixed ? 'good' : 'warn' },
           {
             label: 'Ticket 212',
             value: fixed ? 'CLOSED' : 'OPEN',
             tone: fixed ? 'good' : 'warn',
-            note: '"Is the coupler on the wrong way? To check, we must stop the generator. But the shield cannot lose power." B. Venn (again).',
+            note: '"It shakes more every week. To open it and look, we must stop it. But the shield cannot lose power." B. Venn (again).',
           },
         ),
       ],
@@ -77,14 +77,14 @@ export function generatorLog(c: WorldContext): Readable {
     return {
       title: 'GENERATOR · Emergency log',
       blocks: [
-        { kind: 'alert', text: '2627: FIRE IN THE GENERATOR ROOM', tone: 'bad' },
+        { kind: 'alert', text: '2614, DAY 2, 03:10: FIRE IN THE GENERATOR ROOM', tone: 'bad' },
         rows(
           { label: 'Pipe A (radiator)', value: 'NO FLOW', tone: 'bad' },
           { label: 'Pipe B (ice tank)', value: 'CLOSED', tone: 'warn' },
           { label: 'Generator', value: 'DESTROYED', tone: 'bad' },
-          { label: 'Main power', value: 'NONE', tone: 'bad' },
+          { label: 'Person on duty', value: 'B. VENN', tone: 'bad', note: 'Not found.' },
         ),
-        { kind: 'text', text: 'The cooling boiled away. The heat had nowhere to go.' },
+        { kind: 'text', text: 'Full power, and no cooling. The heat had nowhere to go. It happened on the second night of full power.' },
       ],
       body: [],
       style: 'terminal',
@@ -112,8 +112,8 @@ export function generatorLog(c: WorldContext): Readable {
         kind: 'log',
         entries: [
           { time: 'BUILD', text: 'The coupler was put on upside down.', tone: 'warn' },
-          { time: '2610', text: 'Ticket 212. To fix it, the generator must stop. The shield cannot lose power. Nobody fixed it.' },
-          { time: '2614', text: 'The generator burned out. Main power: none.', tone: 'bad' },
+          { time: '2610', text: 'Ticket 212: the generator shakes. To look inside, it must stop. The shield cannot lose power. Nobody looked.' },
+          { time: '2614', text: 'The last night. The generator died during the fall of the station. Main power: none.', tone: 'bad' },
         ],
       },
     ],
@@ -142,8 +142,9 @@ export function coolingLog(c: WorldContext): Readable {
         {
           kind: 'log',
           entries: [
-            { time: '2614', text: 'Full power. All heat goes into the ice tank.', tone: 'warn' },
-            { time: '2627', text: 'Too much pressure. The tank broke. Water filled the station.', tone: 'bad' },
+            { time: 'DAY 1', text: 'Full power. All heat goes into the ice tank.', tone: 'warn' },
+            { time: 'DAY 2, 03:10', text: 'Too much pressure. The tank broke. Water reached the control room.', tone: 'bad' },
+            { time: 'DAY 2, 03:10', text: 'One person on duty: B. Venn. Not found.', tone: 'bad' },
           ],
         },
       ],
@@ -156,7 +157,13 @@ export function coolingLog(c: WorldContext): Readable {
       blocks: [
         { kind: 'meter', label: 'Temperature', value: 1.6, text: 'OVERHEAT', tone: 'bad', mark: 0.6, markLabel: 'limit' },
         rows(pipeA(c), { label: 'Pipe B (ice tank)', value: 'CLOSED', tone: 'warn' }),
-        { kind: 'log', entries: [{ time: '2627', text: 'The heat had nowhere to go. Fire in the generator room.', tone: 'bad' }] },
+        {
+          kind: 'log',
+          entries: [
+            { time: 'DAY 2, 03:10', text: 'The heat had nowhere to go. Fire in the generator room.', tone: 'bad' },
+            { time: 'DAY 2, 03:10', text: 'One person on duty: B. Venn. Not found.', tone: 'bad' },
+          ],
+        },
       ],
       body: [],
       style: 'terminal',
@@ -245,8 +252,15 @@ export function bellaNote(): Readable {
   };
 }
 
-export function memorial(): Readable {
-  return { title: 'A stone', body: ['BELLA VENN · 2586-2614', 'Engineer. She stayed and held the door.', 'Somebody keeps small lights here.'], style: 'stone' };
+export function memorial(c: WorldContext): Readable {
+  const early = c.d.flooded || c.d.burned;
+  return {
+    title: 'A stone',
+    body: early
+      ? ['BELLA VENN · 2586-2614', 'Engineer. Lost on the second night of full power, at her post.', 'Somebody keeps small lights here.']
+      : ['BELLA VENN · 2586-2614', 'Engineer. She held the shield on the last night, alone.', 'Somebody keeps small lights here.'],
+    style: 'stone',
+  };
 }
 
 export function lanternInspect(c: WorldContext): Readable {
@@ -264,7 +278,7 @@ export function presentGenerator(c: WorldContext): Readable {
   if (c.d.presentPowered) return { title: 'Generator', body: ['It runs. After 300 years, it still runs.'], style: 'paper' };
   return {
     title: 'Generator',
-    body: ['Dead. The coupler on its side has an arrow. The arrow points DOWN, but the label says UP.', 'A terminal stands near the north wall.'],
+    body: ['Dead. The steel cover of the coupler fell off long ago. Now you can see it: the arrow on the coupler points DOWN, but the label says UP.', 'A terminal stands near the north wall.'],
     style: 'paper',
   };
 }
@@ -481,15 +495,47 @@ export function missionBrief(): Readable {
   return {
     title: 'Assignment 7',
     body: [
-      'CONTINUITY OFFICE · FIELD ASSIGNMENT 7',
-      'Place: Halden Relay Station, on the planet Ostra. The station closed in 2614. Nobody has lived there for 300 years.',
-      'Problem: a signal still comes from its control room. It is 7 seconds long, and it plays again and again. Every year it is a little stronger.',
-      'Your job: land near the station. Find the source of the signal. Tell us what it is.',
-      'Look. Listen. Report.',
-      'STANDING RULE OF THE OFFICE: Change nothing. At a rift, small changes do not stay small.',
-      'At the bottom, in pen: "Short job, 7. Be home for dinner."',
+      'CONTINUITY OFFICE · FIELD ASSIGNMENT 7 · THE LAST LANDER',
+      'For 3 years, a sound has come out of the sky over Kesh. It is 7 seconds long, and it plays again and again. It is a voice, too broken to understand.',
+      'With each sound, a thin line of light in the sky gets bigger. When the line opens, the Rift takes Kesh. We think that this happens in about 30 days. 40 million people live on Kesh. There are not enough ships.',
+      'The sound comes from Halden Relay Station, on the planet Ostra. The station closed in 2614. Nobody has lived there for 300 years.',
+      'Six landers went before you. The signal pulled each one out of the sky.',
+      'YOUR JOB: Find where the signal begins. Stop it.',
+      'STANDING RULE OF THE OFFICE: Do not change anything else. At a rift, small changes do not stay small.',
     ],
     style: 'paper',
+  };
+}
+
+/** The child's drawing, taped behind the seat in the lander. */
+export function drawing(): Readable {
+  return {
+    title: 'A drawing',
+    image: 'drawing',
+    body: ['Wax crayon on paper, a little creased. You know every line of it.', 'You promised to be back for dinner.'],
+    style: 'paper',
+  };
+}
+
+/** The log of Assignment 6, the lander before yours. */
+export function wreck6Log(): Readable {
+  return {
+    title: 'Assignment 6 · last log',
+    blocks: [
+      { kind: 'alert', text: 'CRASH LANDING. NO RESCUE.', tone: 'bad' },
+      {
+        kind: 'log',
+        entries: [
+          { time: 'DAY 1', text: 'I am down. The signal pulled me out of the sky, like the others.' },
+          { time: 'DAY 3', text: 'I reached the station. The signal does not come from the beacon. It comes from the shield room.', tone: 'warn' },
+          { time: 'DAY 4', text: 'I set up the Anchor in the shield room. If I fail, 7, it is yours.' },
+          { time: 'DAY 4', text: 'The tracker is getting hot. The signal is very loud now. If it carries me, I will try to', tone: 'bad' },
+        ],
+      },
+      { kind: 'text', text: 'The log stops there.' },
+    ],
+    body: [],
+    style: 'terminal',
   };
 }
 
@@ -510,7 +556,7 @@ export function landerStatus(c: WorldContext): Readable {
   return {
     title: 'Lander · status',
     blocks,
-    body: powered ? ['Nobody can find this lander now.'] : ['Rescue can find the beacon. Do not remove its cell.'],
+    body: powered ? ['The rescue beacon is dark. Nobody can find this lander now.'] : ['Rescue beacon: ON. Without it, nobody can find you. Do not remove its cell.'],
     style: 'terminal',
   };
 }

@@ -75,6 +75,36 @@ export interface Facts {
   seenDoshRemains: boolean;
   seenOwnRemains: boolean;
   readRecyclerNote: boolean;
+  // ---------- Story v2 ----------
+  /** The player read the last log of Assignment 6 (the lander before yours). */
+  readWreck6: boolean;
+  /** M2: the player told Bella that the coupler is upside down. */
+  toldFault: boolean;
+  /** M2: the player said nothing. The torque key comes from Dosh, and Bella trusts the player less. */
+  keptQuiet: boolean;
+  /** After the remains: the player heard Bella laugh in 2614. */
+  heardLaugh: boolean;
+  /** The player switched off the beacon in 2914, and the signal went on. */
+  beaconSilenced: boolean;
+  /** The player cleaned the beacon recording: Bella's 3 sentences to Elias. */
+  heardBellaVoice: boolean;
+  /** M3: the player set the Rift's symbol on the Lantern, or told Bella that it is lost. */
+  gaveSymbol: boolean;
+  keptSymbol: boolean;
+  /** Bella knows the danger and waits for the Keeper before she sends. */
+  bellaHolds: boolean;
+  /** The orphan signal: Elias's reply, recorded in 3207 by the tracker. */
+  replyRecorded: boolean;
+  /** Bella chose to hear the reply, or chose not to. */
+  replyHeard: boolean;
+  replyRefused: boolean;
+  /** The 3207 Anchor records: the truth about home, and the Keeper. */
+  readHomeRecord: boolean;
+  /** The chair: Dosh and Bella said what they want. Who sits there in the end. */
+  chairTalkDosh: boolean;
+  chairTalkBella: boolean;
+  chairTalkRourke: boolean;
+  chair: 'none' | 'dosh' | 'bella' | 'you';
   /** The player asked Rourke for the comm array (she said: safe full power first). */
   askedArray: boolean;
   /** The player put the beacon cell back once (and nobody answered). */
@@ -171,6 +201,23 @@ export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
   seenDoshRemains: false,
   seenOwnRemains: false,
   readRecyclerNote: false,
+  readWreck6: false,
+  toldFault: false,
+  keptQuiet: false,
+  heardLaugh: false,
+  beaconSilenced: false,
+  heardBellaVoice: false,
+  gaveSymbol: false,
+  keptSymbol: false,
+  bellaHolds: false,
+  replyRecorded: false,
+  replyHeard: false,
+  replyRefused: false,
+  readHomeRecord: false,
+  chairTalkDosh: false,
+  chairTalkBella: false,
+  chairTalkRourke: false,
+  chair: 'none',
   askedArray: false,
   cellReturned: false,
   readBrief: false,

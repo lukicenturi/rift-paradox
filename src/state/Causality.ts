@@ -187,14 +187,14 @@ export const CAUSAL_LINKS: CausalLink[] = [
   {
     id: 'flood',
     cause: 'Full power sent all heat to the ice tank (Past).',
-    effect: 'The ice tank broke and water filled the station (Present).',
+    effect: "On day 2, the ice tank broke on Bella's shift. Water filled the station. She was never found (Present).",
     observeIn: 'present',
     holds: (c) => c.d.flooded,
   },
   {
     id: 'fire',
     cause: 'Full power ran with no working cooling (Past).',
-    effect: 'The generator room burned (Present).',
+    effect: "On day 2, the generator room burned on Bella's shift. She was never found (Present).",
     observeIn: 'present',
     holds: (c) => c.d.burned,
   },

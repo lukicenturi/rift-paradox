@@ -90,13 +90,23 @@ describe('dialogue continuity', () => {
 });
 
 describe('the air machine comes after the blocked door', () => {
-  it('Bella does not ask for the fan at the first meeting, and gives the key', () => {
+  it('Bella does not ask for the fan at the first meeting, and does not trust a stranger with her key', () => {
     const facts = f({ pastUnlocked: true, enteredStation: true });
     const conv = pickConversation(facts, derive(facts), new Set());
     expect(conv.id).toBe('meet');
     const { lines } = play(conv.steps, facts);
     expect(lines.join(' ')).not.toMatch(/red handle/);
-    expect(lines.join(' ')).toMatch(/torque key/);
+    expect(lines.join(' ')).not.toMatch(/torque key/);
+  });
+
+  it('the key comes from Bella if the player tells her the fault, or from Dosh if the player says nothing', () => {
+    const facts = f({ pastUnlocked: true, enteredStation: true, metBella: true, readGeneratorLog: true });
+    const conv = pickConversation(facts, derive(facts), new Set(['meet']));
+    expect(conv.id).toBe('fault');
+    expect(play(conv.steps, facts, 0).lines.join(' ')).toMatch(/torque key/);
+    expect(play(conv.steps, facts, 1).lines.join(' ')).not.toMatch(/torque key/);
+    const quiet = f({ ...facts, keptQuiet: true });
+    expect(pickFrom(DOSH_CONVERSATIONS, quiet, derive(quiet), new Set()).id).toBe('dosh-key');
   });
 
   it('she asks only after the player saw the blocked workshop door in 2914', () => {
@@ -183,12 +193,19 @@ describe('Bella does not contradict what she already said', () => {
     expect(play(conv.steps, gen).lines.join(' ')).not.toMatch(/so sure it was the coupler/i);
   });
 
-  it('her first talk names the coupler, the backup switch and the generator room', () => {
+  it('her first talk names the generator room, but not the fault: she does not know it', () => {
     const facts = f({ pastUnlocked: true, enteredStation: true });
     const text = play(pickConversation(facts, derive(facts), new Set()).steps, facts).lines.join(' ');
+    expect(text).toMatch(/West door/);
+    expect(text).not.toMatch(/coupler/);
+  });
+
+  it('when the player tells her the fault, she names the coupler, the backup switch and the generator room', () => {
+    const facts = f({ metBella: true, readGeneratorLog: true });
+    const text = play(pickConversation(facts, derive(facts), new Set(['meet'])).steps, facts).lines.join(' ');
     expect(text).toMatch(/coupler/);
     expect(text).toMatch(/shield console/);
-    expect(text).toMatch(/west door/);
+    expect(text).toMatch(/West door/);
   });
 });
 

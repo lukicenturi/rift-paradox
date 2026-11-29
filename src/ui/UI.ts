@@ -7,7 +7,7 @@ import { SPEAKER_NAME } from '../dialogue/Dialogue';
 import type { Readable, Block } from '../dialogue/readables';
 import { ROOMS, type RoomName } from '../world/Layout';
 import type { CardView } from '../mission/Knowledge';
-import { familyPhoto } from './Illustrations';
+import { childDrawing, familyPhoto } from './Illustrations';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
@@ -354,7 +354,12 @@ export class UI implements DialogueView {
     const card = $('#reader .card');
     card.className = 'card ' + (r.style ?? 'terminal');
     card.querySelector<HTMLElement>('.title')!.textContent = r.title;
-    const img = r.image === 'family-photo' ? `<img class="photo" alt="An old photo: a girl, a small boy on his father's shoulders, and their father, on a hill on Tessaly." src="${familyPhoto().toDataURL()}">` : '';
+    const img =
+      r.image === 'family-photo'
+        ? `<img class="photo" alt="An old photo: a girl, a small boy on his father's shoulders, and their father, on a hill on Tessaly." src="${familyPhoto().toDataURL()}">`
+        : r.image === 'drawing'
+          ? `<img class="photo drawing" alt="A child's drawing: a table, two people, and an empty chair with a heart over it. I saved your seat. Don't be late." src="${childDrawing().toDataURL()}">`
+          : '';
     const blocks = (r.blocks ?? []).map((bl, i) => renderBlock(bl, i)).join('');
     const body = card.querySelector<HTMLElement>('.body')!;
     body.innerHTML = img + blocks + r.body.map((b) => `<p>${escapeHtml(b)}</p>`).join('');
