@@ -20,87 +20,113 @@ const KEY_HANDOVER: Step[] = [
 
 export const BELLA_CONVERSATIONS: Conversation[] = [
   {
+    // Act IV: she knows something is wrong. How much of the truth does the agent tell her?
     id: 'confront',
     when: (f) => f.readAnalysis && !f.bellaKnows,
     steps: [
-      { who: 'bella', text: "Don't look at me like that. I saw the numbers too.", emo: 'frown', pose: 'arms' },
-      { who: 'bella', text: 'I did a small test with the Lantern. The Rift grew by 12%. You knew it would.', emo: 'frown', pose: 'arms' },
-      { who: 'bella', text: 'My real message is much stronger than a test. It can break the Rift open. And then it will not stop.', emo: 'sad', pose: 'arms', cue: 'dread' },
+      { if: (_f, d) => d.lanternTuned, who: 'bella', text: "Don't look at me like that. I saw the numbers too.", emo: 'frown', pose: 'arms' },
+      { if: (_f, d) => d.lanternTuned, who: 'bella', text: 'I did a small test with the Lantern. The Rift grew by 12%. You knew it would.', emo: 'frown', pose: 'arms' },
+      { if: (_f, d) => !d.lanternTuned, who: 'bella', text: 'You come and go like a ghost. And you look at me like I am already dead.', emo: 'frown', pose: 'arms' },
       { who: 'bella', text: 'So tell me. Where are you really from?', emo: 'neutral', pose: 'arms' },
       {
         choice: [
           {
-            text: 'From the future. I saw what happens when you send it.',
+            text: 'Tell her everything.',
             then: [
-              { who: 'bella', text: '...', emo: 'sad', pose: 'arms' },
-              { who: 'bella', text: "And if I don't send it?", emo: 'sad', pose: 'arms' },
-              { who: 'you', text: 'Then you stay here. You hold the Rift closed until the station falls. The fall closes it forever.' },
-              { who: 'bella', text: 'So I choose: my message to Elias, or the Rift. That is a lot to choose alone.', emo: 'frown', pose: 'hips' },
-              { who: 'bella', text: "It is not your fault. You did not make the Rift.", emo: 'sad', pose: 'idle' },
-              { who: 'bella', text: 'In your future... does Elias get my message?', emo: 'sad', pose: 'hug' },
-              { who: 'you', text: 'He does.' },
-              { who: 'bella', text: 'Then I feel a little better.', emo: 'smile', pose: 'hug' },
-              { set: { toldTruth: true } },
+              { who: 'you', text: 'From the future. From Kesh, a world very far away. On the last night, the Rift tears, and 300 years later it eats my world.' },
+              { if: (_f, d) => d.lanternTuned, who: 'you', text: 'Your message tears it open even faster. It reaches 3 worlds. Tessaly is one of them.' },
+              { if: (_f, d) => d.lanternTuned, who: 'bella', text: '...Tessaly. Elias.', emo: 'sad', pose: 'hug', cue: 'sad' },
+              { if: (_f, d) => d.lanternTuned, who: 'bella', text: 'So my message, to save my brother, kills him.', emo: 'sad', pose: 'hug' },
+              { if: (_f, d) => d.lanternTuned, who: 'bella', text: 'Then I do not send it. Not tonight. Not until somebody can hold the Rift.', emo: 'frown', pose: 'arms' },
+              { if: (_f, d) => !d.lanternTuned, who: 'you', text: 'In my history you hold the shield alone, and you are 1 second late. Your last words go into the Rift.' },
+              { if: (_f, d) => !d.lanternTuned, who: 'bella', text: '...So it is my chair after all. And you kept the symbol from me because of that.', emo: 'sad', pose: 'arms' },
+              { if: (_f, d) => !d.lanternTuned, who: 'bella', text: 'I understand. I still hate it.', emo: 'frown', pose: 'arms' },
+              { set: { toldTruth: true, bellaHolds: true } },
             ],
           },
           {
-            text: "It will be fine. Don't worry.",
+            text: 'Tell her only about my world.',
             then: [
-              { who: 'bella', text: 'You are a bad liar. It is almost sweet.', emo: 'smirk', pose: 'arms' },
-              { who: 'bella', text: 'Fine. Keep your secret. If something bad happens, I want to be trying, at least.', emo: 'sad', pose: 'idle' },
+              { who: 'you', text: 'From very far away. Something bad happens here on the last night. It hurts another world. My world.' },
+              { who: 'bella', text: 'One world that I never saw. Not mine, and not Elias\'s.', emo: 'sad', pose: 'arms' },
+              { if: (_f, d) => d.lanternTuned, who: 'bella', text: "I am sorry. I waited four months for tonight. I send it.", emo: 'sad', pose: 'idle' },
             ],
           },
         ],
       },
-      { who: 'bella', text: 'Dosh once built a machine for this. A "Keeper". It holds the Rift with no person. Rourke said no to it. Ask him. He is in the hangar.', emo: 'neutral', pose: 'point' },
+      { who: 'bella', text: 'Dosh once built a machine for the Rift. A "Keeper". It holds the shield with no person. Rourke said no to it. Ask him. He is in the hangar.', emo: 'neutral', pose: 'point' },
       { who: 'bella', text: 'Whatever you do next... do it like Elias can hear you.', emo: 'sad', pose: 'idle' },
       { set: { bellaKnows: true, knowGovernor: true } },
     ],
   },
   {
+    // The orphan signal. Bella decides herself whether she hears it: she trusts the agent less after a lie or a silence.
+    id: 'reply',
+    when: (f) => f.bellaKnows && f.replyRecorded && !f.replyHeard && !f.replyRefused,
+    steps: [
+      { who: 'you', text: 'In the future, the Rift kept a message. From Elias. An answer to yours. Do you want to hear it?' },
+      { who: 'bella', text: '...An answer. To a message that I have not sent.', emo: 'surprise', pose: 'arms' },
+      { if: (f) => f.keptQuiet || f.keptSymbol || !f.toldTruth, who: 'bella', text: 'No. Not from a future that may never happen. Not from you.', emo: 'frown', pose: 'arms' },
+      { if: (f) => f.keptQuiet || f.keptSymbol || !f.toldTruth, who: 'bella', text: 'If he says it, I want to hear it from him.', emo: 'sad', pose: 'idle' },
+      { if: (f) => f.keptQuiet || f.keptSymbol || !f.toldTruth, set: { replyRefused: true } },
+      { if: (f) => !(f.keptQuiet || f.keptSymbol || !f.toldTruth), who: 'bella', text: '...Play it.', emo: 'sad', pose: 'hug' },
+      { if: (f) => !(f.keptQuiet || f.keptSymbol || !f.toldTruth), who: 'you', text: '(The tracker plays it. A man\'s voice: "Bella. I got it. Come home.")' },
+      { if: (f) => !(f.keptQuiet || f.keptSymbol || !f.toldTruth), who: 'bella', text: '...', emo: 'sad', pose: 'hug', cue: 'hope' },
+      { if: (f) => !(f.keptQuiet || f.keptSymbol || !f.toldTruth), who: 'bella', text: 'He says come home. To a message I never sent. Ha. That is so like him.', emo: 'smile', pose: 'hug' },
+      { if: (f) => !(f.keptQuiet || f.keptSymbol || !f.toldTruth), set: { replyHeard: true } },
+    ],
+  },
+  {
+    // Her Lantern core for the Keeper. If she takes it, the Wren keeps its main cell and can take her to Tessaly.
     id: 'core',
     repeat: true,
-    when: (f) => f.bellaKnows && f.hasGovernor && f.governorCalibrated && f.governorCell === 'none' && f.carriedCell !== 'lantern',
+    when: (f) => f.bellaKnows && f.hasGovernor && f.governorCalibrated && f.governorCell === 'none' && f.carriedCell === 'none',
     steps: [
-      { who: 'bella', text: "Dosh told me about his Keeper. It holds the Rift, so nobody has to stay.", emo: 'neutral', pose: 'arms' },
-      { who: 'bella', text: "It needs a power cell that lasts forever. My Lantern has one. You want to ask. So ask.", emo: 'sad', pose: 'arms' },
+      { if: (f) => !f.toldTruth && !f.coreTalked && !f.keptSymbol, who: 'bella', text: 'Dosh told me the rest. My message reaches Tessaly too. You told me only a part of it.', emo: 'frown', pose: 'arms' },
+      { if: (f) => !f.toldTruth && !f.coreTalked && !f.keptSymbol, who: 'bella', text: 'You decided what I could carry. Do not do that again.', emo: 'frown', pose: 'arms' },
+      { if: (f) => !f.coreTalked, set: { coreTalked: true, bellaHolds: true } },
+      { who: 'bella', text: 'The Keeper needs a strong cell. My Lantern has one. You want to ask. So ask.', emo: 'sad', pose: 'arms' },
+      { if: (f) => f.keptSymbol, who: 'bella', text: 'Without the symbol, my Lantern is only a warm stone anyway.', emo: 'smirk', pose: 'arms' },
+      { if: (f) => !f.keptSymbol, who: 'bella', text: 'If you take the core, the Lantern never sends my message. But the Wren keeps its big cell. It can take me to Tessaly, to say it to his face.', emo: 'neutral', pose: 'gesture' },
       {
         choice: [
           {
             text: "(Ask for the Lantern's core.)",
             then: [
-              { who: 'bella', text: '...', emo: 'sad', pose: 'hug' },
-              { who: 'bella', text: 'Four months I wrote three sentences. Now I have to say them to his face. Like an adult.', emo: 'sad', pose: 'hug' },
-              { who: 'bella', text: 'Take it, before I change my mind. Careful, it is hot.', emo: 'smile', pose: 'point' },
+              { if: (f) => f.replyHeard, who: 'bella', text: 'Take it. I heard him already. Now I can say it to his face.', emo: 'smile', pose: 'point' },
+              { if: (f) => !f.replyHeard, who: 'bella', text: 'Four months I wrote three sentences. Now I have to say them to his face. Like an adult. ...Take it.', emo: 'sad', pose: 'hug' },
+              { who: 'bella', text: 'Careful, it is hot. Put the Keeper on the shield console, in the control room.', emo: 'neutral', pose: 'point' },
               { set: { carriedCell: 'lantern' } },
-              { who: 'bella', text: 'Now the Wren can take all of us. Dosh, Rourke, me. Everybody.', emo: 'smile', pose: 'gesture' },
-              { who: 'bella', text: 'But Dosh said somebody must start the Keeper by hand, when the shield drops. And that person cannot leave.', emo: 'sad', pose: 'arms' },
-              { who: 'bella', text: '...Who stays?', emo: 'sad', pose: 'arms', cue: 'sad' },
-              {
-                choice: [
-                  {
-                    text: "I am not going anywhere.",
-                    then: [
-                      { who: 'bella', text: 'No. No, that is not fair. You came here to help us.', emo: 'sad', pose: 'hug' },
-                      { who: 'bella', text: 'You do not have a ride home. Do you. You never had one.', emo: 'sad', pose: 'hug' },
-                      { who: 'bella', text: '...Okay. Then I will say thank you to you every day. Even when you cannot hear it.', emo: 'sad', pose: 'hug', cue: 'sad' },
-                    ],
-                  },
-                  {
-                    text: '(Say nothing.)',
-                    then: [
-                      { who: 'bella', text: '...You already know. I can see it.', emo: 'sad', pose: 'hug', cue: 'sad' },
-                      { who: 'bella', text: 'I hate this. I hate that it is a good plan.', emo: 'sad', pose: 'arms' },
-                    ],
-                  },
-                ],
-              },
-              { who: 'bella', text: 'Put the Keeper on the console in the control room. Then come and say goodbye. That is an order.', emo: 'neutral', pose: 'point' },
             ],
           },
           { text: '(Not now.)', then: [{ who: 'bella', text: 'Okay. It will be here. I will be here too. That is the problem.', emo: 'smirk', pose: 'idle' }] },
         ],
       },
+    ],
+  },
+  {
+    // The chair: after the Keeper is on the console. She offers it only if she still believes that she owes it.
+    id: 'chair-bella',
+    when: (f) => f.governorCell !== 'none' && !f.chairTalkBella,
+    steps: [
+      { who: 'bella', text: 'So. The Keeper is on the console. And somebody holds its lever while the station falls.', emo: 'neutral', pose: 'arms' },
+      { if: (f) => !(f.letterTalk && f.replyHeard), who: 'bella', text: 'It was always my chair. I asked Rourke for it, months ago. Let me have it.', emo: 'frown', pose: 'arms' },
+      { if: (f) => !(f.letterTalk && f.replyHeard), who: 'bella', text: 'Dad died here because of me. This is something that I can give back.', emo: 'sad', pose: 'arms', cue: 'sad' },
+      { if: (f) => f.letterTalk && f.replyHeard, who: 'bella', text: 'I thought I had to stay. I thought it was my debt. Now I know it was not.', emo: 'sad', pose: 'hug' },
+      { if: (f) => f.letterTalk && f.replyHeard, who: 'bella', text: 'I want to go home. I want to see his face. ...Is that terrible?', emo: 'sad', pose: 'hug', cue: 'hope' },
+      { who: 'bella', text: 'And you. You have a home too. Somebody is waiting for you.', emo: 'raise', pose: 'arms' },
+      {
+        choice: [
+          {
+            if: (f) => f.sawOldLander,
+            text: 'Not any more. Not in any history.',
+            then: [{ who: 'bella', text: '...Then we are both strangers here. I am sorry.', emo: 'sad', pose: 'hug' }],
+          },
+          { text: 'I know.', then: [{ who: 'bella', text: 'Then do not throw that away for us. Promise me you will think.', emo: 'sad', pose: 'arms' }] },
+        ],
+      },
+      { who: 'bella', text: 'Go to the chair when you are ready. We decide there. Together.', emo: 'neutral', pose: 'point' },
+      { set: { chairTalkBella: true } },
     ],
   },
   {
@@ -502,13 +528,13 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     id: 'idle-gov-lantern',
     repeat: true,
     when: (f) => f.governorCell === 'lantern' || f.carriedCell === 'lantern',
-    steps: [{ who: 'bella', text: 'You said you are not going anywhere. I hate that you meant it.', emo: 'sad', pose: 'arms' }],
+    steps: [{ who: 'bella', text: 'My Lantern is quiet now. It is strange. I can hear the station breathe.', emo: 'sad', pose: 'arms' }],
   },
   {
     id: 'idle-gov-wren',
     repeat: true,
     when: (f) => f.governorCell === 'wren' || f.carriedCell === 'wren',
-    steps: [{ who: 'bella', text: 'Dosh will not tell me his plan. He hums when he lies. He hums a lot today.', emo: 'frown', pose: 'arms' }],
+    steps: [{ who: 'bella', text: 'Dosh gave you his cell? He hums when he lies. He hums a lot today.', emo: 'frown', pose: 'arms' }],
   },
   {
     id: 'idle-lantern',
@@ -526,7 +552,14 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     id: 'idle-end',
     repeat: true,
     when: (f) => f.bellaKnows,
-    steps: [{ who: 'bella', text: 'Ask Dosh about his Keeper, in the hangar. Or do whatever it is you came here to do.', emo: 'sad', pose: 'idle' }],
+    steps: [
+      {
+        who: 'bella',
+        text: 'Ask Dosh about his Keeper, in the hangar. It needs a strong cell: his, or my Lantern\'s. Or do whatever it is you came here to do.',
+        emo: 'sad',
+        pose: 'idle',
+      },
+    ],
   },
   {
     id: 'idle-default',

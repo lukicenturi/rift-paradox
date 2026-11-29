@@ -76,11 +76,12 @@ export function derive(f: Readonly<Facts>): Derived {
   const governorActive = f.governorCell !== 'none';
   const lanternCoreRemoved = f.governorCell === 'lantern' || f.carriedCell === 'lantern';
   // Bella sends her message when the Lantern has stable full power, is tuned, and still has its core.
-  const bellaSentMessage = coolingRerouted && lanternTuned && !lanternCoreRemoved;
+  // If she knows the whole danger, she waits until the Keeper can hold it.
+  const bellaSentMessage = coolingRerouted && lanternTuned && !lanternCoreRemoved && (!f.bellaHolds || governorActive);
   // The transmission feeds the Seam. Only a person or the governor can hold it after that.
   const seamOpen = bellaSentMessage && !governorActive;
-  // Bella survives if she leaves early (message sent) or if the governor takes her place.
-  const bellaSurvived = bellaSentMessage || governorActive;
+  // Bella survives if she leaves (message sent), or if the Keeper holds and somebody else holds its lever.
+  const bellaSurvived = bellaSentMessage || (governorActive && f.chair !== 'bella');
   const futureLook: FutureLook = seamOpen ? 'seam' : flooded ? 'frozen' : burned ? 'ash' : 'overgrown';
 
   return {
@@ -102,8 +103,8 @@ export function derive(f: Readonly<Facts>): Derived {
     lanternTuned,
     letterDelivered: f.commsRepaired,
     governorActive,
-    doshStayed: f.governorCell === 'wren',
-    youStayed: f.governorCell === 'lantern',
+    doshStayed: f.chair === 'dosh',
+    youStayed: f.chair === 'you',
     lanternCoreRemoved,
   };
 }

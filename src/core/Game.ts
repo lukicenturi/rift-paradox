@@ -30,7 +30,7 @@ import { AudioSystem, type Surface } from '../audio/Audio';
 import { UI, TIMELINE_COLOR } from '../ui/UI';
 import { Particles } from '../fx/Particles';
 import { PostFX } from '../fx/PostFX';
-import { endingLines, preserveDescription, type EndingKind } from '../mission/Ending';
+import { anchorOptions, chairOptions, endingLines, type EndingInput, type EndingKind } from '../mission/Ending';
 import { clearSave, loadSave, writeSave, loadPhotos, writePhotos, type TalkEntry } from './Save';
 import { LogCamera, LOG_SHOTS, LINK_SHOTS, type Shot } from '../mission/LogPhotos';
 import type { LinkView, LogPage } from '../ui/UI';
@@ -312,9 +312,6 @@ export class Game {
     document.getElementById('btn-again')!.addEventListener('click', () => this.restart());
     this.wireFullscreen();
     document.querySelectorAll<HTMLElement>('#keypad button').forEach((b) => b.addEventListener('click', () => this.keypadPress(b.dataset.k!)));
-    document.querySelectorAll<HTMLElement>('#decision .opt').forEach((b) =>
-      b.addEventListener('click', () => this.decide(b.dataset.c as 'restore' | 'preserve')),
-    );
     this.renderer.domElement.addEventListener('click', () => {
       if ((this.mode === 'play' || this.mode === 'dialogue') && !this.input.locked) {
         // The first click only takes the mouse back. It does not also skip a line.
@@ -866,14 +863,6 @@ export class Game {
     this.dialogue.start(steps);
   }
 
-  /** Which history the anchor would lock in now. */
-  private currentHistory(): EndingKind {
-    const d = this.causal.get();
-    if (d.seamOpen) return 'seam';
-    if (d.governorActive) return this.world.get('governorCell') === 'wren' ? 'wren' : 'lantern';
-    return 'restore';
-  }
-
   // ---------- A keypad: the player types a code ----------
   private keypad: { code: string; value: string; busy: boolean; onOpen: () => void } | null = null;
 
@@ -929,16 +918,50 @@ export class Game {
     }
   }
 
-  openDecision(): void {
-    const pres = preserveDescription(this.currentHistory());
-    const opt = document.querySelector<HTMLElement>('#decision .opt[data-c="preserve"]')!;
-    opt.querySelector<HTMLElement>('.t')!.textContent = pres.title;
-    opt.querySelector<HTMLElement>('.d')!.textContent = pres.text;
+  /** The choices on screen now (the Anchor, or the chair on the last night). Keys 1 to 3 pick them. */
+  private decisionKeys: EndingKind[] = [];
+
+  /**
+   * The Anchor (2914): restore the first history, or lock the open sky.
+   * The chair (2614, the last night): who holds the Keeper's lever while the station falls.
+   */
+  openDecision(where: 'anchor' | 'chair' = 'anchor'): void {
+    const f = this.world.snapshot();
+    const d = this.causal.get();
+    const opts =
+      where === 'chair'
+        ? chairOptions(this.bellaOffersChair())
+        : anchorOptions(d.lanternTuned && !d.lanternCoreRemoved && !d.governorActive);
+    this.decisionKeys = opts.map((o) => o.key);
+    document.querySelector('#decision .head')!.textContent =
+      where === 'chair'
+        ? 'The last night. Somebody must hold the lever while the station falls.'
+        : d.governorActive
+          ? 'The Anchor can lock one history forever. The Keeper is ready: the last night decides the rest.'
+          : 'The Anchor can lock one history forever.';
+    const box = document.querySelector('#decision .options')!;
+    box.innerHTML = '';
+    opts.forEach((o, i) => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.innerHTML = `<span class="k">${i + 1}</span><span class="t"></span><span class="d"></span>`;
+      b.querySelector('.t')!.textContent = o.title;
+      b.querySelector('.d')!.textContent = o.text;
+      b.addEventListener('click', () => this.decide(o.key));
+      box.appendChild(b);
+    });
+    void f;
     this.mode = 'decision';
     this.suppressPause = true;
     this.input.unlock();
     this.ui.show('#decision', true);
     this.audio.chime();
+  }
+
+  /** Bella offers the chair only if she still believes that she owes it: no letter, or no reply from Elias. */
+  private bellaOffersChair(): boolean {
+    const f = this.world.snapshot();
+    return !(f.letterTalk && f.replyHeard);
   }
 
   private closeDecision(): void {
@@ -948,30 +971,43 @@ export class Game {
     setTimeout(() => (this.suppressPause = false), 300);
   }
 
-  private decide(choice: 'restore' | 'preserve'): void {
+  private decide(kind: EndingKind): void {
     if (this.mode !== 'decision' || this.endingStarted) return;
     this.endingStarted = true;
     this.ui.show('#decision', false);
     this.mode = 'ending';
     this.input.lock();
-    const kind: EndingKind = choice === 'restore' ? 'restore' : this.currentHistory();
-    const input = { toldTruth: this.world.get('toldTruth'), letter: this.world.get('commsRepaired'), wrench: this.world.get('wrenchReturned'), garden: this.world.get('recyclerFixed') };
+    const W = this.world;
+    const cell = W.get('governorCell');
+    const input: EndingInput = {
+      toldTruth: W.get('toldTruth'),
+      letter: W.get('commsRepaired'),
+      wrench: W.get('wrenchReturned'),
+      garden: W.get('recyclerFixed'),
+      cell,
+      gaveSymbol: W.get('gaveSymbol') || this.causal.get().lanternTuned,
+      replyHeard: W.get('replyHeard'),
+      held: W.get('bellaHolds'),
+    };
     clearSave();
-    if (choice === 'restore') {
+    if (kind === 'restore') {
       // Undo the changes to the power in the history. Every timeline follows at once.
-      // The comm array has its own small cell, so the repair (and the letter) survives.
       this.world.set('generatorRepaired', false, 'past');
       this.world.set('valveReservoirOpen', true, 'past');
       this.world.set('valveRadiatorOpen', false, 'past');
       this.world.set('shutterOpen', false, 'past');
       this.world.set('governorCell', 'none', 'past');
       this.world.set('carriedCell', 'none', 'past');
-    } else {
+    } else if (kind === 'seam') {
+      // She sends it (if she waited, she sends it on day 8), and nobody holds the shield.
+      this.world.set('bellaHolds', false, 'past');
       this.timeline.request('future');
       this.waveOrigin.copy(this.player.position);
+    } else {
+      this.world.set('chair', kind, 'past');
     }
-    this.world.set('ending', choice);
-    this.audio.ending(choice);
+    this.world.set('ending', kind === 'restore' ? 'restore' : 'preserve');
+    this.audio.ending(kind === 'restore' || kind === 'seam' ? 'restore' : 'preserve');
     setTimeout(() => {
       this.ui.fade(true);
       setTimeout(async () => {
@@ -980,7 +1016,7 @@ export class Game {
         this.ui.show('#hud', false);
         await this.ui.playEnding(endingLines(kind, input));
       }, 1400);
-    }, 4200);
+    }, kind === 'seam' ? 4200 : 2200);
   }
 
   private onArrivePast(): void {
@@ -1269,8 +1305,8 @@ export class Game {
         break;
       }
       case 'decision': {
-        if (i.wasPressed('Digit1')) this.decide('restore');
-        else if (i.wasPressed('Digit2')) this.decide('preserve');
+        const pick = ['Digit1', 'Digit2', 'Digit3'].findIndex((k) => i.wasPressed(k));
+        if (pick >= 0 && this.decisionKeys[pick]) this.decide(this.decisionKeys[pick]);
         else if (i.wasPressed('Escape')) this.closeDecision();
         break;
       }

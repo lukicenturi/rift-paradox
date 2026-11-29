@@ -107,6 +107,8 @@ export interface Facts {
   chair: 'none' | 'dosh' | 'bella' | 'you';
   /** The player saw their own lander in 3207: rusted, and nobody came. */
   sawOldLander: boolean;
+  /** Bella's first talk about her Lantern core happened. */
+  coreTalked: boolean;
   /** The player asked Rourke for the comm array (she said: safe full power first). */
   askedArray: boolean;
   /** The player put the beacon cell back once (and nobody answered). */
@@ -221,6 +223,7 @@ export const DEFAULT_FACTS: Readonly<Facts> = Object.freeze({
   chairTalkRourke: false,
   chair: 'none',
   sawOldLander: false,
+  coreTalked: false,
   askedArray: false,
   cellReturned: false,
   readBrief: false,

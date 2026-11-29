@@ -291,6 +291,23 @@ export function registerInteractables(g: Game): void {
     },
   });
 
+  // ---------- The chair on the last night (2614): who holds the Keeper's lever ----------
+  add({
+    id: 'last-night',
+    position: REMAINS_POS,
+    range: 2.4,
+    label: (c) => {
+      if (c.timeline !== 'past' || c.facts.governorCell === 'none') return null;
+      if (!c.facts.chairTalkDosh || !c.facts.chairTalkBella) return 'Look at the chair';
+      return 'The last night: decide who holds the lever';
+    },
+    use: (c) => {
+      if (!c.facts.chairTalkDosh || !c.facts.chairTalkBella)
+        return g.toast('The chair at the shield console. Before you decide, hear what Dosh and Bella want.', 'Chair', 5);
+      g.openDecision('chair');
+    },
+  });
+
   // ---------- Exterior ----------
   add({
     id: 'collapse',

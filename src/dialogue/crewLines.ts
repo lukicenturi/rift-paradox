@@ -26,37 +26,61 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     id: 'dosh-governor',
     when: (f) => f.knowGovernor && !f.hasGovernor,
     steps: [
-      { who: 'dosh', text: 'The Keeper? You know about my Keeper? Rourke buried that idea four years ago.', emo: 'surprise', pose: 'hips' },
-      { who: 'dosh', text: 'It holds the Rift shield all night, every night. With no person. Nobody has to sit alone in the dark.', emo: 'neutral', pose: 'gesture' },
-      { who: 'dosh', text: "A person only guesses when the next surge comes. A machine that knows the Rift's own symbol knows the rhythm. It does not guess.", emo: 'smirk', pose: 'gesture' },
-      { who: 'dosh', text: "Rourke said no. It needs two things: the Rift's symbol, and a power cell that lasts forever.", emo: 'frown', pose: 'arms' },
-      { who: 'dosh', text: "Only two cells on Halden can do it. The Wren's main cell. And the glowing thing in Bella's workshop.", emo: 'neutral', pose: 'point' },
-      { who: 'dosh', text: 'Take the Keeper. Set its dial on my bench. And when you take a cell, look its owner in the eye.', emo: 'sad', pose: 'idle' },
+      { who: 'dosh', text: 'The Keeper? Bella sent you? Rourke buried that idea four years ago.', emo: 'surprise', pose: 'hips' },
+      { who: 'dosh', text: 'It holds the shield all night, every night. With no person. Nobody has to sit alone in the dark.', emo: 'neutral', pose: 'gesture' },
+      { who: 'dosh', text: "A person is always a moment late. A machine that knows the Rift's own symbol knows its rhythm. It is never late.", emo: 'smirk', pose: 'gesture' },
+      { who: 'dosh', text: "It needs three things. The Rift's symbol on its dial. A strong cell: the Wren's main cell, or the core of Bella's Lantern.", emo: 'neutral', pose: 'point' },
+      { who: 'dosh', text: 'And one person. Somebody holds its start lever while the station falls, until the Keeper takes the shield. Nobody gets out after that.', emo: 'sad', pose: 'arms' },
+      { who: 'dosh', text: 'Take it. Set its dial on my bench. And when you take a cell, look its owner in the eye.', emo: 'sad', pose: 'idle' },
       { set: { hasGovernor: true } },
     ],
   },
   {
+    // The Wren's main cell. If he gives it, the Wren reaches Oro Station only: nobody goes to Tessaly for years.
     id: 'dosh-cell',
     repeat: true,
-    when: (f) => f.hasGovernor && f.governorCalibrated && f.governorCell === 'none' && f.carriedCell !== 'wren',
+    when: (f) => f.hasGovernor && f.governorCalibrated && f.governorCell === 'none' && f.carriedCell === 'none',
     steps: [
       { who: 'dosh', text: 'You want my cell. I can see it on your face.', emo: 'smirk', pose: 'arms' },
-      { who: 'dosh', text: 'Without it, the Wren flies on her small spare cell. Slow, but she still takes everybody. And somebody must stay and start the Keeper by hand.', emo: 'neutral', pose: 'gesture' },
+      { who: 'dosh', text: 'Without it, the Wren flies on her small spare cell. She still takes everybody, but only to Oro Station. Nobody goes to Tessaly for years.', emo: 'neutral', pose: 'gesture' },
+      { if: (f) => f.gaveSymbol && !f.keptSymbol, who: 'dosh', text: 'But Bella keeps her Lantern. With the Keeper on the shield, her message can go out safely.', emo: 'neutral', pose: 'gesture' },
       {
         choice: [
           {
             text: "(Ask for the Wren's cell.)",
             then: [
-              { who: 'dosh', text: 'Bella is twenty-eight. I am seventy-one. My knees hate shuttles anyway.', emo: 'sad', pose: 'hips' },
-              { who: 'dosh', text: 'My cell, my Keeper. So I start it. Do not argue with an old man.', emo: 'neutral', pose: 'arms' },
-              { who: 'dosh', text: 'Take it. Do not tell her yet. She will make a speech. I hate speeches.', emo: 'smile', pose: 'point' },
+              { who: 'dosh', text: 'Hm hm hmm... Take it. Careful, it bites.', emo: 'neutral', pose: 'point' },
               { set: { carriedCell: 'wren' } },
-              { who: 'dosh', text: 'The Keeper goes on the shield console, in the control room. Today.', emo: 'neutral', pose: 'point' },
+              { who: 'dosh', text: 'The Keeper goes on the shield console, in the control room.', emo: 'neutral', pose: 'point' },
             ],
           },
           { text: '(Not now.)', then: [{ who: 'dosh', text: 'Good. Think about it. Think about it two times.', emo: 'neutral', pose: 'work' }] },
         ],
       },
+    ],
+  },
+  {
+    // The chair: Dosh offers to hold the lever. He has a life to go back to, and he chooses anyway.
+    id: 'chair-dosh',
+    when: (f) => f.governorCell !== 'none' && !f.chairTalkDosh,
+    steps: [
+      { who: 'dosh', text: 'So the Keeper is on the console. Good. Now the last part.', emo: 'neutral', pose: 'arms' },
+      { who: 'dosh', text: 'I built it. I start it. I hold the lever in the fall. That is all.', emo: 'neutral', pose: 'arms' },
+      {
+        choice: [
+          {
+            text: 'What about Femi?',
+            then: [
+              { who: 'dosh', text: 'Femi waited thirty years. He can wait for me somewhere else.', emo: 'sad', pose: 'idle' },
+              { who: 'dosh', text: 'Tell him... no. Do not tell him anything. Bella can tell him. She likes speeches.', emo: 'smirk', pose: 'arms' },
+            ],
+          },
+          { text: '(Say nothing.)', then: [{ who: 'dosh', text: 'Good. No speeches.', emo: 'neutral', pose: 'work' }] },
+        ],
+      },
+      { who: 'dosh', text: 'You have somebody too. I can see it. You look at nothing, like I do when I think of Femi.', emo: 'neutral', pose: 'arms' },
+      { who: 'dosh', text: 'We decide at the chair. Hm hm hmm.', emo: 'neutral', pose: 'work' },
+      { set: { chairTalkDosh: true } },
     ],
   },
   {
@@ -152,13 +176,13 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     id: 'dosh-idle-lantern',
     repeat: true,
     when: (f) => f.governorCell === 'lantern' || f.carriedCell === 'lantern',
-    steps: [{ who: 'dosh', text: 'The Wren takes all of us. Except the one who starts the box. You knew that. I know you knew.', emo: 'sad', pose: 'work' }],
+    steps: [{ who: 'dosh', text: 'Bella gave you her core? Then the Wren keeps her big cell. Tessaly, two years. Good.', emo: 'neutral', pose: 'work' }],
   },
   {
     id: 'dosh-idle-wren',
     repeat: true,
     when: (f) => f.governorCell === 'wren' || f.carriedCell === 'wren',
-    steps: [{ who: 'dosh', text: 'Do not look at me like that. Look at the Wren. She is a good ship. She will carry Bella.', emo: 'smile', pose: 'work' }],
+    steps: [{ who: 'dosh', text: 'Do not look at me like that. Look at the Wren. She is a good ship. Even on a spare cell.', emo: 'smile', pose: 'work' }],
   },
   {
     id: 'dosh-idle',
@@ -183,6 +207,17 @@ const ROURKE_APPROVE: Step[] = [
 ];
 
 export const ROURKE_CONVERSATIONS: Conversation[] = [
+  {
+    // The night before the fall: she will not decide for anybody again.
+    id: 'rourke-chair',
+    when: (f) => f.governorCell !== 'none' && !f.chairTalkRourke,
+    steps: [
+      { who: 'rourke', text: "Okafor's Keeper, on my console. I said no to it four years ago. I am glad somebody did not listen.", emo: 'sad', pose: 'arms' },
+      { who: 'rourke', text: 'I let Bella decide once. I did not ask why. I will not decide for her again. Not for anybody.', emo: 'sad', pose: 'arms' },
+      { who: 'rourke', text: 'Nobody decides for anybody tonight. When you are all ready, go to the chair. I get the rest of my crew onto the Wren.', emo: 'neutral', pose: 'point' },
+      { set: { chairTalkRourke: true } },
+    ],
+  },
   {
     // The first talk comes after the cooling fix: she introduces herself first.
     id: 'rourke-approve-meet',

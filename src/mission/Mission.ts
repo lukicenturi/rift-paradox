@@ -15,7 +15,7 @@ export const ACT_TITLES: Record<number, { title: string; sub: string }> = {
   1: { title: 'The Silent Station', sub: 'Act I' },
   2: { title: 'The Crew', sub: 'Act II' },
   3: { title: 'The Lantern', sub: 'Act III' },
-  4: { title: 'The Door', sub: 'Act IV' },
+  4: { title: 'The Chair', sub: 'Act IV' },
 };
 
 /**
@@ -111,14 +111,15 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!f.sawOldLander) return o('The record says that you cannot go home. Go to 3207 (press 3) and look at your lander, outside.');
   if (d.seamOpen && !f.replyRecorded) return o('In 3207 the Rift is open. It keeps every signal that went into it. Listen to it with your tracker (control room, future).');
 
-  // ---------- Act IV: the door ----------
-  if (!f.bellaKnows) return o('Tell Bella the truth. Go to her in the workshop, in the past.');
-  if (d.governorActive) {
-    if (!f.seenGovernorFuture) return o('The Keeper is in place. Go to the future (3) and see what it changed.');
-    return o('Go to the Anchor in the control room, in the present (2). Choose.');
-  }
-  if (!f.hasGovernor) return o("Choose at the Anchor (control room, present). Or ask Dosh for his Keeper (hangar, past).");
+  // ---------- Act IV: the chair ----------
+  if (!f.bellaKnows) return o('Bella knows that something is wrong. Talk to her (past).');
+  if (f.replyRecorded && !f.replyHeard && !f.replyRefused) return o("You carry Elias's reply. Offer it to Bella (past). She decides if she wants to hear it.");
+  if (!f.hasGovernor) return o("Ask Dosh about his Keeper (hangar, past). Or, at the Anchor in your time, lock a history without it.");
   if (!f.governorCalibrated) return o("Set the Keeper's dial to the Rift's symbol, on Dosh's bench in the hangar (past).");
-  if (f.carriedCell === 'none') return o("The Keeper needs a cell. Ask Bella for the Lantern's core, or Dosh for the Wren's cell.");
-  return o('Put the Keeper on the shield console in the control room, in the past.');
+  if (f.governorCell === 'none') {
+    if (f.carriedCell === 'none') return o("The Keeper needs a strong cell. Ask Dosh for the Wren's main cell, or Bella for her Lantern's core. Each one costs something.");
+    return o('Put the Keeper on the shield console, in the control room (past).');
+  }
+  if (!f.chairTalkDosh || !f.chairTalkBella) return o('Somebody must hold the Keeper\'s lever while the station falls. Hear what Dosh and Bella want (past).');
+  return o('Go to the chair at the shield console (past). Decide who holds the lever on the last night.');
 }

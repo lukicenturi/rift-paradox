@@ -70,8 +70,8 @@ describe('causal model', () => {
 
 describe('the governor (act 4)', () => {
   const base = { generatorRepaired: true, valveReservoirOpen: false, valveRadiatorOpen: true, shutterOpen: true, ring2: RESONANCE, ring3: TESSALY } as const;
-  it("with the Wren's cell: the message goes, the Seam is sealed, Dosh stays", () => {
-    const d = derive(f({ ...base, governorCell: 'wren' }));
+  it("with the Wren's cell and Dosh at the lever: the message goes, the Seam is sealed, Dosh stays", () => {
+    const d = derive(f({ ...base, governorCell: 'wren', chair: 'dosh' }));
     expect(d.bellaSentMessage).toBe(true);
     expect(d.seamOpen).toBe(false);
     expect(d.bellaSurvived).toBe(true);
@@ -84,6 +84,10 @@ describe('the governor (act 4)', () => {
     expect(d.seamOpen).toBe(false);
     expect(d.bellaSurvived).toBe(true);
     expect(d.doshStayed).toBe(false);
+  });
+  it('a Bella who knows the whole danger waits for the Keeper', () => {
+    expect(derive(f({ ...base, bellaHolds: true })).bellaSentMessage).toBe(false);
+    expect(derive(f({ ...base, bellaHolds: true, governorCell: 'wren' })).bellaSentMessage).toBe(true);
   });
   it('a carried Lantern core already stops the message', () => {
     const d = derive(f({ ...base, carriedCell: 'lantern' }));
@@ -144,6 +148,7 @@ describe('mission objectives', () => {
       readAnalysis: true,
       sawOldLander: true,
       replyRecorded: true,
+      replyHeard: true,
       bellaKnows: true,
       commsRepaired: true,
       letterTalk: true,
@@ -216,8 +221,10 @@ describe('the chair at the shield console', () => {
     };
     expect(at({})).toBe('bella');
     expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY })).toBe('none');
-    expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY, governorCell: 'wren' })).toBe('dosh');
-    expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY, governorCell: 'lantern' })).toBe('you');
+    expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY, governorCell: 'wren' })).toBe('none');
+    expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY, governorCell: 'wren', chair: 'dosh' })).toBe('dosh');
+    expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY, governorCell: 'lantern', chair: 'you' })).toBe('you');
+    expect(at({ ...base, ring2: RESONANCE, ring3: TESSALY, governorCell: 'lantern', chair: 'bella' })).toBe('bella');
     const past = f({});
     expect(remainsOf({ timeline: 'past', facts: past, d: derive(past) })).toBe('none');
   });

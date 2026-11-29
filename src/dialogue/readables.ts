@@ -329,7 +329,7 @@ export function analysis(c: WorldContext, full = true): Readable {
   blocks.push(
     {
       kind: 'text',
-      text: "OFFICE NOTE: Dosh Okafor's Keeper (2611) is the only design that can close RIFT-7 for good. It needs the Rift's symbol, a strong cell (the Wren's main cell, or the Lantern's core), and one person who holds its start lever while the station falls. That person cannot get out.",
+      text: "OFFICE NOTE: Dosh Okafor's Keeper (2611) is the only design that can close RIFT-7 for good. It needs 3 things: the Rift's symbol, and a strong cell (the Wren's main cell, or the Lantern's core). And one person, who holds its start lever while the station falls. That person cannot get out.",
     },
     { kind: 'alert', text: 'TO AGENT 7: You came from a history where Kesh was dying. You changed the past. That history is no longer here. But you are. You cannot go home to the place you left.', tone: 'warn' },
   );
