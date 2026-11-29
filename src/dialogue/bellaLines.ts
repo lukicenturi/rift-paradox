@@ -37,8 +37,8 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
               { who: 'bella', text: '...', emo: 'sad', pose: 'arms' },
               { who: 'bella', text: "And if I don't send it?", emo: 'sad', pose: 'arms' },
               { who: 'you', text: 'Then you stay here. You hold the Rift closed until the station falls. The fall closes it forever.' },
-              { who: 'bella', text: 'Okay. That is a very big thing to give to one person. Thanks.', emo: 'frown', pose: 'hips' },
-              { who: 'bella', text: "No. Sorry. It's not your fault. You did not make the Rift.", emo: 'sad', pose: 'idle' },
+              { who: 'bella', text: 'So I choose: my message to Elias, or the Rift. That is a lot to choose alone.', emo: 'frown', pose: 'hips' },
+              { who: 'bella', text: "It is not your fault. You did not make the Rift.", emo: 'sad', pose: 'idle' },
               { who: 'bella', text: 'In your future... does Elias get my message?', emo: 'sad', pose: 'hug' },
               { who: 'you', text: 'He does.' },
               { who: 'bella', text: 'Then I feel a little better.', emo: 'smile', pose: 'hug' },
@@ -76,7 +76,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
               { who: 'bella', text: 'Take it, before I change my mind. Careful, it is hot.', emo: 'smile', pose: 'point' },
               { set: { carriedCell: 'lantern' } },
               { who: 'bella', text: 'Now the Wren can take all of us. Dosh, Rourke, me. Everybody.', emo: 'smile', pose: 'gesture' },
-              { who: 'bella', text: 'But Dosh said somebody must start the Keeper by hand, when the shield drops. And the Wren has no seat left.', emo: 'sad', pose: 'arms' },
+              { who: 'bella', text: 'But Dosh said somebody must start the Keeper by hand, when the shield drops. And that person cannot leave.', emo: 'sad', pose: 'arms' },
               { who: 'bella', text: '...Who stays?', emo: 'sad', pose: 'arms', cue: 'sad' },
               {
                 choice: [
@@ -85,7 +85,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
                     then: [
                       { who: 'bella', text: 'No. No, that is not fair. You came here to help us.', emo: 'sad', pose: 'hug' },
                       { who: 'bella', text: 'You do not have a ride home. Do you. You never had one.', emo: 'sad', pose: 'hug' },
-                      { who: 'bella', text: '...Okay. Then I will say your thank you face to face too. Every day. To nobody.', emo: 'sad', pose: 'hug', cue: 'sad' },
+                      { who: 'bella', text: '...Okay. Then I will say thank you to you every day. Even when you cannot hear it.', emo: 'sad', pose: 'hug', cue: 'sad' },
                     ],
                   },
                   {
@@ -121,7 +121,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
           },
         ],
       },
-      { who: 'bella', text: 'That tree is from Dad. He sent the seed from Tessaly, before he died.', emo: 'sad', pose: 'idle' },
+      { who: 'bella', text: 'That tree is from Dad. He brought the seed from Tessaly when he came here.', emo: 'sad', pose: 'idle' },
       { who: 'bella', text: 'If the air stops, the tree dies. It is the last thing he gave me.', emo: 'sad', pose: 'arms' },
       { who: 'bella', text: 'The rotor is jammed. To start it, somebody holds the rotor free, and somebody pulls the breaker at the same moment. A job for two people.', emo: 'neutral', pose: 'work' },
       { who: 'bella', text: 'I called Dosh an hour ago. He is in the hangar with his ship. He is in love with his ship.', emo: 'frown', pose: 'arms' },
@@ -237,7 +237,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     when: (f) => f.commsRepaired && f.lantern1 && !f.letterTalk,
     steps: [
       { who: 'bella', text: 'The comm array works again! And it had six years of old messages inside.', emo: 'neutral', pose: 'arms' },
-      { who: 'bella', text: 'One message is from Dad. He sent it the week he died. It waited six years, very near my bed.', emo: 'sad', pose: 'arms', cue: 'sad' },
+      { who: 'bella', text: 'One message is from Dad. He sent it the week he died. It waited six years in the broken relay, a few meters from my bed.', emo: 'sad', pose: 'arms', cue: 'sad' },
       { who: 'bella', text: '"Stop it, Bella. I chose to stay for the treatment. Me. Not you, not your brother. I chose."', emo: 'sad', pose: 'hug' },
       { who: 'bella', text: 'He wrote "I chose" two times. He knew I would argue.', emo: 'smile', pose: 'hug' },
       {
@@ -478,7 +478,7 @@ export function recording(f: Readonly<Facts>, d: Derived): Step[] {
     steps.push(
       { who: 'rec', text: 'I sent the message last night. There was a light, and a hum in my teeth.' },
       { who: 'rec', text: "The Rift grew, like you said. Dosh's Keeper held it. But somebody had to stay and start it by hand." },
-      { who: 'rec', text: 'Dosh put me in the only seat of the Wren and closed the door. He stayed. He was humming.' },
+      { who: 'rec', text: 'Dosh put us all in the Wren and closed the door from outside. He stayed. He was humming.' },
       { who: 'rec', text: 'Thank you, Dosh. Thank you, stranger. I am a little angry with you both.' },
     );
   } else if (d.governorActive) {
@@ -492,7 +492,7 @@ export function recording(f: Readonly<Facts>, d: Derived): Step[] {
     steps.push(
       { who: 'rec', text: 'I sent the message last night. There was a light, and a hum in my teeth. It did not stop.' },
       { who: 'rec', text: 'One hour later, the Rift started to grow. Too fast. Everybody had to leave at 21:40.' },
-      { who: 'rec', text: 'I leave on the last shuttle. I left the control room open for you, my strange friend. You always come back.' },
+      { who: 'rec', text: 'I leave on the Wren with the others. I left the control room open for you, my strange friend. You always come back.' },
     );
   }
   if (d.letterDelivered) steps.push({ who: 'rec', text: 'Dad\'s letter is in my bag. I read it every night. He still says "I chose" two times.' });

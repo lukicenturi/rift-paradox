@@ -54,7 +54,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: 'Preserved', cls: 'title', wait: 1800 },
       { text: 'History stays the way you made it.' },
       { text: 'The Lantern sends 3 sentences very far, to Tessaly. They arrive.' },
-      { text: 'At 21:40, Bella leaves Halden on the last shuttle. She takes her cup, her bag, and nothing else.', wait: 3600 },
+      { text: 'At 21:40, Bella leaves Halden on the Wren, with the last of the crew. She takes her cup, her bag, and nothing else.', wait: 3600 },
       { text: '', cls: 'clear' },
       { text: 'On Tessaly, a man stands in his kitchen. He plays a message 11 times.', wait: 3400 },
       { text: '"Bella. I got it. Come home."', cls: 'quote', wait: 4200 },
@@ -77,7 +77,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: 'The Keeper · the Wren', cls: 'title', wait: 1800 },
       { text: 'The Lantern sends 3 sentences to Tessaly. The Rift grows, as it must.' },
       { text: "Dosh's Keeper holds the shield, with the Wren's cell. Somebody must start it by hand when the shield drops." },
-      { text: 'Dosh puts Bella in the only seat. He closes the door, and stays. He is humming.', wait: 3800 },
+      { text: 'Dosh puts Bella and the crew in the Wren. He closes the door from outside, and stays. He is humming.', wait: 3800 },
       { text: '', cls: 'clear' },
       { text: 'The station falls before morning. The fall closes the Rift.', wait: 3400 },
       { text: 'On Tessaly, Elias plays the message 11 times. Then he goes to the spaceport and waits.', wait: 3600 },
@@ -127,7 +127,7 @@ export function preserveDescription(kind: EndingKind): { title: string; text: st
     case 'seam':
       return {
         title: 'Preserve this history',
-        text: 'Bella sends her message and leaves on the last shuttle. She lives. Nobody holds the shield. The Rift opens and grows to other worlds.',
+        text: 'Bella sends her message and leaves on the Wren. She lives. Nobody holds the shield. The Rift opens and grows to other worlds.',
       };
     case 'wren':
       return {

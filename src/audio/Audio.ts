@@ -6,7 +6,10 @@ import type { WorldContext } from '../state/Causality';
 import { Music, pickPiece } from './Music';
 
 /** The ground under the player's feet, for footsteps. */
-export type Surface = 'tile' | 'metal' | 'ramp' | 'dirt' | 'grass' | 'snow' | 'ash' | 'crystal' | 'water';
+export type Surface = 'tile' | 'metal' | 'wood' | 'ramp' | 'dirt' | 'grass' | 'snow' | 'ash' | 'crystal' | 'water';
+
+/** Who speaks a dialogue line: each voice has its own soft pitch (no words, only a murmur). */
+export type Voice = 'bella' | 'dosh' | 'rourke' | 'rec';
 
 export interface AudioMix {
   ctxA: WorldContext;
@@ -21,6 +24,8 @@ export interface AudioMix {
   /** The stage of the story (-1 = still in the lander, 0 = prologue), for the music. */
   act?: number;
   ending?: boolean;
+  /** A conversation is on screen: the music steps back, so that the words come first. */
+  talking?: boolean;
 }
 
 type Layer = { gain: GainNode; target: number };
@@ -41,7 +46,11 @@ export class AudioSystem {
   private signalGain!: GainNode;
   private signalFilter!: BiquadFilterNode;
   private muted = false;
-  volume = 0.8;
+  /** The last node before the speakers: the mute. */
+  private out!: GainNode;
+  /** The music volume (the Settings screen). The sounds volume is the master gain. */
+  private musicVol!: GainNode;
+  private volumes = { music: 0.8, sounds: 0.8 };
 
   get ready(): boolean {
     return this.ac !== null;
@@ -57,10 +66,23 @@ export class AudioSystem {
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -18;
     comp.ratio.value = 3;
-    comp.connect(ac.destination);
+    // A limiter after the compressor: the big moments (the crash, the hatch, a surge) never distort.
+    const limit = ac.createDynamicsCompressor();
+    limit.threshold.value = -3;
+    limit.knee.value = 0;
+    limit.ratio.value = 20;
+    limit.attack.value = 0.002;
+    limit.release.value = 0.12;
+    comp.connect(limit).connect(ac.destination);
+    this.out = ac.createGain();
+    this.out.gain.value = this.muted ? 0 : 1;
+    this.out.connect(comp);
     this.master = ac.createGain();
-    this.master.gain.value = this.volume;
-    this.master.connect(comp);
+    this.master.gain.value = this.volumes.sounds;
+    this.master.connect(this.out);
+    this.musicVol = ac.createGain();
+    this.musicVol.gain.value = this.volumes.music;
+    this.musicVol.connect(this.out);
 
     // Noise buffer.
     this.noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -80,7 +102,7 @@ export class AudioSystem {
     this.reverbSend.gain.value = 0.5;
     this.reverbSend.connect(this.reverb);
     this.reverb.connect(this.master);
-    this.music = new Music(ac, this.master, this.reverbSend);
+    this.music = new Music(ac, this.musicVol, this.reverbSend);
 
     const layer = (name: string) => {
       const g = ac.createGain();
@@ -213,7 +235,15 @@ export class AudioSystem {
 
   setMuted(m: boolean): void {
     this.muted = m;
-    if (this.master && this.ac) this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ac.currentTime, 0.1);
+    if (this.out && this.ac) this.out.gain.setTargetAtTime(m ? 0 : 1, this.ac.currentTime, 0.1);
+  }
+
+  /** The two volumes from the Settings screen, 0 to 1. */
+  setVolumes(v: { music: number; sounds: number }): void {
+    this.volumes = { ...v };
+    if (!this.ac) return;
+    this.musicVol.gain.setTargetAtTime(v.music, this.ac.currentTime, 0.05);
+    this.master.gain.setTargetAtTime(v.sounds, this.ac.currentTime, 0.05);
   }
 
   private paused = false;
@@ -263,7 +293,7 @@ export class AudioSystem {
     }
     // Music: the theme for this time. It steps back during a time jump and in quiet moments.
     const jumping = mix.k > 0.02 && mix.k < 0.98;
-    this.music?.update(pickPiece(main.timeline, mix.act ?? 1, !!mix.ending), jumping ? 1 : mix.quiet ? 0.85 : 0);
+    this.music?.update(pickPiece(main.timeline, mix.act ?? 1, !!mix.ending), jumping ? 1 : mix.quiet ? 0.85 : mix.talking ? 0.55 : 0);
     // The worn generator (2614, coupler upside down): a rough, uneven grinding and knocks, near the machine.
     if (main.timeline === 'past' && !main.facts.generatorRepaired && mix.generatorDist < 12 && ac.currentTime > this.nextGrind) {
       const v = Math.min(1, 3 / Math.max(1, mix.generatorDist));
@@ -376,6 +406,11 @@ export class AudioSystem {
         this.noiseSweep(3000 * j, 1800, 0.04 * v, 0.04, 0, 'bandpass', 2);
         thump(0.06);
         break;
+      case 'wood':
+        this.noiseSweep(900 * j, 500, 0.05 * v, 0.06, 0, 'bandpass', 2);
+        this.toneSweep('triangle', 180 * j, 120, 0.035 * v, 0.07, 0, 900);
+        thump(0.08);
+        break;
       case 'ramp':
         this.metal(150 * j, 0.06 * v, 0.45);
         this.metal(410 * j, 0.025 * v, 0.2);
@@ -480,7 +515,7 @@ export class AudioSystem {
     [1174.7, 1318.5, 987.8].forEach((f, i) => this.note(f, 'triangle', 0.035, 1.6, 1.4 + i * 0.45));
   }
 
-  timeShift(kind: 'start' | 'reverse' | 'complete' | 'deny'): void {
+  timeShift(kind: 'start' | 'reverse' | 'complete' | 'deny', to?: 'past' | 'present' | 'future'): void {
     const ac = this.ac;
     if (!ac || this.muted) return;
     if (kind === 'deny') {
@@ -498,8 +533,11 @@ export class AudioSystem {
       return;
     }
     if (kind === 'complete') {
-      this.note(880, 'sine', 0.04, 1.2);
-      this.note(1318.5, 'sine', 0.025, 1.6, 0.05);
+      // Each time has its own arrival: 2614 warm (D major), 2914 cold and alone (B minor), 3207 bent (B flat).
+      const chord = to === 'past' ? [293.7, 370, 440, 587.3] : to === 'future' ? [293.7, 466.2, 587.3, 698.5] : [246.9, 293.7, 370];
+      const voice: OscillatorType = to === 'past' ? 'triangle' : 'sine';
+      chord.forEach((f, i) => this.note(f, voice, 0.03, 1.4 + i * 0.15, i * 0.06));
+      if (to === 'future') this.metal(1760, 0.015, 1.2, 0.1);
       return;
     }
     // A rising (or falling) sweep of noise and tone.
@@ -563,6 +601,36 @@ export class AudioSystem {
   chime(): void {
     if (!this.ac || this.muted) return;
     [659.3, 880, 1174.7].forEach((f, i) => this.note(f, 'sine', 0.04, 1.8, i * 0.09));
+  }
+
+  /** A puzzle or a paradox solved: a bright rising D major line with a shimmer. Bigger than a chime. */
+  solved(): void {
+    if (!this.ac || this.muted) return;
+    [293.7, 370, 440, 587.3, 740].forEach((f, i) => this.note(f, 'triangle', 0.045, 2.2 - i * 0.2, i * 0.1));
+    this.note(146.8, 'sine', 0.06, 2.6, 0.05);
+    this.noiseSweep(6000, 9000, 0.012, 1.2, 0.35, 'highpass', 0.5);
+  }
+
+  /**
+   * A soft murmur while a character's line types: one short blip, near the speaker's own pitch.
+   * Bella is light, Rourke is lower and level, Dosh is deep; the recording is thin, like a radio.
+   */
+  voice(who: Voice): void {
+    if (!this.ac || this.muted) return;
+    const ac = this.ac;
+    const base = { bella: 330, rourke: 247, dosh: 156, rec: 330 }[who];
+    const o = ac.createOscillator();
+    o.type = who === 'dosh' ? 'triangle' : 'sine';
+    o.frequency.value = base * [1, 1.12, 0.94, 1.06, 0.89][Math.floor(Math.random() * 5)];
+    const f = ac.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = who === 'rec' ? 1400 : base * 2.5;
+    f.Q.value = who === 'rec' ? 3 : 0.8;
+    const g = ac.createGain();
+    o.connect(f).connect(g).connect(this.master);
+    this.env(g, who === 'rec' ? 0.03 : 0.022, 0.012, 0.06);
+    o.start();
+    o.stop(ac.currentTime + 0.12);
   }
 
   powerUp(): void {
@@ -999,8 +1067,9 @@ export class AudioSystem {
 
   /** A soft ending chord. */
   ending(kind: 'restore' | 'preserve'): void {
-    if (!this.ac) return;
-    const chord = kind === 'restore' ? [220, 261.6, 329.6, 440] : [233.1, 293.7, 349.2, 466.2];
+    if (!this.ac || this.muted) return;
+    // In the key of the ending music (D major), so that the two do not clash: B minor for the loss, D major for the life.
+    const chord = kind === 'restore' ? [246.9, 293.7, 370, 493.9] : [293.7, 370, 440, 587.3];
     chord.forEach((f, i) => this.note(f, 'triangle', 0.05, 6, i * 0.6));
   }
 }

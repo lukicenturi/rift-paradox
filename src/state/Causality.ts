@@ -32,7 +32,7 @@ export interface Derived {
   controlDoorOpenFuture: boolean;
   /** Bella completes the Lantern and sends her message. */
   bellaSentMessage: boolean;
-  /** Bella survives the disaster (she leaves on the last shuttle). */
+  /** Bella survives the disaster (she leaves on the Wren, the last shuttle). */
   bellaSurvived: boolean;
   /** The Seam (the temporal anomaly) stays open and spreads. */
   seamOpen: boolean;
@@ -46,7 +46,7 @@ export interface Derived {
   letterDelivered: boolean;
   /** Dosh's governor holds the containment with a long-life cell. */
   governorActive: boolean;
-  /** Dosh stayed aboard (the Wren's cell went into the governor; the Wren lifts only one person). */
+  /** Dosh stayed aboard (the Wren's cell went into the governor, and he stays to start it by hand; the Wren flies on its spare cell). */
   doshStayed: boolean;
   /** The Lantern's core went into the Keeper: the stranger stayed to start it (and gave the tracker's cell). */
   youStayed: boolean;

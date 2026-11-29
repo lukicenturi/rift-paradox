@@ -42,7 +42,7 @@ import { mat } from '../world/Materials';
 import { Mirror } from '../world/Mirror';
 import { LANDER_ANCHORS } from '../world/Lander';
 import { detectQuality, loadQuality, lowerQuality, playerChoseQuality, setQuality, type QualityLevel, type QualitySettings } from './Quality';
-import { BASE_SENSITIVITY, loadSensitivity, saveSensitivity } from './Settings';
+import { BASE_SENSITIVITY, loadSensitivity, saveSensitivity, loadVolumes, saveVolumes } from './Settings';
 import { setScatterDensity } from '../world/Scatter';
 import { TrackerView, type TrackerScreen } from '../fx/Tracker';
 import { CHAIR, remainsOf } from '../world/Remains';
@@ -101,6 +101,7 @@ export class Game {
   private pausedAt = 0;
   private relockShown = false;
   private saveWarned = false;
+  private voiceT = 0;
   /** The frame rate check: frames and real time in play, to lower the graphics on a slow computer. */
   private perf = { frames: 0, since: 0, checks: 0 };
   /** The Restart button asks again before it deletes the progress. */
@@ -259,6 +260,24 @@ export class Game {
       applySens(Number(sens.value));
       saveSensitivity(Number(sens.value));
     });
+    // The two volumes: the music, and all other sounds. A short sound lets the player hear the new level.
+    const vol = loadVolumes();
+    this.audio.setVolumes(vol);
+    for (const k of ['music', 'sounds'] as const) {
+      const el = document.getElementById(`set-${k}`) as HTMLInputElement;
+      const label = document.getElementById(`set-${k}-v`)!;
+      el.value = String(vol[k]);
+      label.textContent = `${Math.round(vol[k] * 100)}%`;
+      el.addEventListener('input', () => {
+        vol[k] = Number(el.value);
+        label.textContent = `${Math.round(vol[k] * 100)}%`;
+        this.audio.setVolumes(vol);
+        saveVolumes(vol);
+      });
+      el.addEventListener('change', () => {
+        if (k === 'sounds') this.audio.chime();
+      });
+    }
     document.querySelectorAll<HTMLElement>('#set-quality button').forEach((b) =>
       b.addEventListener('click', () => {
         this.quality = setQuality(b.dataset.q as QualityLevel);
@@ -308,7 +327,7 @@ export class Game {
     this.timeline.on((e, _from, to) => {
       if (e === 'start' || e === 'reverse') this.audio.timeShift(e);
       if (e === 'complete') {
-        this.audio.timeShift('complete');
+        this.audio.timeShift('complete', to);
         this.wave.visible = false;
         if (to === 'past') this.onArrivePast();
         if (to === 'future') this.world.set('visitedFuture', true);
@@ -1067,7 +1086,13 @@ export class Game {
       if (this.dialogue.active && this.dialogue.current) {
         const typing = !this.dialogue.lineDone ? 1 : 0;
         for (const [who, s] of Object.entries(this.dialogueSpeakers)) if (s) s.anim.talking = this.dialogue.current.who === who ? typing : 0;
-        if (typing && Math.random() < 0.3) this.audio.type();
+        // A soft murmur in the speaker's voice while the line types (the player's own lines are silent).
+        this.voiceT -= dt;
+        const who = this.dialogue.current.who;
+        if (typing && this.voiceT <= 0 && (who === 'bella' || who === 'dosh' || who === 'rourke' || who === 'rec')) {
+          this.audio.voice(who);
+          this.voiceT = 0.075 + Math.random() * 0.05;
+        }
       }
     }
     this.ui.update(dt, this.dialogue.lineTime * DialogueRunner.CPS);
@@ -1143,6 +1168,7 @@ export class Game {
       quiet: this.time < this.quietUntil,
       act: this.world.snapshot().hatchOpen ? currentAct(this.world.snapshot(), this.causal.get()) : -1,
       ending: this.mode === 'ending',
+      talking: this.dialogue.active,
     });
 
     this.takeLogPhoto();
@@ -1313,7 +1339,8 @@ export class Game {
         writePhotos(this.photos);
       }
       this.ui.causeCard(this.linkView(link));
-      this.audio.chime();
+      // A cause and its effect, seen across time: the heart of the game. A bigger sound than a note in the log.
+      this.audio.solved();
       this.refreshJournal();
     }
   }
@@ -1630,7 +1657,8 @@ export class Game {
     if (notPast && Math.abs(p.x - 6) < 2.3 && Math.abs(p.z - 40.6) < 1.5) return 'metal'; // In the lander.
     if (notPast && this.world.get('hatchOpen') && Math.abs(p.x - 6) < 0.9 && p.z > 37.4 && p.z < 39.3) return 'ramp';
     const room = insideStation(p.x, p.z);
-    if (room === 'hangar') return 'metal';
+    if (room === 'hangar' || room === 'gen') return 'metal';
+    if (room === 'workshop') return 'wood';
     if (room) return 'tile';
     if (Math.hypot(p.x, p.z - 34) < 5.2 || Math.hypot(p.x + 9, p.z - 33) < 4.2) return 'metal'; // Landing pads.
     if (ctx.timeline === 'future') return ({ frozen: 'snow', ash: 'ash', seam: 'crystal', overgrown: 'grass' } as Record<string, Surface>)[ctx.d.futureLook] ?? 'dirt';

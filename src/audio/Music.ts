@@ -108,6 +108,8 @@ interface Piece {
   bass?: boolean;
   pad?: boolean;
   rest: [number, number];
+  /** Play this many phrases, then stop (the ending: the theme two times, then silence). */
+  times?: number;
 }
 
 export type MusicPiece = 'wake' | 'present' | 'present-late' | 'past-1' | 'past-2' | 'past-3' | 'past-4' | 'future' | 'ending';
@@ -121,7 +123,7 @@ const PIECES: Record<MusicPiece, Piece> = {
   'past-3': { bpm: 90, chords: THEME_CHORDS, melody: THEME, voice: 'reed', melodyEvery: 1, octave: true, guitar: 'full', bass: true, rest: [14, 24] },
   'past-4': { bpm: 68, chords: DOOR_CHORDS, melody: DOOR, voice: 'reed', melodyEvery: 1, guitar: 'sparse', bass: true, pad: true, rest: [18, 30] },
   future: { bpm: 50, chords: BENT_CHORDS, beatsPerChord: 8, melody: BENT, voice: 'bell', melodyEvery: 1, pad: true, rest: [22, 40] },
-  ending: { bpm: 70, chords: THEME_CHORDS, melody: THEME, voice: 'reed', melodyEvery: 1, guitar: 'full', bass: true, pad: true, rest: [6, 10] },
+  ending: { bpm: 70, chords: THEME_CHORDS, melody: THEME, voice: 'reed', melodyEvery: 1, guitar: 'full', bass: true, pad: true, rest: [4, 6], times: 2 },
 };
 
 /** Which piece plays: it depends on the time and on the stage of the story. */
@@ -170,6 +172,7 @@ export class Music {
     }
     if (piece === null || t < this.nextAt || (this.phrase && t < this.phraseEnd)) return;
     const p = PIECES[piece];
+    if (p.times !== undefined && this.count >= p.times) return;
     const len = this.play(p, t + 0.1);
     this.phraseEnd = t + len;
     this.nextAt = this.phraseEnd + p.rest[0] + Math.random() * (p.rest[1] - p.rest[0]);

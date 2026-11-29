@@ -747,7 +747,7 @@ export function registerInteractables(g: Game): void {
     use: (c) =>
       g.toast(
         c.facts.governorCell === 'wren' || c.facts.carriedCell === 'wren'
-          ? 'The cell door is open and empty. Now the Wren can carry only one person.'
+          ? 'The cell door is open and empty. The Wren must fly on her small spare cell now.'
           : "Dosh's shuttle. A glowing power cell sits in its side. It will carry the last people away.",
       ),
   });
@@ -765,7 +765,7 @@ export function registerInteractables(g: Game): void {
         return g.toast(c.facts.knowGovernor ? "Dosh's Keeper. Ask him before you take it." : 'A brass box with a dial and an empty slot. A label: "IDEA 2611-04. REJECTED."');
       if (!c.facts.knowResonance) return g.toast("The dial needs the Rift's symbol. You do not know it yet.");
       W.set('governorCalibrated', true, 'past');
-      g.audio.chime();
+      g.audio.solved();
       g.toast(`You set the dial to ${GLYPHS[RESONANCE]}. The Keeper starts to hum. Now it needs a power cell.`, 'Keeper', 5);
     },
   });
@@ -795,7 +795,7 @@ export function registerInteractables(g: Game): void {
         g.audio.ring();
         const d = g.causal.get();
         if (d.lanternTuned) {
-          g.audio.chime();
+          g.audio.solved();
           g.toast('The rings lock with a soft sound. The screen says: TARGET: TESSALY.', 'Lantern', 5);
         }
       },

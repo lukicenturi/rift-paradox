@@ -27,13 +27,14 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     when: (f) => f.hasGovernor && f.governorCalibrated && f.governorCell === 'none' && f.carriedCell !== 'wren',
     steps: [
       { who: 'dosh', text: 'You want my cell. I can see it on your face.', emo: 'smirk', pose: 'arms' },
-      { who: 'dosh', text: 'Without it, the Wren can carry only one person. And somebody must stay and start the Keeper by hand.', emo: 'neutral', pose: 'gesture' },
+      { who: 'dosh', text: 'Without it, the Wren flies on her small spare cell. Slow, but she still takes everybody. And somebody must stay and start the Keeper by hand.', emo: 'neutral', pose: 'gesture' },
       {
         choice: [
           {
             text: "(Ask for the Wren's cell.)",
             then: [
               { who: 'dosh', text: 'Bella is thirty. I am seventy-one. My knees hate shuttles anyway.', emo: 'sad', pose: 'hips' },
+              { who: 'dosh', text: 'My cell, my Keeper. So I start it. Do not argue with an old man.', emo: 'neutral', pose: 'arms' },
               { who: 'dosh', text: 'Take it. Do not tell her yet. She will make a speech. I hate speeches.', emo: 'smile', pose: 'point' },
               { set: { carriedCell: 'wren' } },
               { who: 'dosh', text: 'The Keeper goes on the shield console, in the control room. Today.', emo: 'neutral', pose: 'point' },

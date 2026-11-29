@@ -25,3 +25,29 @@ export function saveSensitivity(v: number): void {
     // No storage: the setting lasts for this session only.
   }
 }
+
+/** The two volumes (0 to 1): the music, and all other sounds. */
+export interface Volumes {
+  music: number;
+  sounds: number;
+}
+const VOL_KEY = 'rift-paradox-volume';
+
+export function loadVolumes(): Volumes {
+  try {
+    const v = JSON.parse(localStorage.getItem(VOL_KEY) ?? 'null') as Partial<Volumes> | null;
+    const ok = (n: unknown) => typeof n === 'number' && n >= 0 && n <= 1;
+    if (v && ok(v.music) && ok(v.sounds)) return { music: v.music!, sounds: v.sounds! };
+  } catch {
+    // No storage, or a damaged value: use the default.
+  }
+  return { music: 0.8, sounds: 0.8 };
+}
+
+export function saveVolumes(v: Volumes): void {
+  try {
+    localStorage.setItem(VOL_KEY, JSON.stringify(v));
+  } catch {
+    // No storage: the setting lasts for this session only.
+  }
+}
