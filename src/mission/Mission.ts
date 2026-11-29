@@ -72,7 +72,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!f.lantern1) {
     if (!f.seenBellaRemains || !f.heardBeacon) return o('The control room door is open in your time now. Go there and find the source of the signal (present, 2).');
     if (!f.beaconSilenced) return o('The signal comes from the beacon next to the chair. Switch it off (present).');
-    return o('The signal lives inside the Rift, since 2614. Only a change in 2614 can stop it. Go to Bella in the workshop (past, 1).');
+    return o('Since 2614, the signal is inside the Rift. Only a change in 2614 can stop it. Go to Bella in the workshop (past, 1).');
   }
 
   // ---------- Act II: the crew and the comm array ----------
@@ -100,7 +100,7 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
       return o("Find the Rift's symbol. Bella's survey machine kept measuring for 300 years. Crouch (C) under the roots into her workshop, in the present (2), and read it.");
     }
     if (!f.gaveSymbol)
-      return o("You know the Rift's symbol. If Bella gets it, she sends her message tonight, and a big transmitter can open the Rift. Talk to Bella (past): give it to her, or keep it.");
+      return o("You know the Rift's symbol. With it, Bella can send her message tonight. A big transmitter can open the Rift. Talk to Bella (past). Give it to her, or keep it.");
     return o("In the past, in the workshop: set ring 3 of the Lantern to Tessaly's address.");
   }
   if (d.lanternTuned && !f.lantern2 && !d.lanternCoreRemoved) return o('The Lantern is ready. Talk to Bella.');

@@ -84,7 +84,7 @@ export function generatorLog(c: WorldContext): Readable {
           { label: 'Generator', value: 'DESTROYED', tone: 'bad' },
           { label: 'Person on duty', value: 'B. VENN', tone: 'bad', note: 'Not found.' },
         ),
-        { kind: 'text', text: 'Full power, and no cooling. The heat had nowhere to go. It happened on the second night of full power.' },
+        { kind: 'text', text: 'Full power, and no cooling. The heat had nowhere to go. It happened on the first night of full power (day 2, 03:10).' },
       ],
       body: [],
       style: 'terminal',
@@ -235,7 +235,7 @@ export function coolingGauge(c: WorldContext): Readable {
 // ---------- Notes, stones and objects: not consoles, so plain text on paper or stone ----------
 
 export function lockerNote(c: WorldContext): Readable {
-  if (c.d.bellaSentMessage) return { title: 'In the locker', image: 'family-photo', body: ['Taped under the photo, a note: "Sent. M."'], style: 'paper' };
+  if (c.d.bellaSentMessage) return { title: 'In the locker', image: 'family-photo', body: ['Taped under the photo, a note: "Sent. B."'], style: 'paper' };
   return {
     title: 'In the locker',
     image: 'family-photo',
@@ -247,7 +247,7 @@ export function lockerNote(c: WorldContext): Readable {
 export function bellaNote(): Readable {
   return {
     title: 'A note on the door',
-    body: ['"For the stranger who always comes back.', 'I left it open. Everybody is gone. I leave now too.', 'If this is because of you, thank you. If not, thank you anyway. M."'],
+    body: ['"For the stranger who always comes back.', 'I left it open. Everybody is gone. I leave now too.', 'If this is because of you, thank you. If not, thank you anyway. B."'],
     style: 'paper',
   };
 }
@@ -257,7 +257,7 @@ export function memorial(c: WorldContext): Readable {
   return {
     title: 'A stone',
     body: early
-      ? ['BELLA VENN · 2586-2614', 'Engineer. Lost on the second night of full power, at her post.', 'Somebody keeps small lights here.']
+      ? ['BELLA VENN · 2586-2614', 'Engineer. Lost on the first night of full power, at her post.', 'Somebody keeps small lights here.']
       : ['BELLA VENN · 2586-2614', 'Engineer. She held the shield on the last night, alone.', 'Somebody keeps small lights here.'],
     style: 'stone',
   };
@@ -319,9 +319,9 @@ export function analysis(c: WorldContext, full = true): Readable {
       {
         kind: 'log',
         entries: [
-          { time: '20:12', text: 'A message went into the Rift, to Tessaly. It gave the Rift energy.', tone: 'warn' },
-          { time: '21:40', text: 'Everybody left. Nobody was at the shield.', tone: 'warn' },
-          { time: '21:41', text: 'The Rift opened.', tone: 'bad' },
+          { time: 'DAY 6, 20:12', text: 'A message went into the Rift, to Tessaly. It gave the Rift energy.', tone: 'warn' },
+          { time: 'DAY 9, 21:40', text: 'Everybody left. Nobody was at the shield.', tone: 'warn' },
+          { time: 'DAY 9, 21:41', text: 'The Rift opened.', tone: 'bad' },
         ],
       },
       { kind: 'meter', label: 'Worlds reached in 200 years', value: 1, text: 'OSTRA · TESSALY · KESH', tone: 'bad' },

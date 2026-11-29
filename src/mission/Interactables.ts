@@ -277,7 +277,7 @@ export function registerInteractables(g: Game): void {
             'A big skeleton in a faded teal coverall and an old cap.',
             'He sits where Bella used to sit. His hand rests on the controls of the Keeper.',
             'On the desk: a badge, D. OKAFOR · MECHANIC.',
-            c.facts.wrenchReturned ? 'His good wrench is in his pocket.' : 'His pockets are empty.',
+            c.facts.wrenchReturned ? 'His pockets are empty. He gave his good wrench away.' : 'His pockets are empty.',
           ],
           style: 'stone',
         });
@@ -285,7 +285,9 @@ export function registerInteractables(g: Game): void {
         title: 'The empty chair',
         body: c.d.seamOpen
           ? ['An empty chair at the console. Dust, and nothing else.', 'She left on the last night. Nobody held the shield, and the Rift grew.']
-          : ['An empty chair at the console. Dust, and nothing else.', 'Nobody had to stay on the last night.'],
+          : c.d.governorActive && c.facts.chair === 'none'
+            ? ['The chair is empty. The lamp of the Keeper is green.', 'Who holds its lever on the last night is not decided yet.']
+            : ['An empty chair at the console. Dust, and nothing else.', 'Nobody had to stay on the last night.'],
         style: 'stone',
       });
     },
@@ -777,7 +779,7 @@ export function registerInteractables(g: Game): void {
         c.d.youStayed
           ? 'A recording from the last night of 2614. 7 seconds, again and again for 300 years. Under the noise, a voice. You know it. It is your voice.'
           : c.d.doshStayed
-            ? 'A recording from the last night of 2614. A man, humming, a little off key. Then, quietly: "Okay. Okay." Then the humming again.'
+            ? 'A recording from the last night of 2614. A man, humming, a little off key. Then, quietly: "It works. Good." Then the humming again.'
             : !c.d.bellaSurvived
               ? 'A recording from the last night of 2614. 7 seconds, again and again for 300 years. A woman\'s voice, too broken to hear the words. The same sound as the sky over Kesh.'
               : 'Commander Rourke\'s voice, from 2614: "Halden Station is closed. Do not land here." 7 seconds, again and again.',
@@ -882,11 +884,10 @@ export function registerInteractables(g: Game): void {
     position: HANGAR_ANCHORS.doshNote,
     range: 2.6,
     label: (c) => (c.timeline === 'present' && c.d.doshStayed ? "Look at Dosh's bench" : null),
-    use: (c) => g.toast(c.facts.wrenchReturned ? 'A note: "Gone fishing. D." His good wrench is not here. He took it with him.' : 'A note: "Gone fishing. D." His cup is still half full.'),
+    use: (c) => g.toast(c.facts.wrenchReturned ? 'A note: "Gone fishing. D." His good wrench is not here. He gave it away.' : 'A note: "Gone fishing. D." His cup is still half full.'),
   });
 
   // ---------- The Lantern rings and the archive ----------
-  let ring2Warned = false;
   const ring = (n: 2 | 3) =>
     add({
       id: 'ring' + n,
@@ -898,13 +899,13 @@ export function registerInteractables(g: Game): void {
         return `Turn ring ${n}  (now ${GLYPHS[v]})`;
       },
       use: (c) => {
-        // M3: ring 2 is the dangerous one. The first time, the agent remembers the warning on the poster.
-        if (n === 2 && c.facts.knowResonance && !c.facts.gaveSymbol && !ring2Warned) {
-          ring2Warned = true;
-          g.ui.bark('You', '(If I set the Rift\'s symbol, she sends her message tonight. The poster said: a big transmitter can open the Rift wide.)', 7);
-        }
         const key = n === 2 ? 'ring2' : 'ring3';
         const next = ((n === 2 ? c.facts.ring2 : c.facts.ring3) + 1) % GLYPHS.length;
+        if (n === 2 && next === RESONANCE && !c.facts.gaveSymbol) {
+          W.set(key, (next + 1) % GLYPHS.length, 'past');
+          g.audio.ring();
+          return g.toast(c.facts.keptSymbol ? 'You leave that symbol out. You told Bella that you did not find it.' : 'Only Bella knows how to set this ring. Talk to her.', 'Lantern', 5);
+        }
         W.set(key, next, 'past');
         g.audio.ring();
         const d = g.causal.get();

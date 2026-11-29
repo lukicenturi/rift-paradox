@@ -26,7 +26,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     id: 'dosh-governor',
     when: (f) => f.knowGovernor && !f.hasGovernor,
     steps: [
-      { who: 'dosh', text: 'The Keeper? Bella sent you? Rourke buried that idea four years ago.', emo: 'surprise', pose: 'hips' },
+      { who: 'dosh', text: 'The Keeper? Bella sent you? Rourke said no to that idea 3 years ago.', emo: 'surprise', pose: 'hips' },
       { who: 'dosh', text: 'It holds the shield all night, every night. With no person. Nobody has to sit alone in the dark.', emo: 'neutral', pose: 'gesture' },
       { who: 'dosh', text: "A person is always a moment late. A machine that knows the Rift's own symbol knows its rhythm. It is never late.", emo: 'smirk', pose: 'gesture' },
       { who: 'dosh', text: "It needs three things. The Rift's symbol on its dial. A strong cell: the Wren's main cell, or the core of Bella's Lantern.", emo: 'neutral', pose: 'point' },
@@ -49,7 +49,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
           {
             text: "(Ask for the Wren's cell.)",
             then: [
-              { who: 'dosh', text: 'Hm hm hmm... Take it. Careful, it bites.', emo: 'neutral', pose: 'point' },
+              { who: 'dosh', text: 'Hm hm hmm... Take it. Careful. It can hurt you.', emo: 'neutral', pose: 'point' },
               { set: { carriedCell: 'wren' } },
               { who: 'dosh', text: 'The Keeper goes on the shield console, in the control room.', emo: 'neutral', pose: 'point' },
             ],
@@ -117,7 +117,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
           {
             text: 'What is the Wren?',
             then: [
-              { who: 'dosh', text: 'That ship. My ship. In nine days she carries the last of us away from this rock.', emo: 'smile', pose: 'point' },
+              { who: 'dosh', text: 'That ship. My ship. In nine days she carries the last of us away from this planet.', emo: 'smile', pose: 'point' },
               { who: 'dosh', text: 'She is old, but she is honest. Unlike the comm array. A dust storm broke it in 2608.', emo: 'neutral', pose: 'gesture' },
             ],
           },
@@ -139,7 +139,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     steps: [
       { who: 'dosh', text: 'Hm hm hmm... You are still here. Sit, if you want. Do not touch anything.', emo: 'neutral', pose: 'work' },
       { who: 'dosh', text: 'In nine days the Wren takes us to Oro Station. My brother Femi lives there. We will fix our mother\'s old house. A roof, two windows, a door that closes.', emo: 'smile', pose: 'hips' },
-      { who: 'dosh', text: 'Thirty years he waits for me. Thirty years I say "next year". This time is the real next year.', emo: 'smirk', pose: 'arms' },
+      { who: 'dosh', text: 'For 30 years I tell him "next year". This year, I really go.', emo: 'smirk', pose: 'arms' },
       {
         choice: [
           {
@@ -196,7 +196,7 @@ const ROURKE_INTRO: Step = { who: 'rourke', text: 'I am Commander Ilse Rourke. T
 
 /** Rourke gives the code. She says why: Bella wants the array (so the player does not need to know it already). */
 const ROURKE_APPROVE: Step[] = [
-  { who: 'rourke', text: 'Full power, good cooling, nothing on fire. I hear that is because of you.', emo: 'raise', pose: 'arms' },
+  { who: 'rourke', text: 'Full power, good cooling, nothing on fire. People say that you did this.', emo: 'raise', pose: 'arms' },
   { who: 'rourke', text: 'You are not on my crew list. You are not on any list. I checked three.', emo: 'frown', pose: 'arms' },
   { who: 'rourke', text: 'Bella wants the comm array on. With safe full power, I can say yes. The cabinet code is 4-1-1-2.', emo: 'neutral', pose: 'gesture' },
   { who: 'rourke', text: 'The cabinet is at the foot of the comms tower, outside the hangar.', emo: 'neutral', pose: 'gesture' },
@@ -212,7 +212,7 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
     id: 'rourke-chair',
     when: (f) => f.governorCell !== 'none' && !f.chairTalkRourke,
     steps: [
-      { who: 'rourke', text: "Okafor's Keeper, on my console. I said no to it four years ago. I am glad somebody did not listen.", emo: 'sad', pose: 'arms' },
+      { who: 'rourke', text: "Okafor's Keeper, on my console. I said no to it 3 years ago. I am glad somebody did not listen.", emo: 'sad', pose: 'arms' },
       { who: 'rourke', text: 'I let Bella decide once. I did not ask why. I will not decide for her again. Not for anybody.', emo: 'sad', pose: 'arms' },
       { who: 'rourke', text: 'Nobody decides for anybody tonight. When you are all ready, go to the chair. I get the rest of my crew onto the Wren.', emo: 'neutral', pose: 'point' },
       { set: { chairTalkRourke: true } },
@@ -251,7 +251,7 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
               { who: 'rourke', text: 'The control room. That console holds a shield over the Rift, the tear in space under this station.', emo: 'neutral', pose: 'gesture' },
               { who: 'rourke', text: 'The Rift surges, many times an hour, never in a pattern we can see. The shield must push back at every surge.', emo: 'neutral', pose: 'gesture' },
               { who: 'rourke', text: 'A machine reacts too late. A person watches the screen and pushes back by hand. All night. If nobody does, the Rift grows.', emo: 'neutral', pose: 'gesture' },
-              { who: 'rourke', text: 'Bella takes every night. I stopped asking why.', emo: 'sad', pose: 'idle' },
+              { who: 'rourke', text: 'Bella takes every night. I never asked her why.', emo: 'sad', pose: 'idle' },
               { who: 'rourke', text: 'That box next to the console is the station beacon. When we leave, it plays our "station closed" message. Seven seconds. That is all it holds.', emo: 'neutral', pose: 'point' },
               { set: { knowBeacon: true } },
             ],
@@ -308,7 +308,7 @@ export const ROURKE_CONVERSATIONS: Conversation[] = [
     id: 'rourke-idle-governor',
     repeat: true,
     when: (f) => f.governorCell !== 'none',
-    steps: [{ who: 'rourke', text: "Okafor's Keeper, on my console. I said no to it four years ago. I am glad somebody did not listen.", emo: 'sad', pose: 'arms' }],
+    steps: [{ who: 'rourke', text: "Okafor's Keeper, on my console. I said no to it 3 years ago. I am glad somebody did not listen.", emo: 'sad', pose: 'arms' }],
   },
   {
     id: 'rourke-idle-backup',

@@ -33,7 +33,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
           {
             text: 'Tell her everything.',
             then: [
-              { who: 'you', text: 'From the future. From Kesh, a world very far away. On the last night, the Rift tears, and 300 years later it eats my world.' },
+              { who: 'you', text: 'From the future. From Kesh, a world very far away. On the last night, the Rift tears, and 300 years later it destroys my world.' },
               { if: (_f, d) => d.lanternTuned, who: 'you', text: 'Your message tears it open even faster. It reaches 3 worlds. Tessaly is one of them.' },
               { if: (_f, d) => d.lanternTuned, who: 'bella', text: '...Tessaly. Elias.', emo: 'sad', pose: 'hug', cue: 'sad' },
               { if: (_f, d) => d.lanternTuned, who: 'bella', text: 'So my message, to save my brother, kills him.', emo: 'sad', pose: 'hug' },
@@ -49,7 +49,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
             then: [
               { who: 'you', text: 'From very far away. Something bad happens here on the last night. It hurts another world. My world.' },
               { who: 'bella', text: 'One world that I never saw. Not mine, and not Elias\'s.', emo: 'sad', pose: 'arms' },
-              { if: (_f, d) => d.lanternTuned, who: 'bella', text: "I am sorry. I waited four months for tonight. I send it.", emo: 'sad', pose: 'idle' },
+              { if: (_f, d) => d.lanternTuned, who: 'bella', text: "I am sorry. I waited four months for this. I will send it before we leave.", emo: 'sad', pose: 'idle' },
             ],
           },
         ],
@@ -82,9 +82,9 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     repeat: true,
     when: (f) => f.bellaKnows && f.hasGovernor && f.governorCalibrated && f.governorCell === 'none' && f.carriedCell === 'none',
     steps: [
-      { if: (f) => !f.toldTruth && !f.coreTalked && !f.keptSymbol, who: 'bella', text: 'Dosh told me the rest. My message reaches Tessaly too. You told me only a part of it.', emo: 'frown', pose: 'arms' },
+      { if: (f) => !f.toldTruth && !f.coreTalked && !f.keptSymbol, who: 'bella', text: 'I read the Rift numbers again. My message reaches Tessaly too. You told me only a part of it.', emo: 'frown', pose: 'arms' },
       { if: (f) => !f.toldTruth && !f.coreTalked && !f.keptSymbol, who: 'bella', text: 'You decided what I could carry. Do not do that again.', emo: 'frown', pose: 'arms' },
-      { if: (f) => !f.coreTalked, set: { coreTalked: true, bellaHolds: true } },
+      { if: (f) => !f.coreTalked, set: { coreTalked: true, bellaHolds: true, toldTruth: true } },
       { who: 'bella', text: 'The Keeper needs a strong cell. My Lantern has one. You want to ask. So ask.', emo: 'sad', pose: 'arms' },
       { if: (f) => f.keptSymbol, who: 'bella', text: 'Without the symbol, my Lantern is only a warm stone anyway.', emo: 'smirk', pose: 'arms' },
       { if: (f) => !f.keptSymbol, who: 'bella', text: 'If you take the core, the Lantern never sends my message. But the Wren keeps its big cell. It can take me to Tessaly, to say it to his face.', emo: 'neutral', pose: 'gesture' },
@@ -94,12 +94,12 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
             text: "(Ask for the Lantern's core.)",
             then: [
               { if: (f) => f.replyHeard, who: 'bella', text: 'Take it. I heard him already. Now I can say it to his face.', emo: 'smile', pose: 'point' },
-              { if: (f) => !f.replyHeard, who: 'bella', text: 'Four months I wrote three sentences. Now I have to say them to his face. Like an adult. ...Take it.', emo: 'sad', pose: 'hug' },
+              { if: (f) => !f.replyHeard, who: 'bella', text: 'For four months I wrote three sentences. Now I must say them to his face. ...Take it.', emo: 'sad', pose: 'hug' },
               { who: 'bella', text: 'Careful, it is hot. Put the Keeper on the shield console, in the control room.', emo: 'neutral', pose: 'point' },
               { set: { carriedCell: 'lantern' } },
             ],
           },
-          { text: '(Not now.)', then: [{ who: 'bella', text: 'Okay. It will be here. I will be here too. That is the problem.', emo: 'smirk', pose: 'idle' }] },
+          { text: '(Not now.)', then: [{ who: 'bella', text: 'It stays here. I stay here too. That is the hard part.', emo: 'smirk', pose: 'idle' }] },
         ],
       },
     ],
@@ -111,9 +111,10 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     steps: [
       { who: 'bella', text: 'So. The Keeper is on the console. And somebody holds its lever while the station falls.', emo: 'neutral', pose: 'arms' },
       { if: (f) => !(f.letterTalk && f.replyHeard), who: 'bella', text: 'It was always my chair. I asked Rourke for it, months ago. Let me have it.', emo: 'frown', pose: 'arms' },
-      { if: (f) => !(f.letterTalk && f.replyHeard), who: 'bella', text: 'Dad died here because of me. This is something that I can give back.', emo: 'sad', pose: 'arms', cue: 'sad' },
+      { if: (f) => !(f.letterTalk && f.replyHeard), who: 'bella', text: 'Dad wrote that it was his choice. I believe him, almost. But somebody must sit there, and I asked first.', emo: 'sad', pose: 'arms', cue: 'sad' },
       { if: (f) => f.letterTalk && f.replyHeard, who: 'bella', text: 'I thought I had to stay. I thought it was my debt. Now I know it was not.', emo: 'sad', pose: 'hug' },
       { if: (f) => f.letterTalk && f.replyHeard, who: 'bella', text: 'I want to go home. I want to see his face. ...Is that terrible?', emo: 'sad', pose: 'hug', cue: 'hope' },
+      { if: (f) => f.letterTalk && f.replyHeard, who: 'bella', text: 'But if nobody else will sit there... I will.', emo: 'sad', pose: 'arms' },
       { who: 'bella', text: 'And you. You have a home too. Somebody is waiting for you.', emo: 'raise', pose: 'arms' },
       {
         choice: [
@@ -122,7 +123,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
             text: 'Not any more. Not in any history.',
             then: [{ who: 'bella', text: '...Then we are both strangers here. I am sorry.', emo: 'sad', pose: 'hug' }],
           },
-          { text: 'I know.', then: [{ who: 'bella', text: 'Then do not throw that away for us. Promise me you will think.', emo: 'sad', pose: 'arms' }] },
+          { text: 'I know.', then: [{ who: 'bella', text: 'Then do not give that up for us. Promise me that you will think.', emo: 'sad', pose: 'arms' }] },
         ],
       },
       { who: 'bella', text: 'Go to the chair when you are ready. We decide there. Together.', emo: 'neutral', pose: 'point' },
@@ -221,7 +222,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
           { text: 'It is a good tree.', then: [{ who: 'bella', text: 'It is. Dad had good taste in trees. Terrible taste in jokes.', emo: 'smile', pose: 'arms' }] },
           {
             text: 'I think it matters. More than you know.',
-            then: [{ who: 'bella', text: 'You talk like a fortune teller. Okay. I will keep it alive, fortune teller.', emo: 'raise', pose: 'gesture' }],
+            then: [{ who: 'bella', text: 'You talk like somebody who sees the future. Okay. I will keep it alive.', emo: 'raise', pose: 'gesture' }],
           },
         ],
       },
@@ -259,7 +260,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
       { who: 'bella', text: 'But there is a problem. The Lantern has three rings. Each ring needs the right symbol.', emo: 'frown', pose: 'gesture' },
       { who: 'bella', text: "Ring 1 is easy. Ring 2 needs the Rift's own symbol. Nobody knows it.", emo: 'neutral', pose: 'gesture' },
       { who: 'bella', text: 'My survey machine, there on the wall, listens to the Rift. The Rift is loud, but almost all of it is noise.', emo: 'neutral', pose: 'point' },
-      { who: 'bella', text: 'Under the noise there is one steady symbol. The machine adds the data together, year after year. The noise cancels itself out, a little. The symbol does not.', emo: 'neutral', pose: 'gesture' },
+      { who: 'bella', text: 'Under the noise there is one steady symbol. The machine adds each year of data to the rest. The noise gets weaker. The symbol does not.', emo: 'neutral', pose: 'gesture' },
       { who: 'bella', text: 'Five years so far. Still only noise. Maybe it needs ten years. Maybe a thousand. Nobody knows.', emo: 'sad', pose: 'arms' },
       { who: 'bella', text: 'And in nine days we all leave. So no ring 2. Not from this machine.', emo: 'sad', pose: 'arms', cue: 'sad' },
       { who: 'bella', text: 'I will not switch it off when we go. It costs nothing to let it listen.', emo: 'smirk', pose: 'idle' },
@@ -407,7 +408,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     when: (f, d) => f.generatorRepaired && !f.talkedGenerator && !d.coolingRerouted,
     steps: [
       { who: 'bella', text: 'The lights went out. Then they came back BRIGHTER. Did you stop the generator?!', emo: 'surprise', pose: 'gesture' },
-      { who: 'bella', text: 'With the shield on one minute of backup? For two years, I never dared to stop it.', emo: 'frown', pose: 'hips' },
+      { who: 'bella', text: 'With the shield on one minute of backup? For two years, I was too afraid to stop it.', emo: 'frown', pose: 'hips' },
       { if: (f) => f.toldFault, who: 'bella', text: 'Stop, turn, start, all in one minute. I said I was too slow. You were not.', emo: 'raise', pose: 'arms' },
       {
         choice: [
@@ -555,7 +556,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     steps: [
       {
         who: 'bella',
-        text: 'Ask Dosh about his Keeper, in the hangar. It needs a strong cell: his, or my Lantern\'s. Or do whatever it is you came here to do.',
+        text: 'Ask Dosh about his Keeper, in the hangar. It needs a strong cell: his, or my Lantern\'s. Or do the job that you came here for.',
         emo: 'sad',
         pose: 'idle',
       },
@@ -578,26 +579,20 @@ export function pickConversation(f: Readonly<Facts>, d: Derived, done: Set<strin
 }
 
 /** Bella's final recording. It exists only in the histories where she survived, and it tells that history. */
-export function recording(f: Readonly<Facts>, d: Derived): Step[] {
+export function recording(_f: Readonly<Facts>, d: Derived): Step[] {
   const steps: Step[] = [{ who: 'rec', text: 'Recording. Um. I do not know what day it is.' }];
-  if (d.governorActive && f.governorCell === 'wren') {
+  if (d.governorActive) {
     steps.push(
-      { who: 'rec', text: 'I sent the message last night. There was a light, and a hum in my teeth.' },
-      { who: 'rec', text: "The Rift grew, like you said. Dosh's Keeper held it. But somebody had to stay and start it by hand." },
-      { who: 'rec', text: 'Dosh put us all in the Wren and closed the door from outside. He stayed. He was humming.' },
-      { who: 'rec', text: 'Thank you, Dosh. Thank you, stranger. I am a little angry with you both.' },
-    );
-  } else if (d.governorActive) {
-    steps.push(
-      { who: 'rec', text: "I did not send the message. My Lantern core is in Dosh's Keeper. It holds the Rift." },
-      { who: 'rec', text: 'We all left in the morning. All of us but one. The stranger stayed at the console to start it.' },
-      { who: 'rec', text: 'I never learned their name. Rourke cried. Dosh did not talk for a whole day.' },
-      { who: 'rec', text: 'I am going to Tessaly. I will say the three sentences to Elias, face to face. For both of us.' },
+      d.bellaSentMessage
+        ? { who: 'rec', text: "I sent the message. Dosh's Keeper held the Rift. Nothing broke." }
+        : { who: 'rec', text: "I did not send the message. My Lantern core is in Dosh's Keeper now." },
+      { who: 'rec', text: 'Somebody has to stay and hold the lever when the station falls. We decide tonight.' },
+      { who: 'rec', text: 'Whatever we decide... thank you, stranger.' },
     );
   } else {
     steps.push(
-      { who: 'rec', text: 'I sent the message last night. There was a light, and a hum in my teeth. It did not stop.' },
-      { who: 'rec', text: 'One hour later, the Rift started to grow. Too fast. Everybody had to leave at 21:40.' },
+      { who: 'rec', text: 'I sent the message 3 nights ago. There was a light, and a hum in my teeth. It did not stop.' },
+      { who: 'rec', text: 'The Rift grew too fast for the fall plan. We leave at 21:40.' },
       { who: 'rec', text: 'I leave on the Wren with the others. I left the control room open for you, my strange friend. You always come back.' },
     );
   }

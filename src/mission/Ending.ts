@@ -46,7 +46,7 @@ function bellaAfter(e: EndingInput): EndingLine[] {
         { text: 'On Tessaly, Elias plays the message 11 times. His answer reaches her on Oro: "Bella. I got it. Come home."', wait: 4400 },
         { text: 'There is no ship to Tessaly for many years. She keeps his answer, and she writes back every week.', wait: 4000 },
       );
-    else lines.push({ text: 'Without the Lantern, she has no way to reach Elias. On Oro she writes the 3 sentences on paper, and waits for a ship.', wait: 4400 });
+    else lines.push({ text: 'Without the Lantern, her words travel the slow way. On Oro she sends the 3 sentences through the comm array. They take 2 years to reach him.', wait: 4400 });
     return lines;
   }
   return [
@@ -70,7 +70,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: '', cls: 'clear' },
       { text: 'Her words go into the Rift. 300 years later they come out over Kesh, and the line in the sky opens.', wait: 4200 },
       { text: 'You did what the Office asked. The Office is gone.', wait: 3800 },
-      { text: 'In a dark lander on Ostra, a child\'s drawing waits for somebody who is not coming. "I saved your seat."', wait: 4800 },
+      { text: 'In a dark lander on Ostra, you look at the drawing. "I saved your seat." Nobody comes for you.', wait: 4800 },
       CREDIT,
     ];
 
@@ -91,7 +91,7 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: '', cls: 'clear' },
       { text: 'Long after, the sky over Tessaly breaks. Then the sky over Kesh, long before you are born.', wait: 4200 },
       e.toldTruth
-        ? { text: 'She knew the price. She paid it anyway, and she never forgave herself.', wait: 4000 }
+        ? { text: 'She knew the price. She sent it anyway. She never forgave herself.', wait: 4000 }
         : { text: 'When she is very old, she finally learns what her message did. She was never told the whole truth.', wait: 4400 },
       { text: 'One family together. Two worlds lost.', cls: 'small', wait: 2600 },
       CREDIT,
@@ -103,14 +103,14 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: 'Dosh sends everybody to the Wren. He does not make a speech. He hums.', wait: 3800 },
       ...(e.wrench ? [{ text: 'At the door he gives Bella his good wrench. "For Femi. Tell him the house can wait."', wait: 4400 }] : []),
       { text: 'The station falls. Dosh holds the lever until the Keeper takes the shield. The Rift closes, and nothing tears.', wait: 4400 },
-      { text: 'The beacon keeps his last 7 seconds. A man humming, off key. Then: "It works. Good." They never leave the station.', wait: 4800 },
+      { text: 'The beacon keeps his last 7 seconds. A man humming, off key. Then: "It works. Good." The recording never leaves the station.', wait: 4800 },
       { text: '', cls: 'clear' },
       ...bellaAfter(e),
       ...garden('In the ruins of Halden, her tree grows through the dome, year after year.'),
       { text: '', cls: 'clear' },
       { text: 'Every year, on the night Halden fell, Bella lights one lamp for Dosh. She does not make a speech. He hated speeches.', wait: 4400 },
       { text: 'Over Kesh, the line of light closes. A child looks up at a clean sky.', wait: 4000 },
-      { text: 'You leave on the Wren with them, and live out your life 300 years before anybody you love is born.', wait: 4400 },
+      { text: 'You leave on the Wren with them, and live the rest of your life 300 years before anybody you love is born.', wait: 4400 },
       { text: 'Kesh is safe. Bella lives. Dosh paid the price.', cls: 'small', wait: 2600 },
       CREDIT,
     ];
@@ -123,13 +123,13 @@ export function endingLines(kind: EndingKind, e: EndingInput): EndingLine[] {
       { text: 'Her last 7 seconds stay in the beacon. Her 3 sentences, for Elias. The closed Rift keeps them in. They never reach Kesh.', wait: 4800 },
       e.replyHeard
         ? { text: 'She went into the dark knowing his answer.', wait: 3600 }
-        : { text: 'She still believed that she owed it. Nobody could tell her otherwise in time.', wait: 4000 },
+        : { text: 'She still believed that she owed it. Nobody changed her mind in time.', wait: 4000 },
       { text: '', cls: 'clear' },
       e.letter
         ? { text: "Dosh takes her bag, her chipped mug and her father's letter. Years later, they reach Elias on Tessaly. He reads the letter alone.", wait: 4800 }
         : { text: 'Dosh takes her bag and her chipped mug. Years later, they reach Elias on Tessaly. He does not know what to say. Nobody does.', wait: 4600 },
       ...garden('Her tree grows through the dome of Halden, year after year. Nobody waters it. It does not need anybody now.'),
-      { text: 'Over Kesh, the line of light closes. You leave on the Wren, and live out your life 300 years before anybody you love is born.', wait: 4600 },
+      { text: 'Over Kesh, the line of light closes. You leave on the Wren, and live the rest of your life 300 years before anybody you love is born.', wait: 4600 },
       { text: 'Kesh is safe. Bella chose. Everybody else lives.', cls: 'small', wait: 2600 },
       CREDIT,
     ];

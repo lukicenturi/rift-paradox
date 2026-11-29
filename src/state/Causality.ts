@@ -81,7 +81,7 @@ export function derive(f: Readonly<Facts>): Derived {
   // The transmission feeds the Seam. Only a person or the governor can hold it after that.
   const seamOpen = bellaSentMessage && !governorActive;
   // Bella survives if she leaves (message sent), or if the Keeper holds and somebody else holds its lever.
-  const bellaSurvived = bellaSentMessage || (governorActive && f.chair !== 'bella');
+  const bellaSurvived = (bellaSentMessage || governorActive) && f.chair !== 'bella';
   const futureLook: FutureLook = seamOpen ? 'seam' : flooded ? 'frozen' : burned ? 'ash' : 'overgrown';
 
   return {
@@ -265,11 +265,11 @@ export const CAUSAL_LINKS: CausalLink[] = [
     cause: "Dosh's Keeper held the shield (Past).",
     effect: 'The Rift is sealed, and Bella still left (Future).',
     observeIn: 'future',
-    holds: (c) => c.d.governorActive,
+    holds: (c) => c.facts.chair !== 'none' && c.d.governorActive,
   },
   {
     id: 'dosh',
-    cause: "The Wren's cell went into the Keeper (Past).",
+    cause: "Dosh held the Keeper's lever (Past).",
     effect: 'Dosh stayed on the station. His bench is still ready for work (Present).',
     observeIn: 'present',
     holds: (c) => c.d.doshStayed,
@@ -280,12 +280,12 @@ export const CAUSAL_LINKS: CausalLink[] = [
     cause: 'Bella survived the last night (Past).',
     effect: 'The chair at the shield console is empty (Present).',
     observeIn: 'present',
-    holds: (c) => c.facts.seenBellaRemains && c.d.bellaSurvived && !c.d.doshStayed && !c.d.youStayed,
+    holds: (c) => c.facts.chair !== 'none' && c.facts.seenBellaRemains && c.d.bellaSurvived && !c.d.doshStayed && !c.d.youStayed,
     area: { x: 3.2, z: -13.3, r: 5.5 },
   },
   {
     id: 'dosh-chair',
-    cause: "The Wren's cell went into the Keeper (Past).",
+    cause: "Dosh held the Keeper's lever (Past).",
     effect: 'Dosh sits in the chair at the shield console (Present).',
     observeIn: 'present',
     holds: (c) => c.d.doshStayed,
@@ -293,7 +293,7 @@ export const CAUSAL_LINKS: CausalLink[] = [
   },
   {
     id: 'you-chair',
-    cause: "The Lantern's core went into the Keeper (Past).",
+    cause: "You held the Keeper's lever (Past).",
     effect: 'You sit in the chair at the shield console. Your tracker is dark on the desk (Present).',
     observeIn: 'present',
     holds: (c) => c.d.youStayed && c.facts.seenOwnRemains,

@@ -44,7 +44,7 @@ export const LOG_CARDS: LogCard[] = [
     x: -150,
     y: 60,
     facts: [
-      { id: 'w0', text: 'My assignment: find the source of a signal from Halden Station. It has played for 300 years. The rule: change nothing.', when: (f) => f.readBrief },
+      { id: 'w0', text: 'My assignment: find the source of a signal from Halden Station. For 3 years it has played in the sky over Kesh. The rule: change nothing.', when: (f) => f.readBrief },
       { id: 'w1', text: 'I crashed near Halden. The signal from the station pulled my lander out of the sky.', when: () => true },
       { id: 'w2', text: 'The radio said: keep the emergency beacon on. It is the only way that they can find me.', when: () => true },
       { id: 'w3', text: 'I took the beacon cell for my tracker. The beacon is dark. Nobody will come for me.', when: (f) => f.chronoPowered },
@@ -116,7 +116,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'm1', text: 'The Rift: a tear in space, under the station. A signal goes in here and comes out very far away.', when: (f) => f.askedWork || f.metRourke || f.readAnalysis || f.readRiftPoster },
       { id: 'm2', text: 'Energy makes the Rift grow. A shield keeps it small. But the Rift surges at random, and a machine reacts too late: a person must push the shield back at every surge, all night.', when: (f) => f.askedWork || f.metRourke || f.readRiftPoster },
       { id: 'm2b', text: 'The poster in the control room: if the Rift opens, it does not stop. It grows until it reaches other worlds.', when: (f) => f.readRiftPoster },
-      { id: 'm3', text: "Bella's message gives the Rift a lot of energy. The Rift opens and grows. It reaches 3 worlds.", when: (f) => f.readAnalysis },
+      { id: 'm3', text: "Bella's message gives the Rift a lot of energy. The Rift opens and grows. It reaches 3 worlds.", when: (f) => f.readAnalysis && f.gaveSymbol },
       { id: 'm4', text: 'In the first history, Bella was 1 second late on the last surge. The Rift tore, and her last 7 seconds went in. That is the sound over Kesh.', when: (f) => f.readAnalysis },
     ],
     questions: [{ id: 'mq1', text: 'Can the Rift be closed for good, with no tear?', when: (f) => f.readAnalysis, solved: (f) => f.knowGovernor && f.hasGovernor }],
@@ -204,7 +204,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'c2', text: "With full power and no cooling, the generator room burns on day 2, on Bella's shift. She is never found. In 2614 it is still day 1.", when: (f) => f.seenFire },
       { id: 'c3', text: 'Pump room (east door). Pipe B sends the heat to the ice tank. It is too small for full power.', when: (f) => f.readCoolingLog || f.talkedCooling },
       { id: 'c4', text: 'Pipe A sends the heat outside, to the radiator. Valves A and B are in the pump room.', when: (f) => f.readCoolingLog || f.talkedCooling },
-      { id: 'c5', text: 'The radiator shutters are closed since the dust storm. They are outside, on the wall of the pump room.', when: (f) => f.talkedCooling || f.shutterOpen },
+      { id: 'c5', text: 'The dust storm closed the radiator shutters. They are outside, on the wall of the pump room.', when: (f) => f.talkedCooling || f.shutterOpen },
       { id: 'c6', text: 'The heat goes out through the radiator now. The station stays dry, with full power.', when: (_f, d) => d.coolingRerouted },
     ],
     questions: [
@@ -279,7 +279,7 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'f5', text: 'My lander in 3207: rust and moss, its beacon dark. Nobody came. I cannot go home to the Kesh I left.', when: (f) => f.sawOldLander },
       { id: 'f6', text: 'In the open Rift, my tracker found an answer from Elias: "Bella. I got it. Come home." Only I have it.', when: (f) => f.replyRecorded },
     ],
-    questions: [{ id: 'fq1', text: 'Why did the disaster come early? Bella left the control room open.', when: (f) => f.heardRecording, solved: (f) => f.readAnalysis }],
+    questions: [{ id: 'fq1', text: 'Why did the Rift open so early?', when: (f) => f.heardRecording, solved: (f) => f.readAnalysis }],
   },
   {
     id: 'anchor',
@@ -306,7 +306,8 @@ export const LOG_CARDS: LogCard[] = [
       { id: 'k3', text: "The Wren's main cell (then the Wren reaches only Oro), or the Lantern's core (then Bella's message is never sent).", when: (f) => f.hasGovernor },
       { id: 'k4', text: "I set the dial to the Rift's symbol.", when: (f) => f.governorCalibrated },
       { id: 'k5', text: 'The Keeper is on the console in the control room (2614). It holds the Rift.', when: (_f, d) => d.governorActive },
-      { id: 'k6', text: 'Dosh wants to hold the lever: he built the Keeper. Bella says it was always her chair. Or I take it.', when: (f) => f.chairTalkDosh || f.chairTalkBella },
+      { id: 'k6', text: 'Dosh wants to hold the lever: he built the Keeper. Bella says it was always her chair. Or I take it.', when: (f) => (f.chairTalkDosh || f.chairTalkBella) && !f.replyHeard },
+      { id: 'k6b', text: 'Dosh wants to hold the lever. Bella wants to go home, but she will sit there if nobody else does. Or I take it.', when: (f) => (f.chairTalkDosh || f.chairTalkBella) && f.replyHeard },
     ],
     questions: [
       { id: 'kq1', text: 'Will Dosh give me his Keeper?', when: (f) => f.knowGovernor, solved: (f) => f.hasGovernor },

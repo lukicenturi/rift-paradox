@@ -791,7 +791,7 @@ export function buildStation(scene: THREE.Scene, props: PropSystem, col: Collisi
     const c = ctxOf(t);
     const blink = Math.sin(time * 4) > 0;
     if (c.timeline === 'present') {
-      if (c.d.flooded) coolScreen.set({ lines: ['PIPE B: TANK BROKE', 'YEAR 2627', blink ? '> READ LOG' : '  READ LOG'], color: '#ffc070', bg: '#241a10' });
+      if (c.d.flooded) coolScreen.set({ lines: ['PIPE B: TANK BROKE', '2614 · DAY 2', blink ? '> READ LOG' : '  READ LOG'], color: '#ffc070', bg: '#241a10' });
       else if (c.d.burned) coolScreen.set({ lines: ['THERMAL EVENT', 'GEN-1 FIRE', blink ? '> READ LOG' : '  READ LOG'], color: '#ff8060', bg: '#240c0c' }, 0.6);
       else coolScreen.set({ lines: ['COOLING LOG', c.d.presentPowered ? 'NOMINAL' : 'LOW POWER', blink ? '> READ' : '  READ'], color: '#7fb0ff', bg: '#0d1424' });
     } else if (c.timeline === 'past') coolScreen.set({ lines: ['COOLING', 'SEE MANIFOLD'], color: '#9ff0d0', bg: '#10241f' });

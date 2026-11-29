@@ -545,7 +545,7 @@ export class Game {
       }],
       [12.2, () => {
         this.audio.radioStatic(1.2);
-        this.ui.bark('Radio', 'Keep your beacon on. We will come for you when it is over. Kesh is counting on y...', 5);
+        this.ui.bark('Radio', 'Keep your beacon on. We will come for you when it is over. Kesh needs y...', 5);
       }],
       [17.5, () => this.audio.radioStatic(1.6)],
       [21, () => {
@@ -961,7 +961,9 @@ export class Game {
   /** Bella offers the chair only if she still believes that she owes it: no letter, or no reply from Elias. */
   private bellaOffersChair(): boolean {
     const f = this.world.snapshot();
-    return !(f.letterTalk && f.replyHeard);
+    // She always offers: out of debt, or (after the letter and Elias's reply) only if nobody else will.
+    void f;
+    return true;
   }
 
   private closeDecision(): void {
@@ -1590,7 +1592,7 @@ export class Game {
       setTimeout(
         () =>
           this.toast(
-            "Agent 6's Anchor wakes. In 3207 it still stands here, and it sends a signal back through the Rift, like the beacon sends one from 2614. Your tracker locks on. Press 3 for the future.",
+            "Agent 6's Anchor wakes. In 3207 it is still here. It sends a signal back through the Rift. Your tracker locks on. Press 3 for the future.",
             'Tracker',
             12,
           ),
