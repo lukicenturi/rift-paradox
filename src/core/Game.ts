@@ -111,6 +111,8 @@ export class Game {
   private shownAct = 1;
   private saveTimer = 0;
   private endingStarted = false;
+  /** Which ending plays (for the music). */
+  private endingKind: EndingKind | null = null;
   private lastCooling = 'idle';
   // The field log: every fact and question id the player learned, and the ids the player looked at.
   private known = new Set<string>();
@@ -783,6 +785,7 @@ export class Game {
 
   restart(): void {
     this.armRestart(false);
+    this.endingKind = null;
     this.ui.show('#pause', false);
     this.ui.show('#ending', false);
     this.ui.show('#decision', false);
@@ -976,6 +979,7 @@ export class Game {
   private decide(kind: EndingKind): void {
     if (this.mode !== 'decision' || this.endingStarted) return;
     this.endingStarted = true;
+    this.endingKind = kind;
     this.ui.show('#decision', false);
     this.mode = 'ending';
     this.input.lock();
@@ -1009,7 +1013,7 @@ export class Game {
       this.world.set('chair', kind, 'past');
     }
     this.world.set('ending', kind === 'restore' ? 'restore' : 'preserve');
-    this.audio.ending(kind === 'restore' || kind === 'seam' ? 'restore' : 'preserve');
+    this.audio.ending(kind);
     setTimeout(() => {
       this.ui.fade(true);
       setTimeout(async () => {
@@ -1216,6 +1220,7 @@ export class Game {
       quiet: this.time < this.quietUntil,
       act: this.world.snapshot().hatchOpen ? currentAct(this.world.snapshot(), this.causal.get()) : -1,
       ending: this.mode === 'ending',
+      endingKind: this.endingKind,
       talking: this.dialogue.active,
     });
 

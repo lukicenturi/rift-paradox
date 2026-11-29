@@ -3,7 +3,8 @@
  * The past hums with machines, the present has wind and silence, the future sounds strange.
  */
 import type { WorldContext } from '../state/Causality';
-import { Music, pickPiece } from './Music';
+import { dayOf } from '../mission/Mission';
+import { Music, pickPiece, pickTint, type MusicEnding } from './Music';
 
 /** The ground under the player's feet, for footsteps. */
 export type Surface = 'tile' | 'metal' | 'wood' | 'ramp' | 'dirt' | 'grass' | 'snow' | 'ash' | 'crystal' | 'water';
@@ -24,6 +25,8 @@ export interface AudioMix {
   /** The stage of the story (-1 = still in the lander, 0 = prologue), for the music. */
   act?: number;
   ending?: boolean;
+  /** Which of the 5 endings plays: each one has its own music. */
+  endingKind?: MusicEnding | null;
   /** A conversation is on screen: the music steps back, so that the words come first. */
   talking?: boolean;
 }
@@ -293,7 +296,10 @@ export class AudioSystem {
     }
     // Music: the theme for this time. It steps back during a time jump and in quiet moments.
     const jumping = mix.k > 0.02 && mix.k < 0.98;
-    this.music?.update(pickPiece(main.timeline, mix.act ?? 1, !!mix.ending), jumping ? 1 : mix.quiet ? 0.85 : mix.talking ? 0.55 : 0);
+    // The piece follows the year, the stage and the state of the world. The choices give it a colour. 2614 gets heavier each day.
+    const end = mix.ending ? (mix.endingKind ?? 'you') : null;
+    const weight = main.timeline === 'past' && !end ? (dayOf(main.facts, main.d) - 1) / 7 : 0;
+    this.music?.update({ piece: pickPiece(main, mix.act ?? 1, end), tint: pickTint(main, end), weight }, jumping ? 1 : mix.quiet ? 0.85 : mix.talking ? 0.55 : 0);
     // The worn generator (2614, coupler upside down): a rough, uneven grinding and knocks, near the machine.
     if (main.timeline === 'past' && !main.facts.generatorRepaired && mix.generatorDist < 12 && ac.currentTime > this.nextGrind) {
       const v = Math.min(1, 3 / Math.max(1, mix.generatorDist));
@@ -1065,11 +1071,22 @@ export class AudioSystem {
     this.note(300 + strength * 700, 'sine', 0.02 + strength * 0.05, 0.08);
   }
 
-  /** A soft ending chord. */
-  ending(kind: 'restore' | 'preserve'): void {
+  /** A soft chord at the start of an ending, in the key of the music of that ending. */
+  ending(kind: MusicEnding): void {
     if (!this.ac || this.muted) return;
-    // In the key of the ending music (D major), so that the two do not clash: B minor for the loss, D major for the life.
-    const chord = kind === 'restore' ? [246.9, 293.7, 370, 493.9] : [293.7, 370, 440, 587.3];
-    chord.forEach((f, i) => this.note(f, 'triangle', 0.05, 6, i * 0.6));
+    const chords: Record<MusicEnding, number[]> = {
+      // The First History: B minor, low and bare.
+      restore: [123.5, 185, 246.9, 293.7],
+      // The Open Sky: D major. A low B flat comes in after it (the wrong note under the home chord).
+      seam: [293.7, 370, 440, 587.3],
+      // The Mechanic: G major with its sixth, plain and kind.
+      dosh: [196, 246.9, 293.7, 329.6],
+      // Her Choice: B minor.
+      bella: [246.9, 293.7, 370, 493.9],
+      // The Stranger: D major with a ninth, wide open.
+      you: [146.8, 293.7, 370, 440, 659.3],
+    };
+    chords[kind].forEach((f, i) => this.note(f, 'triangle', kind === 'you' ? 0.042 : 0.05, 6, i * 0.6));
+    if (kind === 'seam') this.note(116.5, 'sine', 0.05, 5, 2.8);
   }
 }
