@@ -317,15 +317,17 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   //    the mouth line at 0.22 L (a third of the way down from the nose base);
   //  - the nose is as wide as the gap between the eyes; the mouth is about 1.23 eye widths wide;
   //  - the jaw is about 0.66 L wide at the mouth, narrowing to a small chin.
-  const FACE_L = 0.24;
+  // Her face is a little shorter than the chart and soft: full cheeks, a soft jaw and a small, round chin.
+  // The width and the eyes keep their size; the lower face is shorter.
+  const FACE_L = 0.22;
   const FACE_D = 0.84; // depth (front to back)
-  const halfWidth = 0.43 * FACE_L; // at the eyes (a little more than 0.40: the hair covers the edges)
+  const halfWidth = 0.1032; // at the eyes (a little more than 0.40 of the chart: the hair covers the edges)
   const FACE_W = halfWidth / (0.16 * 1.025); // the head's width scale
   const gauss = (d: number, w: number) => Math.exp(-(d * d) / (w * w));
 
   // Pass 1: the outline. Below the cheekbones, one smooth oval curve, as in the chart. The sides curve in
   // gently (no jaw corner) and round off into a soft, round chin.
-  const faceGeo = new THREE.SphereGeometry(0.16, 80, 64);
+  const faceGeo = new THREE.SphereGeometry(0.16, 128, 96);
   const p = faceGeo.attributes.position as THREE.BufferAttribute;
   const CHEEK = -0.15;
   const cheekW = Math.sqrt(1 - CHEEK * CHEEK);
@@ -337,24 +339,28 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     // mouth and the chin stand only a little behind the forehead in profile.
     if (z > 0 && y < 0) {
       const nat = Math.sqrt(Math.max(1 - y * y, 1e-4));
-      const facing = THREE.MathUtils.smoothstep(z / nat, -0.1, 0.75);
+      // Less at the very bottom, so that the chin rounds under softly (no overhang with a dark band below it).
+      const facing = THREE.MathUtils.smoothstep(z / nat, -0.1, 0.75) * (1 - 0.7 * THREE.MathUtils.smoothstep(-y, 0.62, 0.95));
       z *= THREE.MathUtils.lerp(1, Math.min(THREE.MathUtils.lerp(1, 1 / nat, 0.5), 1.32), facing);
     }
     if (y < CHEEK) {
       const natural = Math.sqrt(Math.max(1 - y * y, 1e-4));
       const t = THREE.MathUtils.clamp((CHEEK - y) / (CHEEK + 1), 0, 1);
-      const w = cheekW * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.8))) * (1 - 0.12 * t);
+      const w = cheekW * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.2))) * (1 - 0.22 * t);
       const f = Math.min(w / natural, 1.6);
       x *= f;
       z *= THREE.MathUtils.lerp(1, f, 0.12);
     }
+    // A shorter lower face.
+    if (y < CHEEK) y = CHEEK + (y - CHEEK) * 0.88;
     if (y < -0.5) y = -0.5 + (y + 0.5) * 0.9;
     // The jaw line rises from the chin toward the ears: lift the underside at the back of the jaw.
     if (y < -0.35) {
       const back = THREE.MathUtils.clamp((0.6 - z) / 0.9, 0, 1);
       y = -0.35 + (y + 0.35) * (1 - 0.5 * back * back);
     }
-    x *= 1 + 0.025 * gauss(y + 0.1, 0.18);
+    // Full, soft cheeks: the face is widest a little under the eyes, and stays full down to the jaw.
+    x *= 1 + 0.035 * gauss(y + 0.15, 0.22);
     if (y > 0) y *= 1 - 0.08 * y;
     p.setXYZ(i, x, y, z);
   }
@@ -375,7 +381,7 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   const toN = (y: number) => (y - 0.13) / 0.16; // head space to the unit sphere's height
   const EYE_N = toN(eyeY);
   const MOUTH_N = toN(mouthY);
-  const EYE_W = 0.2 * FACE_L;
+  const EYE_W = 0.048;
   // Eye centres. One eye width from the middle on a flat chart; on the curved face they must sit a little
   // closer, so that the gap between the eyes looks one eye width wide.
   const EYE_X = EYE_W * 0.84;
@@ -393,12 +399,13 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
       z -= 0.06 * front * gauss(ax - EYE_XN, 0.17) * gauss(y - EYE_N, 0.1);
       // Deeper at the inner corner of each eye, beside the nose, so the whole eye stands clear of the face.
       z -= 0.11 * front * gauss(ax - EYE_XN * 0.55, 0.12) * gauss(y - EYE_N + 0.01, 0.06);
-      z += 0.012 * front * gauss(ax - 0.5, 0.15) * gauss(y + 0.2, 0.13);
-      z -= 0.012 * front * gauss(ax - 0.52, 0.15) * gauss(y + 0.5, 0.12);
+      // Round, soft cheeks under the eyes (no hollow: a young, full face).
+      z += 0.03 * front * gauss(ax - 0.42, 0.2) * gauss(y - (EYE_N - 0.3), 0.17);
+      z += 0.012 * front * gauss(ax - 0.5, 0.2) * gauss(y + 0.45, 0.14);
       // (The nose is its own finer shape, made below.)
       // Lips and chin: a little forward.
       z += 0.028 * front * gauss(x, 0.22) * gauss(y - MOUTH_N, 0.07);
-      z += 0.015 * front * gauss(x, 0.3) * gauss(y - (chinN + 0.15), 0.12);
+      z += 0.026 * front * gauss(x, 0.3) * gauss(y - (chinN + 0.17), 0.13);
     }
     p.setXYZ(i, x * 0.16, y * 0.16, z * 0.16);
   }
@@ -448,7 +455,8 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
       blob(s * EYE_W * 0.6, mouthY, 0.0035, 0.0028, '120,58,52', 0.35);
     }
     blob(0, noseY + 0.007, 0.009, 0.008, '222,128,116', 0.2);
-    blob(0, CHIN_Y + 0.012, 0.016, 0.01, '222,140,124', 0.16);
+    // The chin catches light, as the cheeks do; the light keeps it from looking dark under the lip.
+    blob(0, CHIN_Y + 0.016, 0.024, 0.016, '255,232,214', 0.4);
     blob(0, browY + 0.03, 0.05, 0.03, '255,236,222', 0.18);
     return new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.55, metalness: 0, emissive: 0x3a1a10, emissiveIntensity: 0.12 });
   })();
@@ -730,8 +738,8 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     const y0 = baseY - 0.007;
     const y1 = topY + 0.006;
     // The skin under the nose, from a coarse grid of rays (the face is smooth there).
-    const GX = 12;
-    const GY = 16;
+    const GX = 32;
+    const GY = 40;
     const grid: number[] = [];
     for (let j = 0; j <= GY; j++) for (let i = 0; i <= GX; i++) grid.push(zAt(x0 + ((x1 - x0) * i) / GX, y0 + ((y1 - y0) * j) / GY));
     const skinZ = (x: number, y: number) => {
