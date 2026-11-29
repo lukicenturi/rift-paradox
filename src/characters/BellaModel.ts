@@ -41,6 +41,8 @@ export interface BellaRig {
    * mouth upside down for a smile, and tilts it only a little for a smirk.
    */
   lips?: boolean;
+  /** Opens a sculpted mouth for talking (0 closed, 1 widest). Without it, the animator scales the mouth. */
+  setMouthOpen?: (open: number) => void;
 }
 
 const capsule = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 4, 10);

@@ -305,8 +305,9 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
 
   // ---------- Neck and head ----------
   const neck = group(chest, 0, 0.5, 0);
-  mesh(new THREE.CylinderGeometry(0.043, 0.05, 0.12, 14), skin, 0, 0.03, -0.005, neck);
-  const head = group(neck, 0, 0.08, 0);
+  // A slim but not thin neck, not too long: the head sits a little low on it.
+  mesh(new THREE.CylinderGeometry(0.049, 0.056, 0.12, 18), skin, 0, 0.03, -0.006, neck);
+  const head = group(neck, 0, 0.066, 0);
 
   // ---------- The face: one sculpted shape, with the features placed by the classic proportions ----------
   // Guides, measured from the reference chart. With the face length (hairline to chin) as L:
@@ -337,12 +338,12 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     if (z > 0 && y < 0) {
       const nat = Math.sqrt(Math.max(1 - y * y, 1e-4));
       const facing = THREE.MathUtils.smoothstep(z / nat, -0.1, 0.75);
-      z *= THREE.MathUtils.lerp(1, Math.min(THREE.MathUtils.lerp(1, 1 / nat, 0.5), 1.45), facing);
+      z *= THREE.MathUtils.lerp(1, Math.min(THREE.MathUtils.lerp(1, 1 / nat, 0.5), 1.32), facing);
     }
     if (y < CHEEK) {
       const natural = Math.sqrt(Math.max(1 - y * y, 1e-4));
       const t = THREE.MathUtils.clamp((CHEEK - y) / (CHEEK + 1), 0, 1);
-      const w = cheekW * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.5))) * (1 - 0.15 * t);
+      const w = cheekW * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.8))) * (1 - 0.12 * t);
       const f = Math.min(w / natural, 1.6);
       x *= f;
       z *= THREE.MathUtils.lerp(1, f, 0.12);
@@ -402,7 +403,65 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     p.setXYZ(i, x * 0.16, y * 0.16, z * 0.16);
   }
   faceGeo.computeVertexNormals();
-  const face = mesh(faceGeo, skin, 0, 0.13, 0, head);
+
+  // The skin of the face is painted, as on a real face: warm cheeks, a soft warm shadow on the eyelids that
+  // goes darker at the outer corner, warmth under the eyes and on the tip of the nose, a soft shadow under
+  // the cheekbones and at the corners of the mouth. The texture lies on the face from the front.
+  const PX0 = -0.12;
+  const PX1 = 0.12;
+  const PY0 = CHIN_Y - 0.04;
+  const PY1 = CHIN_Y + 0.3;
+  const faceUV = (x: number, y: number): [number, number] => [(x - PX0) / (PX1 - PX0), (y - PY0) / (PY1 - PY0)];
+  const faceSkin = (() => {
+    const N = 1024;
+    const [c, g] = canvas(N, N);
+    g.fillStyle = '#' + new THREE.Color(style.skin).getHexString();
+    g.fillRect(0, 0, N, N);
+    const toPx = (x: number, y: number) => {
+      const [u, v] = faceUV(x, y);
+      return [u * N, (1 - v) * N];
+    };
+    // A soft round patch of colour, rx and ry in metres.
+    const blob = (x: number, y: number, rx: number, ry: number, rgb: string, a: number, angle = 0) => {
+      const [px, py] = toPx(x, y);
+      const sx = (rx / (PX1 - PX0)) * N;
+      const sy = (ry / (PY1 - PY0)) * N;
+      g.save();
+      g.translate(px, py);
+      g.rotate(-angle);
+      g.scale(1, sy / sx);
+      const grad = g.createRadialGradient(0, 0, 0, 0, 0, sx);
+      grad.addColorStop(0, `rgba(${rgb},${a})`);
+      grad.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(0, 0, sx, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    };
+    for (const s of [-1, 1]) {
+      blob(s * (EYE_X + 0.008), noseY + 0.006, 0.042, 0.028, '228,120,110', 0.17);
+      blob(s * 0.07, noseY - 0.004, 0.03, 0.009, '150,92,74', 0.16, s * 0.5);
+      blob(s * EYE_X, eyeY + 0.006, EYE_W * 0.78, 0.012, '178,104,92', 0.32);
+      blob(s * (EYE_X + EYE_W * 0.42), eyeY + 0.003, 0.01, 0.007, '118,66,56', 0.3);
+      blob(s * EYE_X, eyeY - 0.01, EYE_W * 0.62, 0.0055, '204,128,112', 0.2);
+      blob(s * EYE_W * 0.6, mouthY, 0.0035, 0.0028, '120,58,52', 0.35);
+    }
+    blob(0, noseY + 0.007, 0.009, 0.008, '222,128,116', 0.2);
+    blob(0, CHIN_Y + 0.012, 0.016, 0.01, '222,140,124', 0.16);
+    blob(0, browY + 0.03, 0.05, 0.03, '255,236,222', 0.18);
+    return new THREE.MeshStandardMaterial({ map: texture(c), roughness: 0.55, metalness: 0, emissive: 0x3a1a10, emissiveIntensity: 0.12 });
+  })();
+  {
+    const q = faceGeo.attributes.position as THREE.BufferAttribute;
+    const uv = faceGeo.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < q.count; i++) {
+      const [u, v] = faceUV(q.getX(i) * FACE_W, q.getY(i) + 0.13);
+      uv.setXY(i, u, v);
+    }
+    uv.needsUpdate = true;
+  }
+  const face = mesh(faceGeo, faceSkin, 0, 0.13, 0, head);
   face.scale.set(FACE_W, 1.0, FACE_D);
   // No ears: her hair covers them (an ear would poke through the hair).
   // The front of the face at (x, y) in head space: a ray from in front, against the face alone.
@@ -422,7 +481,7 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   // its bottom. A thin lash line on the upper lid, a soft crease above it, and a little pink at the inner
   // corner. The rig scales the eye group for blinks.
   const RE = EYE_W / 2 / Math.sin(0.89); // the eyeball: its front 0.89 rad to each side gives the eye width
-  const IRIS = 0.335; // the iris radius, in radians on the eyeball
+  const IRIS = 0.385; // the iris radius, in radians on the eyeball
   const eyeTex = (() => {
     const [c, g] = canvas(1024, 512);
     // The white: a little warmer and darker toward the sides.
@@ -463,7 +522,9 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     return texture(c);
   })();
   const eyeball = new THREE.MeshStandardMaterial({ map: eyeTex, roughness: 0.18, metalness: 0 });
-  const lidRim = mat(0xd9a593, { flat: false, roughness: 0.6 });
+  const lidRim = mat(0xd09a88, { flat: false, roughness: 0.6 });
+  // The lids carry a little warm eye shadow.
+  const lidSkin = mat(0xe0b29c, { flat: false, roughness: 0.6, emissive: 0x3a1a10, emissiveIntensity: 0.12 });
   const crease = mat(0xc89c86, { flat: false, roughness: 0.8 });
   const caruncle = mat(0xd99c92, { flat: false, roughness: 0.5 });
   const lowLash = mat(0x5a3c32, { flat: false, roughness: 0.8 });
@@ -489,7 +550,7 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     // Points on a sphere around the eyeball centre; a > 0 is toward the outer corner.
     const onBall = (a: number, b: number, r: number) =>
       new THREE.Vector3(s * r * Math.sin(a) * Math.cos(b), r * Math.sin(b), r * Math.cos(a) * Math.cos(b));
-    mesh(new THREE.SphereGeometry(RE, 48, 32), eyeball, 0, 0, 0, e).rotation.y = -s * 0.2;
+    mesh(new THREE.SphereGeometry(RE, 48, 32), eyeball, 0, 0, 0, e).rotation.y = -s * 0.08;
     // The lids: skin shells just outside the eyeball, open in the almond.
     const lid = (upper: boolean) => {
       const NA = 48;
@@ -520,7 +581,7 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setIndex(idx);
       g.computeVertexNormals();
-      mesh(g, skin, 0, 0, 0, e);
+      mesh(g, lidSkin, 0, 0, 0, e);
     };
     lid(true);
     lid(false);
@@ -553,7 +614,7 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     line(edgeUp, RE + 0.0011, () => 0.0006, lidRim);
     line(edgeLow, RE + 0.001, () => 0.0005, lidRim);
     // The upper lash line: thin at the inner corner, fuller toward the outer corner, with a short lift.
-    line((a) => lidEdges(a).up + 0.006, RE + 0.0016, (t) => 0.0003 + 0.0007 * Math.pow(t, 1.2), lash, -SPAN * 0.95, SPAN * 1.02);
+    line((a) => lidEdges(a).up + 0.006, RE + 0.0016, (t) => 0.0006 + 0.001 * Math.pow(t, 1.1), lash, -SPAN * 0.95, SPAN * 1.02);
     const flick = line((a) => lidEdges(SPAN).up + 0.006 + (a - SPAN) * 0.9, RE + 0.0016, (t) => 0.001 * (1 - t) + 0.0002, lash, SPAN * 0.95, SPAN * 1.14);
     flick.renderOrder = 1;
     // A fine, soft line of lower lashes toward the outer corner.
@@ -569,24 +630,87 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     eyes.push(e);
   }
 
-  // The brows: from above the inner eye corner, peaking above the outer iris (two-thirds along), ending on
-  // the line from the nose wing past the outer eye corner. Thicker inside, thin at the tail.
-  const browMat = mat(0x2a1c17, { flat: false, roughness: 0.8 });
+  // The brows: soft and painted, like real hair: many fine strokes, thicker and lighter at the inner end,
+  // a gentle arch two-thirds along, a thin tail. They lie on the skin, and the rig moves them for moods.
   const BROW_X = EYE_X;
+  const browInner = EYE_X - EYE_W / 2;
+  const browTail = EYE_X + EYE_W * 0.95;
+  const browCenter = (t: number) => {
+    const arch = t < 0.65 ? Math.sin((t / 0.65) * Math.PI * 0.5) : Math.cos(((t - 0.65) / 0.35) * Math.PI * 0.5);
+    return 0.0062 * arch - 0.003 * Math.max(0, t - 0.65) / 0.35;
+  };
+  const browThick = (t: number) => (t < 0.6 ? THREE.MathUtils.lerp(0.0046, 0.0036, t / 0.6) : THREE.MathUtils.lerp(0.0036, 0.0011, (t - 0.6) / 0.4));
+  const BX0 = browInner - 0.004;
+  const BX1 = browTail + 0.004;
+  const BY0 = -0.006;
+  const BY1 = 0.012;
+  const browMap = (() => {
+    const W = 512;
+    const H = 128;
+    const [c, g] = canvas(W, H);
+    const px = (x: number) => ((x - BX0) / (BX1 - BX0)) * W;
+    const py = (y: number) => (1 - (y - BY0) / (BY1 - BY0)) * H;
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    g.lineCap = 'round';
+    for (let i = 0; i < 2600; i++) {
+      const t = rnd();
+      const x = THREE.MathUtils.lerp(browInner, browTail, t);
+      const off = (rnd() - 0.5) * browThick(t);
+      const y = browCenter(t) + off;
+      // Hairs grow up and out at the inner end, then lie along the brow.
+      const ang = THREE.MathUtils.lerp(0.95, 0.2, THREE.MathUtils.smoothstep(t, 0, 0.35)) - Math.max(0, t - 0.35) * 0.4 + (rnd() - 0.5) * 0.3;
+      const len = 0.0022 + rnd() * 0.0014;
+      const fade = THREE.MathUtils.smoothstep(t, 0, 0.16) * (1 - THREE.MathUtils.smoothstep(Math.abs(off) / browThick(t), 0.3, 0.5));
+      g.strokeStyle = `rgba(${48 + rnd() * 20},${32 + rnd() * 12},${26 + rnd() * 8},${(0.22 + rnd() * 0.3) * (0.35 + 0.65 * fade)})`;
+      g.lineWidth = 1.2 + rnd() * 0.8;
+      g.beginPath();
+      g.moveTo(px(x), py(y));
+      g.lineTo(px(x + Math.cos(ang) * len), py(y + Math.sin(ang) * len));
+      g.stroke();
+    }
+    return texture(c);
+  })();
+  const browMat = new THREE.MeshStandardMaterial({
+    map: browMap,
+    transparent: true,
+    depthWrite: false,
+    roughness: 0.9,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
   const brow = (s: number) => {
     const bx = s * BROW_X;
     const b = group(head, bx, browY, zAt(bx, browY) + 0.0006);
-    const inner = EYE_X - EYE_W / 2; // above the inner eye corner
-    const tail = EYE_X + EYE_W * 0.95;
-    // Many small, close pieces that follow the skin: one smooth stroke, not a row of dots.
-    for (let i = 0; i < 64; i++) {
-      const t = i / 63;
-      const x = s * (THREE.MathUtils.lerp(inner, tail, t) - BROW_X);
-      const arch = t < 0.65 ? Math.sin((t / 0.65) * Math.PI * 0.5) : Math.cos(((t - 0.65) / 0.35) * Math.PI * 0.5);
-      const y = 0.0075 * arch - 0.003 * Math.max(0, t - 0.65) / 0.35;
-      const r = t < 0.65 ? THREE.MathUtils.lerp(0.0024, 0.002, t / 0.65) : THREE.MathUtils.lerp(0.002, 0.0008, (t - 0.65) / 0.35);
-      mesh(new THREE.SphereGeometry(r, 8, 6), browMat, x, y, zAt(bx + x, browY + y) - b.position.z + 0.0008, b).scale.set(1.7, 1, 0.55);
+    const NX = 32;
+    const NY = 8;
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    for (let j = 0; j <= NY; j++) {
+      for (let i = 0; i <= NX; i++) {
+        const u = i / NX;
+        const v = j / NY;
+        const ax = THREE.MathUtils.lerp(BX0, BX1, u); // distance from the middle of the face
+        const y = THREE.MathUtils.lerp(BY0, BY1, v);
+        const x = s * ax - bx;
+        pos.push(x, y, zAt(s * ax, browY + y) - b.position.z + 0.0005);
+        uv.push(u, v);
+      }
     }
+    for (let j = 0; j < NY; j++) {
+      for (let i = 0; i < NX; i++) {
+        const a = j * (NX + 1) + i;
+        if (s > 0) idx.push(a, a + 1, a + NX + 1, a + 1, a + NX + 2, a + NX + 1);
+        else idx.push(a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    mesh(geo, browMat, 0, 0, 0, b).renderOrder = 2;
     b.rotation.z = s * -0.08;
     return b;
   };
@@ -621,21 +745,21 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
       return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - w) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * w;
     };
     const smax = (a: number, b: number, k: number) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2 - k / 2;
-    const alaX = noseHalf * 0.7;
+    const alaX = noseHalf * 0.66;
     const alaY = baseY + 0.0042;
     const alaR = 0.0062;
     const height = (x: number, y: number) => {
       const t = (topY - y) / len; // 0 between the eyes, 1 at the nose base
       if (t < 0) return 0;
       // The bridge: rises slowly, narrow, a little wider toward the tip; it ends under the tip.
-      const bw = 0.0052 + 0.0022 * Math.min(t, 1);
-      const rise = 0.0012 * THREE.MathUtils.smoothstep(t, 0, 0.25) + 0.0112 * Math.pow(Math.min(t, 0.9), 1.7);
+      const bw = 0.0066 + 0.0018 * Math.min(t, 1);
+      const rise = 0.0008 * THREE.MathUtils.smoothstep(t, 0, 0.25) + 0.009 * Math.pow(Math.min(t, 0.9), 1.9);
       const bridge = rise * gauss(x, bw) * (1 - THREE.MathUtils.smoothstep(t, 0.88, 1.03));
       // The tip: a soft ball at the end of the bridge.
-      const tip = 0.0142 * gauss(x, 0.0068) * gauss((t - 0.87) * len, 0.0062);
+      const tip = 0.0124 * gauss(x, 0.0084) * gauss((t - 0.87) * len, 0.0066);
       // The wings: a round lobe on each side of the tip, lower than the tip.
       const da = Math.hypot((Math.abs(x) - alaX) / alaR, (y - alaY) / (alaR * 0.95));
-      const wing = 0.0034 * Math.exp(-da * da * 1.1);
+      const wing = 0.0028 * Math.exp(-da * da * 1.1);
       // The groove that goes around the top and the back of each wing.
       const groove = 0.0006 * gauss(da - 1.15, 0.28) * THREE.MathUtils.smoothstep(y - alaY, -0.004, 0.002);
       // Where the nose meets the upper lip, in the middle.
@@ -666,11 +790,14 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     }
     const noseGeo = new THREE.BufferGeometry();
     noseGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const nuv: number[] = [];
+    for (let i = 0; i < pos.length; i += 3) nuv.push(...faceUV(pos[i], pos[i + 1]));
+    noseGeo.setAttribute('uv', new THREE.Float32BufferAttribute(nuv, 2));
     noseGeo.setIndex(idx);
     noseGeo.computeVertexNormals();
-    mesh(noseGeo, skin, 0, 0, 0, head);
+    mesh(noseGeo, faceSkin, 0, 0, 0, head);
     // The nostrils: dark ovals on the under side of the tip, between the tip and each wing.
-    const nostril = mat(0x5a2c24, { flat: false, roughness: 0.9 });
+    const nostril = mat(0x44201b, { flat: false, roughness: 0.9 });
     for (const s of [-1, 1]) {
       const nx = s * noseHalf * 0.36;
       const ny = baseY + 0.0019;
@@ -685,10 +812,10 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   // lies on the skin. The upper lip: a cupid's bow (2 soft peaks with a dip between them), a small bump in the
   // middle, thin at the corners. The lower lip: fuller and rounder. A fine dark line where they meet.
   // Smiling: the corners go up. Talking: open.
-  const MOUTH_W = EYE_W * 1.32;
+  const MOUTH_W = EYE_W * 1.2;
   const mz = zAt(0, mouthY);
-  const upperCol = mat(0xa95c62, { flat: false, roughness: 0.4 });
-  const lowerCol = mat(0xbe7076, { flat: false, roughness: 0.35 });
+  const upperCol = mat(0x8f5056, { flat: false, roughness: 0.38 });
+  const lowerCol = mat(0xa8666a, { flat: false, roughness: 0.3 });
   const lineCol = mat(0x5e2a2e, { flat: false });
   // The skin under the mouth (relative to the middle of the mouth line), so that the lips lie on the face.
   const skinCache = new Map<string, number>();
@@ -713,9 +840,9 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
         const taper = Math.pow(Math.max(0, 1 - au * au), 0.75);
         // Height from the line to the lip's edge, and how far the lip stands out from the skin.
         const h = upper
-          ? 0.0056 * taper * (1 - 0.24 * gauss1(u, 0.1)) * (1 + 0.2 * gauss1(au - 0.3, 0.16))
-          : 0.0076 * Math.pow(Math.max(0, 1 - Math.pow(au, 2.2)), 0.65);
-        const d = upper ? 0.0032 * Math.pow(taper, 0.8) * (1 + 0.15 * gauss1(u, 0.12)) : 0.005 * Math.pow(Math.max(0, 1 - au * au), 0.6);
+          ? 0.006 * taper * (1 - 0.24 * gauss1(u, 0.1)) * (1 + 0.2 * gauss1(au - 0.3, 0.16))
+          : 0.009 * Math.pow(Math.max(0, 1 - Math.pow(au, 2.2)), 0.65);
+        const d = upper ? 0.0032 * Math.pow(taper, 0.8) * (1 + 0.15 * gauss1(u, 0.12)) : 0.006 * Math.pow(Math.max(0, 1 - au * au), 0.6);
         for (let j = 0; j <= NV; j++) {
           const v = j / NV; // 0 at the line, 1 at the edge
           const x = u * half;
@@ -740,7 +867,7 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
       return mesh(g, upper ? upperCol : lowerCol, 0, 0, 0, into);
     };
     lip(true);
-    lip(false);
+    const lower = lip(false);
     // The line where the lips meet: deepest in the middle, and a small dimple at each corner.
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 24; i++) {
@@ -750,7 +877,8 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
       const d = 0.0032 * Math.pow(Math.max(0, 1 - u * u), 0.6) * Math.pow(Math.sin(Math.PI * 0.22), 0.7);
       pts.push(new THREE.Vector3(x, y, skinAt(x, y) + d - 0.0003));
     }
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.00042, 5, false), lineCol, 0, 0, 0, into);
+    const seam = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.00042, 5, false), lineCol, 0, 0, 0, into);
+    return { lower, seam, half, lineY };
   };
   const mouthFlat = new THREE.Group();
   mouthFlat.position.set(0, mouthY, mz);
@@ -760,11 +888,76 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   mouthSmile.position.set(0, mouthY, mz);
   head.add(mouthSmile);
   lipSet(mouthSmile, 1);
+  // Talking: the same lips, with the lower lip lower. Between them, the dark inside of the mouth, and the
+  // edge of the upper teeth just under the upper lip.
   const mouthOpen = new THREE.Group();
-  mouthOpen.position.set(0, mouthY - 0.002, mz - 0.0035);
+  mouthOpen.position.set(0, mouthY, mz);
   head.add(mouthOpen);
-  mesh(new THREE.SphereGeometry(0.012, 14, 10), mat(0x4a1a1e, { flat: false }), 0, 0, 0, mouthOpen).scale.set(1.6, 0.9, 0.5);
-  mesh(rbox(0.02, 0.003, 0.003, 0.001), mat(0xf2ece4, { flat: false }), 0, 0.008, 0.003, mouthOpen);
+  const talk = lipSet(mouthOpen, 0);
+  talk.seam.visible = false;
+  const GAP = 0.0062; // the widest opening, in the middle; the corners stay together
+  const opening = (u: number) => Math.pow(Math.max(0, 1 - u * u), 0.8);
+  const lowPos = talk.lower.geometry.attributes.position as THREE.BufferAttribute;
+  const lowRest = Float32Array.from(lowPos.array as Float32Array);
+  // The dark inside: a thin shape on the skin that fills the gap between the lips.
+  const NI = 28;
+  const insideGeo = new THREE.BufferGeometry();
+  const insidePos = new Float32Array((NI + 1) * 2 * 3);
+  const insideIdx: number[] = [];
+  for (let i = 0; i < NI; i++) {
+    const a = i * 2;
+    insideIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  insideGeo.setAttribute('position', new THREE.BufferAttribute(insidePos, 3));
+  insideGeo.setIndex(insideIdx);
+  const inside = mesh(insideGeo, mat(0x34101a, { flat: false, roughness: 0.9 }), 0, 0, 0, mouthOpen);
+  inside.frustumCulled = false;
+  // The upper teeth: a soft strip that follows the curve of the mouth, just under the upper lip.
+  const teeth = (() => {
+    const pos: number[] = [];
+    const idx: number[] = [];
+    const N = 24;
+    for (let i = 0; i <= N; i++) {
+      const u = -0.62 + (1.24 * i) / N;
+      const x = u * talk.half;
+      const y = talk.lineY(u);
+      const h = 0.0019 * Math.pow(Math.max(0, 1 - Math.pow(u / 0.62, 2)), 0.35);
+      const z = skinAt(x, y) + 0.0013 * opening(u);
+      pos.push(x, y + 0.0003, z - 0.0002, x, y - h, z);
+    }
+    for (let i = 0; i < N; i++) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return mesh(g, mat(0xd6cdc2, { flat: false, roughness: 0.5 }), 0, 0, 0, mouthOpen);
+  })();
+  let lastGap = -1;
+  const setMouthOpen = (open: number) => {
+    const gap = GAP * THREE.MathUtils.clamp(open, 0, 1);
+    if (Math.abs(gap - lastGap) < 0.00005) return;
+    lastGap = gap;
+    // The lower lip: down most in the middle.
+    for (let i = 0; i < lowPos.count; i++) {
+      const u = lowRest[i * 3] / talk.half;
+      lowPos.setY(i, lowRest[i * 3 + 1] - gap * opening(u));
+    }
+    lowPos.needsUpdate = true;
+    for (let i = 0; i <= NI; i++) {
+      const u = -1 + (2 * i) / NI;
+      const x = u * talk.half * 0.98;
+      const y = talk.lineY(u);
+      const z = skinAt(x, y) + 0.0008 * opening(u);
+      insidePos.set([x, y + 0.0004, z, x, y - gap * opening(u) - 0.0004, z], i * 6);
+    }
+    insideGeo.attributes.position.needsUpdate = true;
+    insideGeo.computeVertexNormals();
+    teeth.visible = gap > 0.0022;
+  };
+  setMouthOpen(0.5);
 
   // ---------- Hair: a black bob past the jaw, and a side-swept fringe ----------
   const cap = mesh(new THREE.SphereGeometry(0.172, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), hairTop, 0, 0.14, -0.012, head);
@@ -802,7 +995,9 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   mesh(bobGeo, hair, 0, 0.02, -0.012, head).scale.set(FACE_W + 0.04, 1, FACE_D + 0.05);
   // The fringe: a smooth shell over the front of the head, tilted so it sweeps from a part on her left
   // down across the forehead to her right temple.
-  const fringe = mesh(new THREE.SphereGeometry(0.175, 40, 16, 0, Math.PI, 0, Math.PI * 0.4), hairTop, 0, 0.13, 0.002, head);
+  // Its lower edge ends in fine, uneven strands (the strand texture runs from the crown down to the edge).
+  const fringeGeo = new THREE.SphereGeometry(0.175, 48, 20, 0, Math.PI, 0, Math.PI * 0.4);
+  const fringe = mesh(fringeGeo, hair, 0, 0.13, 0.002, head);
   fringe.scale.set(FACE_W + 0.06, 1.06, FACE_D + 0.07);
   fringe.rotation.z = 0.38;
 
@@ -833,6 +1028,7 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
     mouthSmile,
     mouthFlat,
     mouthOpen,
+    setMouthOpen,
     meshes,
     // A long coat: a little shorter steps, so the legs stay inside it.
     stride: 0.7,
