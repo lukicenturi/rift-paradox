@@ -270,7 +270,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
     steps: [
       { who: 'bella', text: 'The comm array works again! And it had six years of old messages inside.', emo: 'neutral', pose: 'arms' },
       { who: 'bella', text: 'One message is from Dad. He sent it the week he died. It waited six years in the broken relay, a few meters from my bed.', emo: 'sad', pose: 'arms', cue: 'sad' },
-      { who: 'bella', text: '"Stop it, Bella. I chose to stay for the treatment. Me. Not you, not your brother. I chose."', emo: 'sad', pose: 'hug' },
+      { who: 'bella', text: '"Bella. I chose the treatment. I chose to stay here. You did not make that choice for me. Take care of yourself. Dad."', emo: 'sad', pose: 'hug' },
       { who: 'bella', text: 'He wrote "I chose" two times. He knew I would argue.', emo: 'smile', pose: 'hug' },
       {
         choice: [
@@ -284,6 +284,7 @@ export const BELLA_CONVERSATIONS: Conversation[] = [
       { who: 'bella', text: "Now ring 3. Tessaly's address is on the comms desk in the hangar. Go and read it.", emo: 'neutral', pose: 'point' },
       { who: 'bella', text: "Ring 2 is still a problem. My survey machine has five years of the Rift, and five years is only noise.", emo: 'sad', pose: 'arms', cue: 'sad' },
       { who: 'bella', text: 'It needs more years than anybody here has. ...Why are you smiling?', emo: 'raise', pose: 'arms' },
+      { who: 'you', text: '(Elias. Her brother. ...The voice on the beacon in my time. I think I know whose voice it is.)' },
       { set: { letterTalk: true } },
     ],
   },

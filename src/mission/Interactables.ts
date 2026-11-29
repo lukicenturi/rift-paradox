@@ -699,10 +699,37 @@ export function registerInteractables(g: Game): void {
     id: 'beacon',
     position: ANCHORS.beacon,
     range: 3.4,
-    label: (c) => (c.timeline === 'present' && c.d.controlDoorOpenPresent ? 'Listen to the beacon' : null),
+    label: (c) => {
+      if (c.timeline !== 'present' || !c.d.controlDoorOpenPresent) return null;
+      // The first history: Bella's 7 seconds, still in the beacon (and in the Rift).
+      const hers = !c.d.bellaSurvived && !c.d.governorActive;
+      if (!c.facts.heardBeacon) return 'Listen to the beacon';
+      if (hers && !c.facts.beaconSilenced) return 'Switch off the beacon';
+      if (hers && c.facts.lantern1 && c.facts.letterTalk && !c.facts.heardBellaVoice) return 'Clean the recording with your tracker';
+      return 'Listen to the beacon';
+    },
     // The beacon holds 7 seconds of sound. It plays what was recorded on the last night of 2614, for 300 years.
     // What that is depends on who stayed at the console.
     use: (c) => {
+      const hers = !c.d.bellaSurvived && !c.d.governorActive;
+      if (c.facts.heardBeacon && hers && !c.facts.beaconSilenced) {
+        // The answer to the mission, and why the past must change: the signal is not in the box any more.
+        W.set('beaconSilenced', true, 'present');
+        g.audio.clunk();
+        g.toast(
+          'You pull its cable. The box goes dark and quiet. But your tracker still hears the signal: 7 seconds, again and again. It does not come from the box. It comes from under the floor. From inside the Rift.',
+          'Beacon',
+          10,
+        );
+        setTimeout(() => g.ui.bark('You', '(It has been inside the Rift since the last night of 2614. I cannot stop it here. Only there.)', 7), 10500);
+        return;
+      }
+      if (c.facts.heardBeacon && hers && c.facts.letterTalk && !c.facts.heardBellaVoice) {
+        W.set('heardBellaVoice', true, 'present');
+        g.read(R.cleanedBeacon());
+        setTimeout(() => g.ui.bark('You', '(This is the sound over Kesh. Her goodbye to her brother. It was never meant for anybody else.)', 7), 900);
+        return;
+      }
       W.set('heardBeacon', true, 'present');
       g.toast(
         c.d.youStayed
@@ -710,10 +737,10 @@ export function registerInteractables(g: Game): void {
           : c.d.doshStayed
             ? 'A recording from the last night of 2614. A man, humming, a little off key. Then, quietly: "Okay. Okay." Then the humming again.'
             : !c.d.bellaSurvived
-              ? 'A recording from the last night of 2614. 7 seconds, again and again for 300 years. A woman\'s voice. Too old to hear the words.'
+              ? 'A recording from the last night of 2614. 7 seconds, again and again for 300 years. A woman\'s voice, too broken to hear the words. The same sound as the sky over Kesh.'
               : 'Commander Rourke\'s voice, from 2614: "Halden Station is closed. Do not land here." 7 seconds, again and again.',
         'Beacon',
-        8,
+        9,
       );
     },
   });

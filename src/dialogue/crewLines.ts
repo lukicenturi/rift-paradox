@@ -78,7 +78,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     id: 'dosh-meet',
     when: (f) => !f.metDosh,
     steps: [
-      { who: 'dosh', text: 'If the commander sent you, I am busy.', emo: 'frown', pose: 'work' },
+      { who: 'dosh', text: 'Hm hm hmm... If the commander sent you, I am busy.', emo: 'frown', pose: 'work' },
       { who: 'dosh', text: 'Dosh Okafor. Mechanic. I keep the Wren shuttle flying, and everything else almost working.', emo: 'neutral', pose: 'hips' },
       {
         choice: [
@@ -106,6 +106,28 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
       { who: 'dosh', text: 'But somebody took my good wrench. My initials are on it: D.O. I lost it here, in the hangar.', emo: 'frown', pose: 'arms' },
       { who: 'dosh', text: 'Find my wrench, and I owe you one.', emo: 'frown', pose: 'arms' },
       { set: { metDosh: true } },
+    ],
+  },
+  {
+    // After the wrench: he talks a little. His brother on Oro, and the brass box on his bench (the Keeper, set up early).
+    id: 'dosh-femi',
+    when: (f) => f.wrenchReturned && !f.knowGovernor,
+    steps: [
+      { who: 'dosh', text: 'Hm hm hmm... You are still here. Sit, if you want. Do not touch anything.', emo: 'neutral', pose: 'work' },
+      { who: 'dosh', text: 'In nine days the Wren takes us to Oro Station. My brother Femi lives there. We will fix our mother\'s old house. A roof, two windows, a door that closes.', emo: 'smile', pose: 'hips' },
+      { who: 'dosh', text: 'Thirty years he waits for me. Thirty years I say "next year". This time is the real next year.', emo: 'smirk', pose: 'arms' },
+      {
+        choice: [
+          {
+            text: 'What is the brass box on your bench?',
+            then: [
+              { who: 'dosh', text: 'My Keeper. Idea 2611-04. Rejected. It can hold the shield by itself. No person at the console all night.', emo: 'neutral', pose: 'point' },
+              { who: 'dosh', text: 'But it needs someone to start it, by hand, at the console. I never found a safe way to do that. And Rourke said no anyway.', emo: 'frown', pose: 'arms' },
+            ],
+          },
+          { text: 'Why do you hum?', then: [{ who: 'dosh', text: 'When I worry, I hum. When I lie, I hum. Today? Both.', emo: 'smirk', pose: 'arms' }] },
+        ],
+      },
     ],
   },
   {
@@ -142,7 +164,7 @@ export const DOSH_CONVERSATIONS: Conversation[] = [
     id: 'dosh-idle',
     repeat: true,
     when: () => true,
-    steps: [{ who: 'dosh', text: 'Nine days. Then the Wren flies, and this place gets quiet. Good. I like quiet.', emo: 'neutral', pose: 'work' }],
+    steps: [{ who: 'dosh', text: 'Hm hm hmm... Nine days. Then the Wren flies, and I go to Oro. Femi waits there. Good.', emo: 'neutral', pose: 'work' }],
   },
 ];
 
@@ -155,6 +177,8 @@ const ROURKE_APPROVE: Step[] = [
   { who: 'rourke', text: 'Bella wants the comm array on. With safe full power, I can say yes. The cabinet code is 4-1-1-2.', emo: 'neutral', pose: 'gesture' },
   { who: 'rourke', text: 'The cabinet is at the foot of the comms tower, outside the hangar.', emo: 'neutral', pose: 'gesture' },
   { who: 'rourke', text: 'And if you are what I think you are... I do not want to know.', emo: 'sad', pose: 'arms' },
+  { who: 'rourke', text: 'On the last night, somebody holds the shield while the station comes down. Nobody can get out after that. Bella asked for it.', emo: 'sad', pose: 'arms' },
+  { who: 'rourke', text: 'I said yes. I did not ask her why. I should have.', emo: 'sad', pose: 'idle' },
   { set: { rourkeApproved: true, metRourke: true } },
 ];
 

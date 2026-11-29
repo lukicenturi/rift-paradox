@@ -422,7 +422,7 @@ export function commsDesk(c: WorldContext): Readable {
     blocks: [
       { kind: 'alert', text: '214 MESSAGES STUCK SINCE 2608. NEVER DELIVERED.', tone: 'bad' },
       { kind: 'meter', label: 'Personal message, A. Venn to B. Venn: data left', value: 0.12, text: '12%', tone: 'bad' },
-      { kind: 'text', text: '"...stop it, Bella. I chose to stay for the treatment. Me. Not you, not your brother. I ch..."' },
+      { kind: 'text', text: '"Bella. I chose the treatment. I chose to stay here. You did not make that ch..."' },
     ],
     body: [],
     style: 'terminal',
@@ -502,6 +502,19 @@ export function missionBrief(): Readable {
       'Six landers went before you. The signal pulled each one out of the sky.',
       'YOUR JOB: Find where the signal begins. Stop it.',
       'STANDING RULE OF THE OFFICE: Do not change anything else. At a rift, small changes do not stay small.',
+    ],
+    style: 'paper',
+  };
+}
+
+/** The beacon recording of the first history, cleaned by the tracker: Bella's 3 sentences to Elias. */
+export function cleanedBeacon(): Readable {
+  return {
+    title: 'The beacon · cleaned',
+    body: [
+      'Your tracker takes away the noise, piece by piece. A woman\'s voice. Bella. She speaks fast, over a loud hum.',
+      '"Elias. I was wrong about Dad, and I am sorry you carried it alone. Come home when you are ready. I will keep a light on."',
+      'Then a crack, very loud. Then nothing. Then the 7 seconds start again.',
     ],
     style: 'paper',
   };

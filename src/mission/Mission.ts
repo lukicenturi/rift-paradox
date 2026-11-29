@@ -69,7 +69,11 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
     if (!f.shutterOpen && f.valveRadiatorOpen) return o('Pipe A has no flow. In the past, go outside. Open the radiator shutters on the wall of the pump room.');
     return o('In the past, in the pump room: open valve A (radiator). Close valve B (ice tank).');
   }
-  if (!f.lantern1) return o('The station is safe now. Go to Bella in the workshop (past).');
+  if (!f.lantern1) {
+    if (!f.seenBellaRemains || !f.heardBeacon) return o('The control room door is open in your time now. Go there and find the source of the signal (present, 2).');
+    if (!f.beaconSilenced) return o('The signal comes from the beacon next to the chair. Switch it off (present).');
+    return o('The signal lives inside the Rift, since 2614. Only a change in 2614 can stop it. Go to Bella in the workshop (past, 1).');
+  }
 
   // ---------- Act II: the crew and the comm array ----------
   if (!f.commsRepaired) {
@@ -82,6 +86,8 @@ export function currentObjective(f: Readonly<Facts>, d: Derived): Objective {
   if (!f.letterTalk) return o('The comm array works. Go to Bella in the workshop (past).');
 
   // ---------- Act III: the Lantern ----------
+  if (f.heardBeacon && !f.heardBellaVoice && !d.bellaSurvived && !d.governorActive)
+    return o("Now you know her brother's name. In your time, clean the beacon's recording with your tracker (control room, present)."); 
   if (!d.lanternTuned && !d.lanternCoreRemoved) {
     if (!f.knowTessaly) return o("Read Tessaly's address at the comms desk in the hangar, in the past.");
     if (!f.knowResonance) {
