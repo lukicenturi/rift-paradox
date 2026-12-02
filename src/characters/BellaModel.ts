@@ -93,7 +93,7 @@ export interface CharacterStyle {
   height?: number;
 }
 
-/** Bella Venn: a black bob, a white shirt under a long black coat, grey trousers (see BellaLook.ts). */
+/** Bella Venn: black hair in a white claw clip, a white shirt under a long black coat, grey trousers (see BellaLook.ts). */
 export const BELLA_STYLE: CharacterStyle = {
   skin: 0xf0cfb4,
   suit: 0x131316,

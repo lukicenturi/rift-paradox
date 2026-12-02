@@ -1,6 +1,6 @@
 /**
  * Bella Venn, built from simple shapes (like the other characters), with her own look:
- * black hair in a soft bob to the jaw with a side-swept fringe, a slim face with small almond eyes,
+ * black hair twisted up into a white claw clip, with the ends falling down her back, a side-swept fringe, a soft face with almond eyes,
  * a white shirt with a pointed collar under a long, open black coat, light grey trousers, black shoes,
  * and a maroon lanyard with her ID card.
  * It returns the same rig as the other characters, so the same animator moves her (walk, gestures, face).
@@ -967,40 +967,134 @@ export function buildBellaLook(style: CharacterStyle): BellaRig {
   };
   setMouthOpen(0.5);
 
-  // ---------- Hair: a black bob past the jaw, and a side-swept fringe ----------
-  const cap = mesh(new THREE.SphereGeometry(0.172, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), hairTop, 0, 0.14, -0.012, head);
-  cap.scale.set(FACE_W + 0.07, 1.06, FACE_D + 0.09);
-  cap.rotation.x = -0.4;
-  // The bob: around the back and the sides, open at the face; it falls past the jaw toward the shoulders,
-  // fuller at the ends, where it falls on the shoulders.
-  const bobGeo = new THREE.LatheGeometry(
-    [
-      [0.212, -0.15],
-      [0.206, -0.11],
-      [0.18, -0.04],
-      [0.162, 0.02],
-      [0.168, 0.1],
-      [0.168, 0.16],
-      [0.152, 0.21],
-    ].map(([r, y]) => new THREE.Vector2(r, y)),
-    56,
-    Math.PI / 2 - 0.2,
-    Math.PI + 0.4,
-  );
+  // ---------- Hair: pulled up into a white claw clip at the back, and a side-swept fringe ----------
+  // The hair on the head: one sleek shell, close to the head, combed back toward the clip. Its hairline is
+  // high at the forehead (the fringe covers it), above the ears at the sides, and low at the nape.
   {
-    // Soft waves at the ends.
-    const p = bobGeo.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i);
-      if (y > -0.05) continue;
-      const a = Math.atan2(p.getX(i), p.getZ(i));
-      const k = 1 + 0.04 * Math.sin(a * 9);
-      p.setX(i, p.getX(i) * k);
-      p.setZ(i, p.getZ(i) * k);
+    const SR = 0.172;
+    const SY = 1.03; // a little taller than wide
+    const CY = 0.14; // the shell's centre height, in head space
+    const hairline = (a: number) => {
+      const f = (1 - Math.cos(a)) / 2; // 0 at the front, 0.5 at the sides, 1 at the back
+      return f < 0.5 ? THREE.MathUtils.lerp(0.205, 0.1, THREE.MathUtils.smoothstep(f, 0.08, 0.5)) : THREE.MathUtils.lerp(0.1, -0.005, THREE.MathUtils.smoothstep(f, 0.55, 0.9));
+    };
+    const g = new THREE.SphereGeometry(SR, 64, 48);
+    const q = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < q.count; i++) {
+      const x = q.getX(i);
+      const z = q.getZ(i);
+      const hy = CY + q.getY(i) * SY;
+      const hl = hairline(Math.atan2(x, z));
+      if (hy >= hl) continue;
+      // Below the hairline: move the point up onto the hairline, at the same angle around the head.
+      const ny = THREE.MathUtils.clamp((hl - CY) / (SR * SY), -1, 1);
+      const rad = Math.sqrt(1 - ny * ny) * SR;
+      const k = rad / Math.max(Math.hypot(x, z), 1e-6);
+      q.setXYZ(i, q.getX(i) * k, ny * SR, q.getZ(i) * k);
     }
-    bobGeo.computeVertexNormals();
+    g.scale(1, SY, 1);
+    g.computeVertexNormals();
+    mesh(g, hairTop, 0, CY, -0.012, head).scale.set(FACE_W + 0.045, 1, FACE_D + 0.06);
   }
-  mesh(bobGeo, hair, 0, 0.02, -0.012, head).scale.set(FACE_W + 0.04, 1, FACE_D + 0.05);
+  // The twist: the hair from the back is twisted up into a soft roll at the back of the head.
+  const TW = v(0, 0.162, -0.176); // the middle of the twist, in head space
+  const twistTex = drawHair(false);
+  twistTex.repeat.set(1, 1);
+  twistTex.rotation = 0.6; // the strands wind around the roll
+  const twist = mesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardMaterial({ map: twistTex, roughness: 0.62, metalness: 0 }), TW.x, TW.y, TW.z, head);
+  twist.scale.set(0.03, 0.046, 0.026);
+  twist.rotation.z = 0.15;
+  // The ends: the clip holds the twist, and the rest of the hair falls out of it, long, down the back of the
+  // head and the neck to between the shoulders. A few curved layers of strands, a little wider in the middle,
+  // with ragged tips at the bottom (the tips are at the bottom of the strand texture).
+  {
+    // The path of the fall, in head space (y, z): from under the clip, along the back of the head, then
+    // down over the collar of the coat.
+    const path = [
+      [TW.y - 0.01, TW.z - 0.012],
+      [0.1, -0.178],
+      [0.04, -0.162],
+      [-0.02, -0.132],
+      [-0.07, -0.108],
+      [-0.15, -0.1],
+      [-0.25, -0.104],
+    ].map(([y, z]) => new THREE.Vector2(z, y));
+    const fall = new THREE.SplineCurve(path);
+    const layer = (width: number, out: number, len: number, shift: number) => {
+      const NU = 24;
+      const NS = 8;
+      const pos: number[] = [];
+      const uv: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= NU; i++) {
+        const u = (i / NU) * len;
+        const pt = fall.getPoint(u);
+        const w = width * (0.75 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.2)));
+        for (let j = 0; j <= NS; j++) {
+          const sx = -1 + (2 * j) / NS;
+          const x = shift + (sx * w) / 2;
+          // The layer is round across (it bulges away from the body), and a soft wave runs down it.
+          const z = pt.x - out - 0.01 * (1 - sx * sx) + 0.003 * Math.sin(u * 14 + sx * 2);
+          pos.push(x, pt.y, z);
+          uv.push((sx + 1) / 2, 1 - u / len);
+        }
+      }
+      for (let i = 0; i < NU; i++) {
+        for (let j = 0; j < NS; j++) {
+          const a = i * (NS + 1) + j;
+          const b = a + NS + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      mesh(g, hair, 0, 0, 0, head);
+    };
+    layer(0.1, 0, 1, 0);
+    layer(0.07, 0.006, 0.9, -0.018);
+    layer(0.07, 0.004, 0.84, 0.02);
+  }
+  // The claw clip: white, glossy plastic. Two curved jaws around the twist, each with a row of teeth that
+  // close between the teeth of the other jaw, and a hinge along the back.
+  {
+    const plastic = mat(0xebe7df, { flat: false, roughness: 0.42, metalness: 0 });
+    const clip = group(head, TW.x, TW.y + 0.004, TW.z);
+    clip.rotation.set(0.12, Math.PI, 0); // its +z points away from the head
+    const R = 0.031; // the radius of the jaws' curve around the twist
+    const A = 1.25; // the half angle of the curve
+    const arcPt = (a: number, y: number, r = R) => new THREE.Vector3(r * Math.sin(a), y, r * Math.cos(a));
+    for (const side of [1, -1]) {
+      const y = side * 0.016;
+      // The jaw: a flat, curved band.
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 16; i++) pts.push(arcPt(-A + (2 * A * i) / 16, 0));
+      const band = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0042, 10, false), plastic, 0, y, 0, clip);
+      band.scale.y = 1.6;
+      // The rounded ends of the jaw.
+      for (const e of [-A, A]) {
+        const q = arcPt(e, y);
+        mesh(new THREE.SphereGeometry(0.0044, 12, 8), plastic, q.x, q.y, q.z, clip).scale.set(1, 1.6, 1);
+      }
+      // The teeth: from the jaw toward the other jaw, in between the other jaw's teeth.
+      const span = A * 0.88;
+      const step = (2 * span) / 6;
+      const n = side > 0 ? 7 : 6; // the lower jaw's teeth sit half a step along, between the upper teeth
+      for (let i = 0; i < n; i++) {
+        const a = -span + step * (i + (side > 0 ? 0 : 0.5));
+        const q = arcPt(a, y - side * 0.0135, R - 0.001);
+        const tooth = mesh(rbox(0.0042, 0.026, 0.0028, 0.0013), plastic, q.x, q.y, q.z, clip);
+        tooth.rotation.y = a;
+      }
+    }
+    // The hinge: along the bottom edge, on the side of the head.
+    const hq = arcPt(0, -0.02, R - 0.006);
+    const hinge = mesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.036, 14), plastic, hq.x, hq.y, hq.z, clip);
+    hinge.rotation.z = Math.PI / 2;
+    for (const e of [-0.018, 0.018]) mesh(new THREE.SphereGeometry(0.0038, 10, 8), plastic, e, hq.y, hq.z, clip);
+  }
   // The fringe: a smooth shell over the front of the head, tilted so it sweeps from a part on her left
   // down across the forehead to her right temple.
   // Its lower edge ends in fine, uneven strands (the strand texture runs from the crown down to the edge).
